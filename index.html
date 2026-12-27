@@ -1102,10 +1102,10 @@ function trainer(dir) {
     ${lv ? step('all', 'Everything so far', `${pool.length} characters`) : ''}
     ${step('weak', 'Weak characters', w.length ? weakText(w, st, pool) : dir === 'rx' ? 'None missed often or slow yet' : 'None below 90% yet', !w.length)}
   </div>
-  ${dir === 'rx' ? callsHtml() : ''}
   <h2>Jump to a level</h2>
   <div class="levels">${O.levels.map((l, i) => { const b = (db.best[dir][o] || {})[i] || {}; const d = (b.all ?? (i ? 0 : b.new) ?? 0) * 100 >= S().pass;
     return `<button class="lvl ${d ? 'done' : ''}" data-act="level" data-dir="${dir}" data-v="${i}" aria-pressed="${i === lv}" aria-label="Level ${i + 1}: ${l.join(' ')}${d ? ', passed' : ''}">${setChars(l)}</button>`; }).join('')}</div>
+  ${dir === 'rx' ? callsHtml() : ''}
   <h2>Build your own drill</h2>
   <p class="muted small">Your weak characters are already picked. Tap to add or remove any.</p>
   ${customGrid(dir, w)}
