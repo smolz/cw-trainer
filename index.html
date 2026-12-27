@@ -45,7 +45,8 @@ p{margin:0 0 .75rem} .muted{color:var(--muted)} .small{font-size:.88rem}
 .btn.plain{background:none;border-color:transparent;color:var(--brass);padding:.625rem .5rem;text-decoration:underline;text-underline-offset:3px}
 .btn[disabled]{opacity:.5;cursor:default}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:.5rem;overflow:hidden;background:var(--panel)}
-.seg button{border:0;background:none;padding:.5625rem 1rem;min-height:2.75rem}
+.seg button{border:0;background:none;padding:.5625rem 1rem;min-height:2.75rem;white-space:nowrap}
+.opt{display:flex;flex-direction:column;align-items:flex-start;gap:.375rem;margin-top:.75rem} .opt .seg{max-width:100%} @media (max-width:359px){.opt .seg button{padding:.5rem .5rem;font-size:.9375rem}}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
 .seg.wrap{display:flex;flex-wrap:wrap;gap:.375rem;border:0;background:none;overflow:visible} .seg.wrap button{border:1px solid var(--line);border-radius:.5rem;background:var(--panel);min-height:2.25rem;padding:.3125rem .625rem;font-size:.9375rem} .callg .btn{min-height:2.25rem;padding:.3125rem .75rem} .seg.wrap button[aria-pressed=true]{background:var(--ink)}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);
@@ -1094,7 +1095,7 @@ function trainer(dir) {
     <button class="btn plain" data-act="tab" data-v="set">Change</button></p>
   <div class="seg" role="group" aria-label="Character order">${Object.entries(Core.ORDERS).map(([k, v]) => `<button data-act="order" data-v="${k}" aria-pressed="${k === o}">${v.name} order</button>`).join('')}</div>
   ${dir === 'rx' ? `<label class="one"><input type="checkbox" data-set="rxOne" ${S().rxOne ? 'checked' : ''}><span>Single letters only<span class="muted small">One character at a time, in every lesson and drill on this page</span></span></label>
-  <div class="field" style="margin-top:.5rem"><span class="muted small">Show dits and dahs</span><div class="seg" role="group" aria-label="Show dits and dahs">${[['off', 'Off'], ['after', 'After I answer'], ['during', 'While it plays']].map(([v, l]) => `<button data-act="rxshow" data-v="${v}" aria-pressed="${S().rxShow === v}">${l}</button>`).join('')}</div></div>` : ''}
+  <div class="opt"><span class="muted small">Show dits and dahs</span><div class="seg" role="group" aria-label="Show dits and dahs">${[['off', 'Off'], ['after', 'After I answer'], ['during', 'While it plays']].map(([v, l]) => `<button data-act="rxshow" data-v="${v}" aria-pressed="${S().rxShow === v}">${l}</button>`).join('')}</div></div>` : ''}
   <h2>Level ${lv + 1} of ${O.levels.length}</h2>
   <div class="panel"><div class="bigchars">${setChars(O.levels[lv])}</div>
     ${step('new', `New ${unit}`, 'Just these characters')}
@@ -1156,7 +1157,7 @@ function settings() {
   return `${head('Settings', 'start')}
   <h2>Sound</h2><div class="panel">${range('cw', 'Character speed', 5, 40, 1, 'wpm')}${range('eff', 'Effective speed', 3, 40, 1, 'wpm', 'Lower than the character speed adds space between characters (Farnsworth spacing).')}
     ${range('tone', 'Tone', 300, 1000, 10, 'Hz')}${range('vol', 'Volume', 0, 100, 5, '%')}<button class="btn" data-act="testtone">Hear it</button>
-    <div class="field" style="margin-top:.75rem"><span class="muted small">Band noise</span><div class="seg" role="group" aria-label="Band noise">${[['gen', 'Generated'], ['rec', 'Recorded on the air']].map(([v, l]) => `<button data-act="noisekind" data-v="${v}" aria-pressed="${S().noiseKind === v}">${l}</button>`).join('')}</div><p class="small muted" style="margin:.375rem 0 0">For the Noise sliders in lessons and QSOs. Recorded is real band noise from a quiet stretch of HF. ${location.protocol === 'file:' ? 'It needs the app opened from a web address; from a file, the generated noise plays instead.' : ''}</p></div></div>
+    <div class="opt"><span class="muted small">Band noise</span><div class="seg" role="group" aria-label="Band noise">${[['gen', 'Generated'], ['rec', 'Recorded on the air']].map(([v, l]) => `<button data-act="noisekind" data-v="${v}" aria-pressed="${S().noiseKind === v}">${l}</button>`).join('')}</div><p class="small muted" style="margin:.375rem 0 0">For the Noise sliders in lessons and QSOs. Recorded is real band noise from a quiet stretch of HF. ${location.protocol === 'file:' ? 'It needs the app opened from a web address; from a file, the generated noise plays instead.' : ''}</p></div></div>
   <h2>Lessons</h2><div class="panel">${range('groups', 'Groups per lesson', 10, 60, 5, '')}${range('maxLen', 'Longest group', 1, 5, 1, '')}
     ${chk('random', 'Random lengths', 'After the climb from 1 to the longest group, mix the lengths at random.')}${range('pass', 'Passing score', 70, 100, 5, '%')}${range('missWait', 'After a mistake, go on after', 0, 15, 1, 's', '0 waits for you to tap Next. Play again, Show code or Stop ends the countdown.')}</div>
   <h2>Sending</h2><div class="panel"><div class="field"><label for="s-key">Key type</label><select id="s-key" data-set="key">${[['iambicA','Paddle, iambic A'],['iambicB','Paddle, iambic B'],['single','Paddle, one at a time (no squeeze)'],['straight','Straight key']].map(([v, l]) => `<option value="${v}" ${s.key === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
