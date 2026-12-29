@@ -1035,6 +1035,7 @@ const setChars = cs => cs.map(c => Core.PROSIGNS.includes(c) ? `<span style="tex
 let tab = 'rx', custom = {rx: null, tx: null}, qsoSetup = {type: 'pota', youRun: false}, lesson = null, qso = null, note = '';
 
 /* ---------- help ---------- */
+const APP_VERSION = '1.0.0';      // shown at the bottom of Settings; raise it for each release
 let backTo = 'rx', helpAt = '';
 // What the browser says about the sound, for finding out why there is none
 function soundInfo() {
@@ -1173,7 +1174,8 @@ function settings() {
     <p class="small muted">Leave these three empty unless you run your own AI server. Your sync code is all this app needs.</p>
     ${text('aiModel', 'Model')}${text('aiKey', 'Key', 'password')}
     <div class="row"><button class="btn" data-act="aitest">Test the AI</button><span id="aistat" role="status"></span></div>
-    <p class="small muted" style="margin-top:.625rem">Your own server must accept the OpenAI chat format, such as Ollama or LM Studio. The key is stored unencrypted in this browser.</p></div>`;
+    <p class="small muted" style="margin-top:.625rem">Your own server must accept the OpenAI chat format, such as Ollama or LM Studio. The key is stored unencrypted in this browser.</p></div>
+  <p class="small muted" style="text-align:center;margin:1.5rem 0 .5rem">CW Trainer ${APP_VERSION}</p>`;
 }
 
 /* ---------- lessons ---------- */
