@@ -8,6 +8,7 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 
 | Version | Date | Main change |
 |---|---|---|
+| [1.1.0](#110) | Dec 29, 2026 | Themes, band conditions, words, contest pileup and practice log |
 | [1.0.1](#101) | Dec 29, 2026 | Weak character lessons and lesson pace fixed |
 | [1.0.0](#100) | Dec 29, 2026 | First numbered version |
 | [0.20.2](#0202) | Dec 26, 2026 | Call signs moved on the Receive page |
@@ -40,6 +41,35 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 | [0.2.0](#020) | Dec 20, 2026 | AI partner through the server |
 | [0.1.1](#011) | Dec 20, 2026 | Sync settings and tablet layout |
 | [0.1.0](#010) | Dec 20, 2026 | First version |
+
+## 1.1.0
+December 29, 2026
+
+- **New:** nine themes under Settings, Look: Auto, Light, Dark, Night red, Terminal (green on black), Console (amber on black), Midnight navy, Earth and Bright.
+- **New:** a choice of accent colors, and a text size setting for each device.
+- **New:** Band conditions, under Settings and on the QSO page: other stations nearby (QRM), fading (QSB) and static crashes (QRN). They are used in QSOs, and in receiving lessons if you turn that on. Listen plays a station with your settings while you change them.
+- **New:** Words and exchanges, on the Receive page: CW abbreviations with their meanings, common words, and short phrases from contacts. They can keep to the characters you have learned.
+- **New:** Head copy for words and exchanges: listen without typing, show the answer, and say whether you had it.
+- **New:** Contest pileup, a practice QSO in which two to six stations call you at once, each on its own pitch, speed and strength. You work ten of them.
+- **New:** a practice log of finished contacts on the QSO page, which syncs with your progress and exports as an ADIF file. The stations are made up, so do not upload the file to LoTW, eQSL, QRZ or POTA.
+- **New:** Repeat (AGN) in a QSO plays the other station's last transmission again.
+- **New:** Match my sending speed, on the QSO page: the other station sends as fast as you do.
+- **New:** sync is set up in the app. The first device taps Set up sync. To add another, tap Add a device, then scan the QR code or enter a six-digit number on the other one. The number works once, for 10 minutes.
+- **Changed:** `server.py` no longer makes a sync code when it first starts. Open the app soon after starting it and tap Set up sync, because the first device to do so owns the code. A server that already has a code keeps it.
+- **New:** Update ready appears when a newer version has been downloaded, with a Reload button. Opening the app twice is no longer needed, except to get this version.
+- **Changed:** the station you are copying stays at the same level when you add noise, static or other stations. It used to get quieter.
+- **Changed:** the generated band noise is now steady hiss. Its static crashes moved to the QRN setting, which starts at 0.
+- **Fixed:** in a practice QSO, `RST?` got the state instead of the signal report.
+- **Fixed:** in a practice QSO that you run, words such as KEENE or TULSA could end the contact, because they contain EE or TU. Only whole words now count as a goodbye.
+- **Fixed:** a practice QSO could get stuck when the other station's call sign contained AGN or RPT.
+- **Fixed:** with Show dits and dahs set to While it plays, Play again showed the codes at once instead of as each character sounded.
+- **Fixed:** a damaged backup file or synced setting could stop the Receive page from opening. Such a value is now ignored.
+- **Fixed:** `server.py` no longer prints the sync code each time it starts. It is in `data/sync-code.txt`.
+- **New:** the tests are now in the `tests` folder.
+- **Fixed after a second outside review, sync:** a newly connected device shows your theme and settings at once; a sync code typed by hand is used only when you tap the button; a scanned QR code is no longer lost if a lesson is open; a contact finished after the log was cleared elsewhere is kept; settings made by a newer version are no longer removed by an older one (from this version on).
+- **Fixed after a second outside review, QSOs:** touching the paddle just before the other station answers no longer loses the answer. In a contest pileup, a call followed by R ends the contact, a partial call such as W5NN? is understood, each contact logs its own report, and the letters are highlighted when one station sends.
+- **Fixed after a second outside review, sound:** other stations and static stop when the sound connection is lost; code stops when you leave the app on an iPhone or iPad, and the volume slider works there during a transmission; band noise stops on a lesson's score screen; the recorded noise is tried again after a failed download.
+- **Fixed after a second outside review, updates:** Later is remembered until you open the app again; updates no longer wait up to 10 minutes on GitHub Pages; a new version also refreshes icons and recordings; the app opens behind servers that redirect `/index.html`.
 
 ## 1.0.1
 December 29, 2026

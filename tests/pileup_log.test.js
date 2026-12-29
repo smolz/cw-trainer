@@ -1,0 +1,17 @@
+const fs=require('fs'),assert=require('assert');const m={exports:{}};new Function('module',fs.readFileSync(require('path').join(__dirname, '..', 'index.html'),'utf8').match(/<script id="core">([\s\S]*?)<\/script>/)[1])(m);const C=m.exports;
+const me={call:'W9XYZ',state:'OR'};
+let turns=0,stuck=0;for(let i=0;i<1500;i++){const q=new C.Pileup(me,[2,3,4,6][i%4]);let k=0,w=[];while(!q.done&&k++<60){const r=q.receive(q.suggest());if(r.worked)w.push(r.worked.call);assert(r.say||r.done,'silent');if(r.say)for(const x of r.say)assert(C.tokenize(x.t).length&&x.off>=-260&&x.off<=260);const o=q.callers.map(c=>c.off).sort((a,b)=>a-b);for(let j=1;j<o.length;j++)assert(o[j]-o[j-1]>=45,'pitches '+o)}
+ if(!q.done)stuck++;turns+=k;assert.equal(w.length,10);assert.equal(new Set(w).size,10)}console.log('1500 pileups finished, stuck',stuck,'| turns each',(turns/1500).toFixed(1));
+const show=(q,t)=>{const r=q.receive(t);console.log('  >',t.padEnd(18),'<',r.say?r.say.map(x=>x.t).join(' + '):'('+(r.note||'')+')',r.worked?'WORKED '+r.worked.call:'')};
+const q=new C.Pileup(me,3);show(q,'HELLO');show(q,'CQ TEST DE W9XYA');show(q,'CQ TEST W9XYZ');q.callers[0].call='K7ABC';q.callers[1].call='W7XYZ';q.callers[2].call='N0ABD';
+for(const t of ['AGN','?','7?','K7A?','ZZ?','K7ABD 5NN OR','K7ABC','K7ABC?','K7ABC UR 5NN 5NN OR','AGN','STATE?','RST?','QRS','HMM','R TU W9XYZ','AB?'])show(q,t);
+const q2=new C.Pileup(me,3);q2.receive('CQ W9XYZ');q2.callers[0].call='W1AW';show(q2,'W1AW5NNOR');show(q2,'TU');
+for(const [t,c,e] of [['UR 5NN 5NN OR',20,20],['UR 5NN 5NN OR',20,10],['K7ABC DE W9XYZ K',15,8]]){const w=C.tokenize(t);console.log('sent at',c+'/'+e,'measured',C.sentSpeed(w,C.schedule(w,C.timing(c,e)).total,c))}console.log('too short:',C.sentSpeed(C.tokenize('TU'),2,20));
+const log=[{id:'a',t:Date.UTC(2026,11,29,18,5,9),e:Date.UTC(2026,11,29,18,7,0),k:'pota',c:'K7ABC',f:{rst:'5NN',state:'WA'},s:'5NN',n:3,of:3,me:'W9XYZ'},{id:'b',t:Date.UTC(2026,11,30,0,0,1),e:Date.UTC(2026,11,30,0,2,0),k:'sota',c:'W0C',f:{ref:'W7O/NC 048',rst:'559'},s:'',n:2,of:3,me:'W9XYZ'},{id:'c',t:1,e:2,k:'bkg',c:'N<1>é',f:{bkg:'88'},s:'599',n:1,of:4,me:'W9XYZ'}];
+const A=C.adif(log,'1.1.0');console.log(A);
+// parse it back the way a logger does
+const body=A.slice(A.indexOf('<EOH>')+5);let i=0,n=0;const re=/<([A-Z_]+)(?::(\d+))?>/g;let x;while(x=re.exec(body)){if(x[1]==='EOR'){n++;continue}const v=body.substr(re.lastIndex,+x[2]);assert(v.length==+x[2]&&body[re.lastIndex+ +x[2]]===' ',x[0]+v);re.lastIndex+=+x[2]}assert.equal(n,3);console.log('ADIF lengths check out, records',n);
+const d=(l,ep)=>({epoch:ep||0,stats:{rx:{},tx:{}},best:{rx:{},tx:{}},latest:{},...(l?{log:l}:{})});assert.equal(C.mergeDoc(d([log[0]]),d([log[1],log[0]])).log.length,2);assert.equal(C.mergeDoc(d([log[0]],5),d()).log.length,1);assert(!('log'in C.mergeDoc(d(),d())));console.log('log merge ok');
+
+{const q=new C.Pileup(me,3);q.receive('CQ W9XYZ');q.callers[0].call='W1QRS';assert(!q.receive('W1QRS 5NN OR').slower);assert.equal(q.phase,'ex');assert(q.receive('QRS').slower);assert(q.receive('TU').worked);
+const v=new C.Qso('pota',true,{call:'W9XYZ',state:'OR',name:'X'});v.p.call='W1QRS';v.receive('CQ CQ DE W9XYZ W9XYZ K');assert(!v.receive('W1QRS UR 5NN OR').slower);assert(v.receive('QRS').slower);console.log('calls with QRS in them ok')}

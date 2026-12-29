@@ -1,0 +1,17 @@
+const fs=require('fs');const html=fs.readFileSync(require('path').join(__dirname, '..', 'index.html'),'utf8');const core=html.match(/<script id="core">([\s\S]*?)<\/script>/)[1];
+const C=(new Function(core+';return Core;'))();
+const re={us:/^([KNW]\d[A-Z]{1,3}|[KNW][A-GI-KM-OQ-Z]\d[A-Z]{1,3}|A[A-K]\d[A-Z]{1,2}|[KANW]L7[A-Z]{2,3}|[KANW]H6[A-Z]{2,3}|[KNW]P4[A-Z]{2,3})$/,ca:/^V[EAOY][1-9][A-Z]{2,3}$/,uk:/^(M|G|M[WMI]|G[WMIDJU]|2[EWM])[0-9][A-Z]{2,3}$/,de:/^D[LKJOBCFGHM]\d[A-Z]{2,3}$/,jp:/^(J[A-S]\d[A-Z]{3}|7[K-N][1-4][A-Z]{3})$/,au:/^VK\d[A-Z]{2,3}$/,nz:/^ZL[1-9][A-Z]{2,3}$/,it:/^(I[KZWU]?)\d[A-Z]{2,3}$/,fr:/^F[14568][A-Z]{3}$/,es:/^E[ABC]\d[A-Z]{2,3}$/,nl:/^P[ADEH]\d[A-Z]{2,3}$/,ru:/^(R[AUVWXZ]?|UA)\d[A-Z]{2,3}$/,br:/^P[YU]\d[A-Z]{2,3}$/,mx:/^XE[123][A-Z]{2,3}$/};
+let bad=0;for(const k in re){const seen=new Set();for(let i=0;i<3000;i++){const c=C.makeCall([k]).join('');seen.add(c.length);if(!re[k].test(c)){bad++;if(bad<6)console.log('bad',k,c)}}console.log(k.padEnd(3),C.CALLS[k].name.padEnd(15),'lengths',[...seen].sort().join(','),'eg',[0,1,2,3].map(()=>C.makeCall([k]).join('')).join(' '))}
+console.log('bad',bad);
+const ex=[];for(let i=0;i<2000;i++){const c=C.makeCall(['us','de'],Math.random,null,true).join('');if(c.includes('/'))ex.push(c)}console.log('with extras',(ex.length/20).toFixed(0)+'%',ex.slice(0,6).join(' '),'max len',Math.max(...ex.map(x=>x.length)));
+const allow=new Set(C.learned('koch',12).concat('/'));console.log('koch level 13 chars',[...allow].join(''));const L=[];for(let i=0;i<5;i++)L.push((C.makeCall(['us','uk','de','jp'],Math.random,allow,true)||['null']).join(''));console.log('learned only:',L.join(' '),'all allowed:',L.every(c=>[...c].every(x=>allow.has(x))));
+console.log('no digit learned ->',C.makeCall(['us'],Math.random,new Set([...'KMRSUAPTLOWI'])));
+const re2={ie:/^EI\d[A-Z]{2,3}$/,be:/^(ON[2-8][A-Z]{2,3}|O[OT]\d[A-Z]{2})$/,ch:/^HB9[A-Z]{2,3}$/,at:/^OE[1-9][A-Z]{2,3}$/,pl:/^S[PQON]\d[A-Z]{2,3}$/,se:/^S[MA]\d[A-Z]{2,3}$/,fi:/^O[HG]\d[A-Z]{2,3}$/};
+let b2=0;for(const k in re2)for(let i=0;i<2000;i++){const c=C.makeCall([k]).join('');if(!re2[k].test(c)){b2++;if(b2<5)console.log('bad',k,c)}}console.log('new countries bad',b2,'eg',Object.keys(re2).map(k=>C.makeCall([k]).join('')).join(' '));
+const cnt={};const who=c=>/^(XE)/.test(c)?'mx':/^V[EAOY]/.test(c)?'ca':'us';for(let i=0;i<10000;i++){const w=who(C.makeCall(['us','ca','mx']).join(''));cnt[w]=(cnt[w]||0)+1}console.log('North America mix %',Object.fromEntries(Object.entries(cnt).map(([k,v])=>[k,Math.round(v/100)])));
+console.log('Europe sample:',Array.from({length:12},()=>C.makeCall(C.CALL_GROUPS.Europe).join('')).join(' '));
+const al=new Set(C.learned('koch',12).concat('/'));console.log('HB9 needs 9,H,B: learned has',['H','B','9'].map(x=>al.has(x)).join(','),'->',C.makeCall(['ch'],Math.random,al));
+
+const cat={};for(let i=0;i<20000;i++){const c=C.makeCall(['us']).join('');const k=/^[KANW]L7/.test(c)?'Alaska':/^[KANW]H6/.test(c)?'Hawaii':/^[KNW]P4/.test(c)?'Puerto Rico':/^[KNW]\d[A-Z]$/.test(c)?'1x1':/^[KNW]\d[A-Z]{3}$/.test(c)?'1x3':/^[KNW]\d[A-Z]{2}$/.test(c)?'1x2':/^[A-Z]{2}\d[A-Z]{3}$/.test(c)?'2x3':/^[A-Z]{2}\d[A-Z]{2}$/.test(c)?'2x2':'2x1';cat[k]=(cat[k]||0)+1}
+console.log('US mix %',Object.fromEntries(Object.entries(cat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,(v/200).toFixed(1)])));
+console.log('territory examples',Array.from({length:4000},()=>C.makeCall(['us']).join('')).filter(c=>/^[KANW][LHP][467]/.test(c)).slice(0,8).join(' '));

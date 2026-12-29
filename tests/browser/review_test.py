@@ -1,0 +1,13 @@
+# Bugs found in an outside review: noise that kept the old tone, codes left showing after Play again, and damaged settings
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(channel='chrome',args=['--autoplay-policy=no-user-gesture-required']); errs=[]; g=b.new_page(); g.on('pageerror',lambda e:errs.append(str(e))); g.goto('file://@APP@/index.html')
+    g.evaluate("Object.assign(db.set,{noise:50,qrn:50,qrm:2,tone:600});tab='set';render();void sampleStart()"); g.wait_for_timeout(400)
+    g.evaluate("(()=>{const i=view.querySelector('[data-set=tone]');i.value=900;i.dispatchEvent(new Event('input',{bubbles:true}))})()"); g.wait_for_timeout(300)
+    f=g.evaluate("[Audio_.hiss.f.frequency.value,Audio_.crash.f.frequency.value,...Audio_.near.map(x=>Math.round(Math.abs(x.hz-900)))]"); print('noise after a tone change:',f); assert f[:2]==[900,900] and all(100<=x<=600 for x in f[2:]); g.evaluate("sampleStop()")
+    g.evaluate("Object.assign(db.set,{noise:0,qrn:0,qrm:0,rxShow:'during',cw:15,eff:15});db.level.rx.koch=4;startLesson('rx','all');lesson.groups[0]=['K','M','R']"); g.wait_for_function("lesson.phase==='answer'",timeout=15000); assert g.evaluate("lesson.reveal")==3
+    g.evaluate("ACT.replay()"); g.wait_for_timeout(60); n=g.evaluate("lesson.reveal"); assert n<=1,n; g.wait_for_function("lesson.phase==='answer'",timeout=15000); assert g.evaluate("lesson.reveal")==3; print('codes hide again on Play again:',n); g.evaluate("closeStage()")
+    for v in ('null','{}','[1]','[null]','"x"','7'):
+        g.evaluate("v=>{const d=JSON.parse(JSON.stringify(toDoc()));for(const k of SHARED.filter(k=>!['logFrom'].includes(k)))if(typeof JSON.parse(v)!==typeof DEFAULTS.set[k]||typeof JSON.parse(v)==='object'||CHOICES[k])d.latest['set.'+k]=[JSON.parse(v),Date.now()+1e6];d.latest['level.rx.koch']=[JSON.parse(v)===7?999:JSON.parse(v),Date.now()+1e6];fromDoc(d)}",v); g.evaluate("for(const t of ['rx','tx','qso','prog','set']){tab=t;render()}"); assert g.evaluate("Array.isArray(db.set.callCountries)&&typeof db.set.cw==='number'"),v
+    ok=g.evaluate("(()=>{const good={order:'licw',theme:'night',accent:'blue',qrm:2,qsb:1,rxShow:'after',wordKind:'exch',noiseKind:'rec',cw:23,callCountries:['uk','ca']},d=JSON.parse(JSON.stringify(toDoc()));for(const k in good)d.latest['set.'+k]=[good[k],Date.now()+9e6];d.latest['level.rx.koch']=[7,Date.now()+9e6];fromDoc(d);return Object.keys(good).filter(k=>JSON.stringify(db.set[k])!==JSON.stringify(good[k])).join()+db.level.rx.koch})()"); assert ok=='7','good values must still sync: '+ok
+    print('damaged settings ignored, good ones kept'); print('errors',errs); b.close()

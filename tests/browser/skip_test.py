@@ -1,0 +1,8 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(channel='chrome',args=['--autoplay-policy=no-user-gesture-required']); errs=[]; g=b.new_page(); g.on('pageerror',lambda e:errs.append(str(e))); g.goto('file://@APP@/index.html')
+    g.evaluate("Object.assign(db.set,{cw:18,eff:4,rxOne:true,groups:10});db.level.rx.koch=4;startLesson('rx','all');if(lesson.phase==='intro')ACT.begin()")
+    g.wait_for_function("lesson.phase==='answer'"); g.evaluate("type(lesson.groups[0][0])"); g.wait_for_timeout(300); g.keyboard.press('Enter'); g.wait_for_timeout(100); print('Enter skips the wait: group',g.evaluate("lesson.i"),g.evaluate("lesson.phase")); g.wait_for_timeout(5500); print('old timer did not skip one: group',g.evaluate("lesson.i"),g.evaluate("lesson.phase"))
+    g.evaluate("type(lesson.groups[1][0])"); g.wait_for_timeout(200); g.click('[data-act=quit]') if g.locator('#stagein [data-act=quit]').count() else None; g.wait_for_timeout(6000); print('stop asked during the wait:',g.evaluate("lesson?[lesson.i,lesson.phase,!!lesson.ending]:'closed'")); g.evaluate("closeStage()")
+    g.evaluate("db.set.wordHead=true;startLesson('rx','words')"); g.wait_for_function("lesson.phase==='answer'",timeout=60000); g.evaluate("headShow();headMark(true);headMark(true);headShow()"); print('head, marked twice:',g.evaluate("[lesson.i,lesson.total,lesson.phase]")); g.keyboard.press('ArrowLeft'); g.wait_for_timeout(200); print('Play again skips the wait:',g.evaluate("[lesson.phase,!!Audio_.cur]")); g.wait_for_timeout(5500); print('still on',g.evaluate("lesson.i"))
+    print('errors',errs); b.close()

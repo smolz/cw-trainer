@@ -20,13 +20,37 @@
   --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
   --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
-@media (prefers-color-scheme:dark){:root{
+@media (prefers-color-scheme:dark){:root:not([data-theme]){color-scheme:dark;
   --bg:#111820; --panel:#1a232d; --ink:#e8edf1; --muted:#9aa8b5; --line:#334250;
   --brass:#e3b04e; --brass-fill:#d9a441; --on-brass:#1d1503;
   --good:#63c493; --time:#7db8f0; --bad:#f08a76; --soft:#25313d;
 }}
+/* Themes (Settings, Look). Auto, above, follows the device. Light and Dark take an accent; the others have their own. */
+:root{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark;--bg:#111820;--panel:#1a232d;--ink:#e8edf1;--muted:#9aa8b5;--line:#334250;--brass:#e3b04e;--brass-fill:#d9a441;--on-brass:#1d1503;--good:#63c493;--time:#7db8f0;--bad:#f08a76;--soft:#25313d}
+:root[data-theme=night]{color-scheme:dark;--bg:#000;--panel:#140202;--ink:#ff4a3d;--muted:#e03a2e;--line:#4a0c08;--brass:#ff6a5c;--brass-fill:#5e0c06;--on-brass:#ff7d70;--good:#ff8a7e;--time:#ff6a5c;--bad:#ffb4ab;--soft:#260504}
+:root[data-theme=terminal]{color-scheme:dark;--bg:#000;--panel:#041006;--ink:#3dff6e;--muted:#27b84f;--line:#0f4a1f;--brass:#7dff9e;--brass-fill:#00d84a;--on-brass:#001a08;--good:#a5ffbd;--time:#6ee8ff;--bad:#ff6b5e;--soft:#08200d;--sans:var(--mono)}
+:root[data-theme=console]{color-scheme:dark;--bg:#0c0904;--panel:#17110a;--ink:#ffb52e;--muted:#c48a1c;--line:#43300d;--brass:#ffd27a;--brass-fill:#ffb000;--on-brass:#1a1000;--good:#e9f27a;--time:#ffe3a8;--bad:#ff7a52;--soft:#241a0c;--sans:var(--mono)}
+:root[data-theme=navy]{color-scheme:dark;--bg:#0a1330;--panel:#122049;--ink:#e6ecff;--muted:#a3b3e0;--line:#2b3e75;--brass:#7cc0ff;--brass-fill:#4f9bff;--on-brass:#03112c;--good:#62e2ad;--time:#a7ceff;--bad:#ff958a;--soft:#1a2b5c}
+:root[data-theme=earth]{--bg:#efe8db;--panel:#faf6ee;--ink:#2e2a1f;--muted:#675c49;--line:#d3c7b0;--brass:#6b4d17;--brass-fill:#b88a3e;--on-brass:#1f1503;--good:#3b6b26;--time:#28677a;--bad:#a63e1c;--soft:#e4dccb}
+:root[data-theme=bright]{--bg:#f5f7ff;--panel:#fff;--ink:#0a0f2c;--muted:#4a5578;--line:#c6cff0;--brass:#5b22e6;--brass-fill:#7a4dff;--on-brass:#fff;--good:#00804f;--time:#0060d0;--bad:#cf0030;--soft:#e8ecfb}
+/* Accents for Auto, Light and Dark */
+:root[data-accent=blue]{--brass:#1f5fa8;--brass-fill:#4a8fe0;--on-brass:#04172b} :root[data-accent=green]{--brass:#1d6f4a;--brass-fill:#3fae78;--on-brass:#032013}
+:root[data-accent=red]{--brass:#a12d1b;--brass-fill:#e6705b;--on-brass:#220804} :root[data-accent=purple]{--brass:#6a3fb8;--brass-fill:#a68ae6;--on-brass:#16092b}
+:root[data-theme=dark][data-accent=blue]{--brass:#7db8f0} :root[data-theme=dark][data-accent=green]{--brass:#63c493} :root[data-theme=dark][data-accent=red]{--brass:#f08a76} :root[data-theme=dark][data-accent=purple]{--brass:#c2a8f5}
+@media (prefers-color-scheme:dark){:root:not([data-theme])[data-accent=blue]{--brass:#7db8f0} :root:not([data-theme])[data-accent=green]{--brass:#63c493} :root:not([data-theme])[data-accent=red]{--brass:#f08a76} :root:not([data-theme])[data-accent=purple]{--brass:#c2a8f5}}
+:root[data-theme=earth] input[type=range]{accent-color:var(--brass)}
+/* Night red: drawn sliders, because the browser's own have a white track */
+:root[data-theme=night] input[type=range]{appearance:none;-webkit-appearance:none;background:linear-gradient(var(--line),var(--line)) center/100% .375rem no-repeat;height:1.75rem}
+:root[data-theme=night] input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:1.25rem;height:1.25rem;border-radius:50%;background:var(--brass)}
+:root[data-theme=night] input[type=range]::-moz-range-thumb{width:1.25rem;height:1.25rem;border:0;border-radius:50%;background:var(--brass)}
+:root[data-theme=night] input[type=checkbox]{accent-color:var(--brass)}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.5rem,1fr));gap:.5rem;margin:.25rem 0 .5rem}
+.swatch{display:flex;flex-direction:column;align-items:flex-start;gap:.25rem;padding:.5rem .625rem;border-radius:.5rem;border:2px solid var(--line);min-height:3.25rem;text-align:left;cursor:pointer;font:inherit}
+.swatch[aria-pressed=true]{border-color:var(--brass);box-shadow:0 0 0 2px var(--brass)} .swatch b{font-size:.9375rem} .swatch i{display:block;width:2.25rem;height:.375rem;border-radius:.2rem}
+.dots{display:flex;gap:.625rem;flex-wrap:wrap} .dot{width:2.25rem;height:2.25rem;border-radius:50%;border:2px solid var(--line);cursor:pointer} .dot[aria-pressed=true]{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink)} .dot:disabled{opacity:.35;cursor:default}
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;scroll-padding-bottom:6rem}
 body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.45 var(--sans);
   padding-bottom:calc(4.75rem + env(safe-area-inset-bottom));padding-top:env(safe-area-inset-top)}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -46,6 +70,10 @@ p{margin:0 0 .75rem} .muted{color:var(--muted)} .small{font-size:.88rem}
 .btn[disabled]{opacity:.5;cursor:default}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:.5rem;overflow:hidden;background:var(--panel)}
 .seg button{border:0;background:none;padding:.5625rem 1rem;min-height:2.75rem;white-space:nowrap}
+.plog>div{display:grid;grid-template-columns:6.5rem 1fr auto auto;gap:.25rem .75rem;padding:.4rem 0;border-top:1px solid var(--line);align-items:baseline} .plog>div:first-child{border-top:0} .plog b{font-family:var(--mono)} @media (max-width:480px){.plog>div{grid-template-columns:1fr auto}}
+.pairbox{display:flex;flex-wrap:wrap;gap:1rem 1.25rem;align-items:center;margin-bottom:.75rem} .pairbox>div{flex:1 1 15rem} .qr{width:min(13rem,70vw);border-radius:.5rem;flex:none} .pin,.pinin,#pairpin{font-family:var(--mono);font-weight:700;letter-spacing:.06em} .pin{font-size:2rem} #pairpin{font-size:1.375rem;width:9.5rem} .byhand{margin-top:.75rem} .byhand summary{cursor:pointer;padding:.625rem 0;color:var(--muted)}
+#update{position:fixed;left:.75rem;right:.75rem;bottom:calc(4.75rem + env(safe-area-inset-bottom));max-width:30rem;margin:0 auto;z-index:5;display:flex;align-items:center;gap:.625rem;padding:.75rem;background:var(--panel);color:var(--ink);border:2px solid var(--brass);border-radius:14px} #update>span{flex:1} #update .small{display:block} body.busy>#update{display:none}
+.bandd{margin-top:1.25rem} .bandd summary{cursor:pointer;font-weight:650;padding:.625rem 0;min-height:2.75rem}
 .opt{display:flex;flex-direction:column;align-items:flex-start;gap:.375rem;margin-top:.75rem} .opt .seg{max-width:100%} @media (max-width:359px){.opt .seg button{padding:.5rem .5rem;font-size:.9375rem}}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
 .seg.wrap{display:flex;flex-wrap:wrap;gap:.375rem;border:0;background:none;overflow:visible} .seg.wrap button{border:1px solid var(--line);border-radius:.5rem;background:var(--panel);min-height:2.25rem;padding:.3125rem .625rem;font-size:.9375rem} .callg .btn{min-height:2.25rem;padding:.3125rem .75rem} .seg.wrap button[aria-pressed=true]{background:var(--ink)}
@@ -77,6 +105,7 @@ body.busy>main,body.busy>nav{display:none}
 .copy{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.75rem;min-height:11.875rem;text-align:center}
 .chars{font:700 clamp(2.4rem,12vw,4rem)/1.15 var(--mono);display:flex;flex-wrap:wrap;justify-content:center;gap:.22em;min-height:1.2em}
 .chars.mid{font-size:clamp(1.5rem,7vw,2.3rem)}
+.chars .wd{display:inline-flex;gap:.22em;margin:0 .22em} .chars.sm{font-size:clamp(1.15rem,5vw,1.8rem);gap:.16em} .chars.sm .wd{gap:.16em;margin:0 .3em} .headbtns{justify-content:center;padding-bottom:1rem} .headbtns .btn{min-height:3.25rem;flex:1 1 7rem;max-width:14rem}
 .chars span.ps{font-size:.6em;align-self:center;text-decoration:overline}
 .chars .ok{color:var(--good)} .chars .no{color:var(--bad)} .chars .no.miss{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.375rem}
 .chars .cursor{width:.55em;border-bottom:.25rem solid var(--brass-fill);height:1em}
@@ -184,6 +213,9 @@ input[type=checkbox]{width:1.375rem;height:1.375rem;accent-color:var(--brass-fil
   #stage{padding-left:calc(.875rem + env(safe-area-inset-left));padding-right:calc(.875rem + env(safe-area-inset-right))}
 }
 @media (prefers-reduced-motion:no-preference){.pad,.key{transition:background .06s}}
+.lesson .chars.sm{font-size:clamp(1.15rem,min(5vw,5.5vh),1.8rem)} .copy:has(.sm){gap:.4rem}
+@media (max-height:500px){.lesson .chars.sm{font-size:1.15rem} .means:not(:nth-last-child(1)){display:none}}      /* short screens: room for what you typed comes first */
+@media (max-width:350px){.both{flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -336,8 +368,9 @@ const Core = (() => {
   function mergeBest(a, b) { const o = clone(a); for (const k in b) o[k] = typeof b[k] === 'object' ? mergeBest(o[k] || {}, b[k]) : Math.max(o[k] ?? 0, b[k]); return o; }
   function mergeDoc(a, b) {
     const latest = {...a.latest}; for (const k in b.latest) { const x = latest[k], y = b.latest[k]; if (!x || y[1] > x[1] || (y[1] === x[1] && JSON.stringify(y[0]) > JSON.stringify(x[0]))) latest[k] = y; }
-    if (a.epoch !== b.epoch) { const w = clone(a.epoch > b.epoch ? a : b); return {epoch: w.epoch, stats: w.stats, best: w.best, latest}; }   // progress was erased on one device
-    return {epoch: a.epoch, latest, stats: {rx: mergeStats(a.stats.rx, b.stats.rx), tx: mergeStats(a.stats.tx, b.stats.tx)}, best: mergeBest(a.best, b.best)};
+    const log = a.log || b.log ? {log: mergeLog(a.log, b.log)} : {};
+    if (a.epoch !== b.epoch) { const w = clone(a.epoch > b.epoch ? a : b); return {epoch: w.epoch, stats: w.stats, best: w.best, latest, ...log}; }   // progress was erased on one device
+    return {epoch: a.epoch, latest, ...log, stats: {rx: mergeStats(a.stats.rx, b.stats.rx), tx: mergeStats(a.stats.tx, b.stats.tx)}, best: mergeBest(a.best, b.best)};
   }
   const canon = o => o && typeof o === 'object' ? Array.isArray(o) ? '[' + o.map(canon) + ']' : '{' + Object.keys(o).sort().map(k => k + ':' + canon(o[k])) + '}' : JSON.stringify(o);
 
@@ -468,6 +501,15 @@ const Core = (() => {
     }
     return best;
   }
+  const noCalls = (t, ...calls) => calls.reduce((a, c) => c ? a.split(c).join(' ') : a, t);      // so a call such as W1QRS is not read as QRS
+  // Whether a transmission says goodbye or roger. Only whole words count, so KEENE, TULSA or ASK is not a goodbye. Words run together,
+  // such as RTU73, count too, and a transmission sent with no spaces at all is searched as one string.
+  function signs(raw, ...calls) {
+    const t = noCalls(raw.toUpperCase().replace(/[<>.,=]/g, ' '), ...calls), w = t.split(/\s+/).filter(Boolean), all = w.join('');
+    if (w.length === 1 && all.length > 8) return {bye: /73|EE$|TU|TNX|SK/.test(all), roger: /^R/.test(all)};
+    const said = w.filter(x => /^(R|TU|TNX|TKS|TKU|73|SK|EE|FB|ES|GL|DE|BK|OK|QSL|CFM|K)+$/.test(x));
+    return {bye: /73/.test(t) || /(^|\s)E\s+E(\s|$)/.test(t) || said.some(x => /TU|TNX|TKS|TKU|SK|EE/.test(x.replace(/TKS|CFM/, 'TNX'))), roger: said.some(x => /^R|R$|QSL|CFM|OK/.test(x))};
+  }
   const stem = t => t.replace(/HW(CPY|COPY|CPI)?\?/g, '');
   const hasRst = (t, a, b) => /[345][1-9N][1-9N]/.test(t.split(a).join(' ').split(b).join(' '));
 
@@ -509,7 +551,7 @@ const Core = (() => {
       if (!/AGN|RPT/.test(t) && !(t.includes('?') && t.length <= 14)) return null;
       const p = this.p, has = r => r.test(t);
       if (has(/NAME|OP/)) return `${p.name} ${p.name}`;
-      if (has(/STATE|QTH|ST\?/)) return this.type === 'rag' ? `${p.qth} ${p.state}` : `${p.state} ${p.state}`;
+      if (has(/STATE|QTH|(^|[^R])ST\?/)) return this.type === 'rag' ? `${p.qth} ${p.state}` : `${p.state} ${p.state}`;
       if (has(/RST/)) return `${p.rst} ${p.rst}`;
       if (has(/CALL|CL\?/)) return this.type === 'fd' && !has(/CALL/) ? `${p.class} ${p.class}` : `${p.call} ${p.call}`;
       if (has(/REF|SUMMIT/)) return `${p.ref} ${p.ref}`;
@@ -524,14 +566,14 @@ const Core = (() => {
         `FB ${m.name} <BT> TNX FER QSO 73 ES HPE CU AGN <SK> ${m.call} DE ${p.call} K`];
     }
     receive(raw) {
-      const r = this.step(stem(compact(raw)));
+      const r = this.step(stem(compact(raw)), signs(raw, this.p.call, this.me.call));
       if (r.say && !/\?$/.test(r.say)) this.last = r.say;
       if (r.done) this.done = true;
       return r;
     }
-    step(t) {
-      const p = this.p, m = this.me, bye = /73|EE|TU|TNX|SK/.test(t);
-      if (/QRS/.test(t)) return {say: this.last || this.idle() || p.call, slower: true};
+    step(t, {bye, roger}) {
+      const p = this.p, m = this.me;
+      if (/QRS/.test(noCalls(t, p.call, m.call))) return {say: this.last || this.idle() || p.call, slower: true};
       if (this.phase === 'bye') return {say: this.youRun ? null : (bye ? 'E E' : null), done: true};
       if (!this.youRun && this.phase === 'cq') {
         if (/^(\?|AGN\??|RPT)+$/.test(t)) return {say: this.cq};
@@ -557,13 +599,13 @@ const Core = (() => {
         return {say: this.type === 'rag' ? `R ${m.call} DE ${p.call} TNX RPRT <BT> ${this.exchange} ${m.call} DE ${p.call} K` : this.type === 'sst' || this.type === 'fd' ? `R ${this.exchange}` : `<BK> ${this.rgr} ${this.exchange} <BK>`};
       }
       // exchange has been sent
-      const req = this.request(t); if (req) return {say: req};
+      const req = this.request(noCalls(t, p.call, m.call)); if (req) return {say: req};
       if (this.type === 'rag') {
         if (!this.youRun && !this.over) { const miss = this.missing(t); if (miss && this.asked++ < 2) return {say: miss}; }
         if (this.over < 2) { const s = this.overs()[this.over++]; if (this.over === 2) this.phase = 'bye'; return {say: s}; }
       }
       if (this.youRun && !this.proper(t) && this.asked++ < 1) return {say: 'PROPER R?'};
-      if (this.youRun) return bye || /R/.test(t) ? {say: '73 E E', done: true} : {say: '?'};
+      if (this.youRun) return bye || roger ? {say: '73 E E', done: true} : {say: '?'};
       const miss = this.missing(t); if (miss && this.asked++ < 2) return {say: miss};
       this.phase = 'bye';
       return {say: this.type === 'sst' || this.type === 'fd' ? `TU ${p.call} ${{sst:'SST', fd:'FD'}[this.type]}` : `<BK> ${this.rgr} TU ${this.type === 'pota' ? m.state + ' ' : ''}73 DE ${p.call} E E`};
@@ -589,10 +631,116 @@ const Core = (() => {
       return this.youRun ? `<BK> ${this.type === 'bkg' ? 'EN EN ' : ''}TU 73 ${m.call}` : this.type === 'sst' || this.type === 'fd' ? mine : `<BK> ${this.rgr} ${mine} <BK>`;
     }
     check(log) {
-      const norm = (f, v) => { v = compact(v || '').replace(/[-/]/g, ''); return f === 'rst' ? v.replace(/N/g, '9').replace(/T/g, '0') : v; };
-      return this.fields.map(f => ({f, truth: this.p[f], got: log[f] || '', ok: norm(f, log[f]) === norm(f, this.p[f]) ||
-        (f === 'qth' && norm(f, log[f]) === norm(f, this.p.qth + this.p.state))}));
+      return this.fields.map(f => ({f, truth: this.p[f], got: log[f] || '', ok: logOk(f, log[f], this.p)}));
     }
+  }
+  // Contest pileup: you call CQ, several stations answer at once, and you work them one at a time.
+  // Replies are lists of transmissions, [{t: text, off: Hz from your tone, spd: times their usual speed, gain, at: delay in s}], sent together.
+  const PILE = {name: 'Contest pileup', about: 'Several stations call you at once: report and state', fields: ['call', 'rst', 'state'], you: 'Run'};
+  class Pileup {
+    constructor(me, size = 3, total = 10, rng = Math.random) {
+      this.type = 'pile'; this.youRun = true; this.me = {call: 'N0CALL', state: '', ...me}; this.size = size; this.total = total; this.rng = rng;
+      this.phase = 'cq'; this.done = false; this.callers = []; this.calls = new Set(); this.came = 0; this.worked = 0; this.cur = null;
+    }
+    get fields() { return PILE.fields; }
+    get p() { return this.cur || this.callers.slice().sort((a, b) => b.gain - a.gain)[0] || {call: ''}; }      // for hints: the one being worked, or the strongest
+    start() { return null; }
+    join() {      // each caller gets its own pitch, speed and strength; no two share a pitch
+      while (this.callers.length < this.size && this.came < this.total) {
+        const free = [-240, -160, -80, 0, 80, 160, 240].filter(o => !this.callers.some(c => Math.abs(c.off - o) < 60)), c = makePartner('pota', this.me, this.rng);
+        if (this.calls.has(c.call)) continue; this.calls.add(c.call);      // each station calls once in a pileup
+        this.callers.push({call: c.call, rst: c.rst, state: c.state, off: pick(free, this.rng) + Math.round(this.rng() * 30 - 15), spd: .85 + this.rng() * .3, gain: .45 + this.rng() * .55}); this.came++;
+      }
+    }
+    one(c, t) { return [{t, off: c.off, spd: c.spd, gain: Math.max(.7, c.gain), at: 0}]; }
+    all(list = this.callers) { return list.map((c, i) => ({t: c.call, off: c.off, spd: c.spd, gain: c.gain, at: i ? this.rng() * .9 : 0})); }
+    idle() { return this.done || this.phase === 'cq' ? null : this.phase === 'ex' ? this.one(this.cur, '?') : this.all(); }
+    receive(raw) {
+      const t = compact(raw), again = /^(\?|AGN|PSE|RPT)+$/.test(t);
+      if (/QRS/.test(noCalls(t, this.me.call, ...this.callers.map(c => c.call)))) return {say: this.phase === 'cq' ? null : this.phase === 'ex' ? this.one(this.cur, this.last) : this.all(), slower: true};
+      if (this.phase === 'cq') {
+        if (!/CQ|QRZ|TEST/.test(t)) return {say: null, note: 'No answer. Call CQ with your call sign.'};
+        if (find(this.me.call, t).d) return {say: null, note: `No answer. Your call did not come through as ${this.me.call}.`};
+        this.join(); this.phase = 'call'; return {say: this.all()};
+      }
+      if (this.phase === 'ex') {
+        const c = this.cur, x = noCalls(t, this.me.call, c.call).trim();
+        if (/(RST|NR)\?/.test(x)) return {say: this.one(c, `${c.rst} ${c.rst}`)};
+        if (/(STATE|ST|QTH)\?/.test(x)) return {say: this.one(c, `${c.state} ${c.state}`)};
+        if (again || /AGN|\?$/.test(x) && !/QRZ/.test(x)) return {say: this.one(c, `${c.rst} ${c.state} ${c.state}`)};
+        if (!/TU|73|QRZ|CQ|TEST|EE|^R/.test(x)) return {say: this.one(c, '?')};
+        this.callers = this.callers.filter(x => x !== c); this.cur = null; this.worked++; const worked = {call: c.call, rst: c.rst, state: c.state};
+        if (!this.callers.length || this.rng() < .8) this.join();
+        if (!this.callers.length) { this.done = true; return {say: null, worked, done: true}; }
+        this.phase = 'call'; return {say: this.all(), worked};
+      }
+      if (again || (/CQ|QRZ|TEST/.test(t) && !this.callers.some(c => t.includes(c.call)))) return {say: this.all()};
+      const mine = t.split(this.me.call).join(' '), hit = this.callers.filter(c => mine.includes(c.call)).sort((a, b) => mine.indexOf(a.call) - mine.indexOf(b.call) || b.call.length - a.call.length)[0];      // the first call sent: K1FTW 5NN also contains W5NN
+      if (hit) {
+        if (!/[1-5][1-9N][1-9N]/.test(mine.split(hit.call).join(' '))) return {say: this.one(hit, `DE ${hit.call}`)};      // your call for them, but no report yet
+        this.cur = hit; this.phase = 'ex'; this.last = `${hit.rst} ${hit.state}`; return {say: this.one(hit, `R UR ${this.last}`)};
+      }
+      // Part of a call, with or without a report after it. The whole text is tried first, because W5NN? is part of W5NNA and not W plus a report.
+      const whole = mine.replace(/[^A-Z0-9]/g, ''), short = mine.replace(/(UR)?([1-5][1-9N][1-9N])+[A-Z]*\??$/, '').replace(/[^A-Z0-9]/g, ''), full = !/^(UR)?[1-5][1-9N][1-9N]$/.test(whole) && this.callers.some(c => c.call.includes(whole));
+      const part = whole && full ? whole : short, some = part ? this.callers.filter(c => c.call.includes(part)) : [];
+      if (some.length) return {say: some.length > 1 ? this.all(some) : this.one(some[0], `${some[0].call} ${some[0].call}`)};
+      const near = part.length > 2 ? this.callers.map(c => [find(c.call, part).d + Math.max(0, c.call.length - part.length - 1), c]).sort((a, b) => a[0] - b[0])[0] : null;
+      if (near && near[0] <= 1) return {say: this.one(near[1], `DE ${near[1].call} ${near[1].call}`)};      // one character off: they correct you
+      return {say: null, note: 'No one answered to that. Send part of a call with ?, or AGN to hear them all.'};
+    }
+    suggest() { return this.phase === 'cq' ? `CQ TEST DE ${this.me.call} ${this.me.call}` : this.phase === 'ex' ? `TU ${this.me.call}` : `${this.p.call} 5NN ${this.me.state}`; }
+  }
+
+  /* ---------- QR code (byte mode, error correction M, versions 1 to 10). Returns rows of true for dark. ---------- */
+  function qr(text) {
+    const bytes = [...new TextEncoder().encode(text)], ECC = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26], BLOCKS = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5];
+    const raw = v => { let r = (16 * v + 128) * v + 64; if (v >= 2) { const a = Math.floor(v / 7) + 2; r -= (25 * a - 10) * a - 55; if (v >= 7) r -= 36; } return r >> 3; };
+    let v = 1; const cap = () => raw(v) - ECC[v] * BLOCKS[v]; while (v <= 10 && 4 + (v < 10 ? 8 : 16) + bytes.length * 8 > cap() * 8) v++; if (v > 10) return null;
+    const bits = [], put = (x, n) => { for (let i = n - 1; i >= 0; i--) bits.push(x >> i & 1); };
+    put(4, 4); put(bytes.length, v < 10 ? 8 : 16); bytes.forEach(b => put(b, 8)); put(0, Math.min(4, cap() * 8 - bits.length)); while (bits.length % 8) bits.push(0);
+    for (let p = 0xEC; bits.length < cap() * 8; p ^= 0xEC ^ 0x11) put(p, 8);
+    const data = []; for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(''), 2));
+    const mul = (a, b) => { let z = 0; for (let i = 7; i >= 0; i--) { z = z << 1 ^ (z >> 7) * 0x11D; z ^= (b >> i & 1) * a; } return z; };
+    const n = ECC[v], gen = Array(n).fill(0); gen[n - 1] = 1; for (let i = 0, root = 1; i < n; i++, root = mul(root, 2)) for (let j = 0; j < n; j++) { gen[j] = mul(gen[j], root); if (j + 1 < n) gen[j] ^= gen[j + 1]; }
+    const rem = d => { const o = Array(n).fill(0); for (const b of d) { const f = b ^ o.shift(); o.push(0); gen.forEach((g, i) => o[i] ^= mul(g, f)); } return o; };
+    const nb = BLOCKS[v], total = raw(v), short = nb - total % nb, len = Math.floor(total / nb) - n, blocks = []; for (let i = 0, k = 0; i < nb; i++) { const d = data.slice(k, k += len + (i < short ? 0 : 1)); blocks.push([d, rem(d)]); }
+    const out = []; for (let i = 0; i <= len; i++) for (const [d] of blocks) if (i < d.length) out.push(d[i]); for (let i = 0; i < n; i++) for (const [, e] of blocks) out.push(e[i]);
+    const size = 17 + 4 * v, M = Array.from({length: size}, () => Array(size).fill(false)), F = M.map(r => r.slice()), set = (x, y, d) => { M[y][x] = !!d; F[y][x] = true; };
+    for (let i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+    for (const [cx, cy] of [[3, 3], [size - 4, 3], [3, size - 4]]) for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const x = cx + dx, y = cy + dy, d = Math.max(Math.abs(dx), Math.abs(dy)); if (x >= 0 && x < size && y >= 0 && y < size) set(x, y, d !== 2 && d !== 4); }
+    if (v > 1) { const k = Math.floor(v / 7) + 2, step = Math.ceil((v * 4 + 4) / (k * 2 - 2)) * 2, at = [6]; for (let p = size - 7; at.length < k; p -= step) at.splice(1, 0, p);
+      at.forEach((x, i) => at.forEach((y, j) => { if (i + j === 0 || i === 0 && j === k - 1 || i === k - 1 && j === 0) return; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(x + dx, y + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); })); }
+    const format = mask => { let q = mask; for (let i = 0; i < 10; i++) q = q << 1 ^ (q >> 9) * 0x537; const b = (mask << 10 | q) ^ 0x5412, on = i => b >> i & 1;
+      for (let i = 0; i <= 5; i++) set(8, i, on(i)); set(8, 7, on(6)); set(8, 8, on(7)); set(7, 8, on(8)); for (let i = 9; i < 15; i++) set(14 - i, 8, on(i));
+      for (let i = 0; i < 8; i++) set(size - 1 - i, 8, on(i)); for (let i = 8; i < 15; i++) set(8, size - 15 + i, on(i)); set(8, size - 8, 1); };
+    format(0); if (v >= 7) { let q = v; for (let i = 0; i < 12; i++) q = q << 1 ^ (q >> 11) * 0x1F25; const b = v << 12 | q; for (let i = 0; i < 18; i++) { const x = size - 11 + i % 3, y = Math.floor(i / 3); set(x, y, b >> i & 1); set(y, x, b >> i & 1); } }
+    let k = 0; for (let right = size - 1; right >= 1; right -= 2) { if (right === 6) right = 5; for (let i = 0; i < size; i++) for (let j = 0; j < 2; j++) { const x = right - j, y = (right + 1 & 2) === 0 ? size - 1 - i : i; if (!F[y][x] && k < out.length * 8) { M[y][x] = !!(out[k >> 3] >> 7 - (k & 7) & 1); k++; } } }
+    const MASK = [(x, y) => (x + y) % 2, (x, y) => y % 2, x => x % 3, (x, y) => (x + y) % 3, (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2, (x, y) => x * y % 2 + x * y % 3, (x, y) => (x * y % 2 + x * y % 3) % 2, (x, y) => ((x + y) % 2 + x * y % 3) % 2];
+    const flip = m => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!F[y][x] && MASK[m](x, y) === 0) M[y][x] = !M[y][x]; };
+    const cost = () => { let c = 0, dark = 0; for (let a = 0; a < size; a++) for (const get of [i => M[a][i], i => M[i][a]]) { let run = 1; for (let i = 1; i <= size; i++) if (i < size && get(i) === get(i - 1)) run++; else { if (run >= 5) c += run - 2; run = 1; } }
+      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { if (M[y][x]) dark++; if (x && y && M[y][x] === M[y - 1][x] && M[y][x] === M[y][x - 1] && M[y][x] === M[y - 1][x - 1]) c += 3; } return c + Math.floor(Math.abs(dark / size / size - .5) * 20) * 10; };
+    let best = 0, low = Infinity; for (let m = 0; m < 8; m++) { format(m); flip(m); const c = cost(); if (c < low) { low = c; best = m; } flip(m); } format(best); flip(best); return M;
+  }
+
+  /* ---------- Speed of what you sent, and the practice log ---------- */
+  // Overall speed in wpm that makes `tokens` take `secs` when the letters are sent at `cw`. null when there is too little to judge.
+  function sentSpeed(words, secs, cw) {
+    if (words.flat().length < 4 || !(secs > 0)) return null; let best = cw, d = Infinity;
+    for (let w = 5; w <= cw; w += .5) { const x = Math.abs(schedule(words, timing(cw, w)).total - secs); if (x < d) { d = x; best = w; } }
+    return Math.round(best);
+  }
+  const logNorm = (f, v) => { v = compact(v || '').replace(/[-/]/g, ''); return f === 'rst' ? v.replace(/N/g, '9').replace(/T/g, '0') : v; };
+  const logOk = (f, got, p) => logNorm(f, got) === logNorm(f, p[f]) || (f === 'qth' && logNorm(f, got) === logNorm(f, p.qth + p.state));
+  const LOG_MAX = 1000;
+  const mergeLog = (a = [], b = []) => { const m = new Map(); for (const e of [...a, ...b]) if (e && e.id && !m.has(e.id)) m.set(e.id, e); return [...m.values()].sort((x, y) => x.t - y.t || (x.id < y.id ? -1 : 1)).slice(-LOG_MAX); };
+  // ADIF, the file format logging programs share. Every record says it is practice, because the stations do not exist.
+  function adif(log, version) {
+    const clean = v => String(v ?? '').toUpperCase().replace(/[^\x20-\x7E]|[<>]/g, '').trim(), tag = (n, v) => (v = n === 'COMMENT' || /^PROG|^ADIF/.test(n) ? String(v) : clean(v)) ? `<${n}:${v.length}>${v} ` : '';
+    const day = t => new Date(t).toISOString().slice(0, 10).replace(/-/g, ''), time = t => new Date(t).toISOString().slice(11, 19).replace(/:/g, ''), rst = v => logNorm('rst', v);
+    return `CW Trainer practice log. The stations are made up. Do not upload this to LoTW, eQSL, QRZ, POTA or a contest.\n${tag('ADIF_VER', '3.1.4')}${tag('PROGRAMID', 'CW Trainer')}${tag('PROGRAMVERSION', version)}<EOH>\n\n` + log.map(e => {
+      const f = e.f || {}; return tag('CALL', e.c) + tag('QSO_DATE', day(e.t)) + tag('TIME_ON', time(e.t)) + tag('QSO_DATE_OFF', day(e.e)) + tag('TIME_OFF', time(e.e)) + tag('MODE', 'CW') + tag('RST_SENT', rst(e.s)) + tag('RST_RCVD', rst(f.rst)) + tag('STATE', f.state) + tag('NAME', f.name) + tag('QTH', f.qth)
+        + tag('CLASS', f.class) + tag('ARRL_SECT', f.section) + tag('SKCC', f.number) + tag('SOTA_REF', clean(f.ref).replace(/\s+/g, '-')) + tag('STATION_CALLSIGN', e.me) + tag('COMMENT', `PRACTICE, made-up station. ${(TYPES[e.k] || PILE).name}${f.bkg ? ', BKG ' + clean(f.bkg) : ''}. Copied ${e.n} of ${e.of}.`) + '<EOR>\n';
+    }).join('');
   }
   // Cut numbers are written out for the model (5NN -> 599): same meaning, and Google's filter wrongly blocks "5NN 5NN".
   const aiIn = t => t.replace(/\b([1-5])([1-9N])([1-9N])\b/g, (m, a, b, c) => a + b.replace('N', '9') + c.replace('N', '9'));
@@ -609,7 +757,7 @@ const Core = (() => {
   ];
   const codesIn = text => { const t = text.replace(/[<>]/g, '').trim(), words = new Set(t.split(/\s+/)); return CODES.flatMap(g => g[1]).filter(([c, , re]) => re ? re.test(t) : words.has(c)); };
   // Plain English for a transmission, word by word. Things sent twice are said once.
-  const WORDS = {DE: ', this is', QSO: 'contact', ES: 'and', FER: 'for', HR: 'here', U: 'you', ABT: 'about', CPY: 'copy', RPRT: 'report', PSE: 'please', RIG: 'radio', ANT: 'antenna', WX: 'weather', HPE: 'hope', CU: 'see you', CUL: 'see you later',
+  const WORDS = {DE: ', this is', QSO: 'contact', ES: 'and', FER: 'for', HR: 'here', U: 'you', ABT: 'about', CPY: 'copy', RPRT: 'report', PSE: 'please', RIG: 'radio', ANT: 'antenna', PWR: 'power', SIG: 'signal', TEST: 'contest', RPT: 'repeat', WX: 'weather', HPE: 'hope', CU: 'see you', CUL: 'see you later',
     TNX: 'thanks', TKS: 'thanks', RST: 'signal report', NR: 'number', REF: 'summit reference', OP: 'operator', CL: 'class', SEC: 'section', EFHW: 'end-fed half-wave', CALL: 'call', AGN: 'again', NICE: 'nice', GUD: 'good', YRS: 'years', VY: 'very',
     CQ: 'calling any station', K: '. over.', BK: '. back to you.', BT: '.', AR: '. end of message.', SK: '. end of contact.', R: 'received.', TU: '. thank you.', FB: '. great,', GM: '. good morning.', GA: '. good afternoon.', GE: '. good evening.', QRS: '. please send slower.'};
   const ASKS = {RST: 'What is my signal report?', NAME: 'What is your name?', STATE: 'What is your state?', QTH: 'Where are you?', CL: 'What is your class?', SEC: 'What is your section?', NR: 'What is your number?', AGN: 'Please send that again.', QRL: 'Is this frequency in use?', HW: 'How do you copy me?', CPY: 'How do you copy me?'};
@@ -733,7 +881,32 @@ ${rag ? '- After the first two turns, chat like a real operator: answer what the
     return call;
   }
 
-  return {MORSE, DECODE, PROSIGNS, ORDERS, ALL, TYPES, learned, tokenize, timing, schedule, rampPlan, makeGroups, align, record, acc, pace, slow, missed, tries, weak, topConf, mergeDoc, canon, lessonBags, Keyer, gapLimits, Qso, aiPrompt, aiIn, aiOk, CODES, codesIn, plain, cleanAi, compact, CALLS, CALL_GROUPS, makeCall};
+  /* ---------- Words and exchanges ---------- */
+  const ABBR = {AGN: 'again', ANT: 'antenna', BK: 'back to you', C: 'yes, correct', CFM: 'confirm', CL: 'closing down', CPY: 'copy', CQ: 'calling any station', CU: 'see you', CUL: 'see you later', DE: 'from, this is', DX: 'distance, far away', ES: 'and',
+    FB: 'fine business: great', FER: 'for', GA: 'good afternoon, or go ahead', GB: 'goodbye', GE: 'good evening', GL: 'good luck', GM: 'good morning', GN: 'good night', GUD: 'good', HI: 'laughter', HPE: 'hope', HR: 'here', HW: 'how, how do you copy', K: 'over, go ahead', LID: 'a poor operator', MNI: 'many',
+    NIL: 'nothing', NR: 'number', NW: 'now', OM: 'old man, any operator', OP: 'operator', PSE: 'please', PWR: 'power', QRL: 'this frequency is busy', QRM: 'interference from other stations', QRN: 'static', QRO: 'high power', QRP: 'low power', QRQ: 'send faster', QRS: 'send slower', QRT: 'stop sending, closing down', QRV: 'ready', QRX: 'wait', QRZ: 'who is calling me', QSB: 'fading', QSL: 'received, confirmed', QSO: 'a contact', QSY: 'change frequency', QTH: 'location',
+    R: 'received', RIG: 'radio', RPT: 'repeat', RST: 'signal report', RX: 'receiver', SIG: 'signal', SRI: 'sorry', TEST: 'contest', TKS: 'thanks', TNX: 'thanks', TU: 'thank you', TX: 'transmitter', U: 'you', UR: 'your, or you are', VY: 'very', WID: 'with', WKD: 'worked', WX: 'weather', XYL: 'wife', YL: 'a woman operator', '5NN': '599, a perfect report', '73': 'best regards', '88': 'love and kisses', AR: 'end of message', SK: 'end of contact', BT: 'pause, new subject'};
+  const COMMON = `THE OF AND TO IN IS IT YOU THAT HE WAS FOR ON ARE WITH AS HIS THEY BE AT ONE HAVE THIS FROM OR HAD BY HOT BUT SOME WHAT THERE WE CAN OUT OTHER WERE ALL YOUR WHEN UP USE WORD HOW SAID AN EACH SHE WHICH DO THEIR TIME IF WILL WAY ABOUT MANY THEN THEM WOULD WRITE LIKE SO THESE HER LONG MAKE THING SEE HIM TWO HAS LOOK MORE DAY COULD GO COME DID MY SOUND NO MOST NUMBER WHO OVER KNOW WATER THAN CALL FIRST PEOPLE MAY DOWN SIDE BEEN NOW FIND ANY NEW WORK PART TAKE GET PLACE MADE LIVE WHERE AFTER BACK LITTLE ONLY ROUND MAN YEAR CAME SHOW EVERY GOOD ME GIVE OUR UNDER NAME VERY JUST GREAT THINK SAY HELP LOW LINE TURN MUCH MEAN BEFORE MOVE RIGHT BOY OLD TOO SAME TELL DOES SET THREE WANT AIR WELL ALSO PLAY SMALL END PUT HOME READ HAND PORT LARGE ADD EVEN LAND HERE MUST BIG HIGH SUCH ACT WHY ASK MEN WENT LIGHT KIND OFF NEED HOUSE TRY US AGAIN NEAR EARTH STAND OWN PAGE SHOULD FOUND ANSWER STILL LEARN PLANT COVER FOOD SUN FOUR BETWEEN STATE KEEP EYE NEVER LAST LET CITY TREE FARM HARD START MIGHT STORY FAR SEA LEFT LATE RUN WHILE PRESS CLOSE NIGHT REAL LIFE FEW OPEN SEEM NEXT WHITE WALK EASE BOTH MARK OFTEN UNTIL MILE RIVER CAR FEET CARE BOOK EAT ROOM IDEA FISH ONCE BASE HEAR HORSE CUT SURE WATCH COLOR FACE WOOD MAIN SKY MOON PARK RADIO RAIN SNOW STORM SUMMIT TRAIL ROAD LAKE HILL AM ARM ART EAR EAST MUSK RUM SMART STAR MARK MASK`.split(/\s+/).filter((w, i, a) => a.indexOf(w) === i);
+  const WORDSETS = {abbr: {name: 'CW abbreviations', list: Object.keys(ABBR)}, common: {name: 'Common words', list: COMMON}, exch: {name: 'Exchanges', list: null}};
+  // Whole phrases, as sent in real contacts. The details come from the same made-up stations as practice QSOs.
+  function makeExchange(rnd = Math.random, allow = null) {
+    const p = makePartner(pick(['pota', 'rag', 'skcc'], rnd), {}, rnd), call = () => (makeCall(['us', 'us', 'us', 'ca'], rnd, allow) || ['=']).join(''), c = call();
+    const t = pick([() => `CQ CQ DE ${c} ${c} K`, () => `CQ POTA DE ${c} K`, () => `CQ SOTA DE ${c} K`, () => `CQ TEST ${c}`, () => `CQ SST DE ${c}`, () => `UR ${p.rst} ${p.state}`, () => `UR 5NN 5NN ${p.state} ${p.state}`, () => `5NN ${p.state}`, () => `R R UR ${p.rst} ${p.state}`, () => `${p.name} ${p.state}`, () => `${p.class} ${p.section}`,
+      () => `UR ${p.rst} ${p.state} ${p.name} NR ${p.number}`, () => `REF ${p.ref}`, () => `NAME ${p.name} ${p.name}`, () => `NAME HR IS ${p.name}`, () => `OP ${p.name}`, () => `QTH ${p.qth} ${p.state}`, () => `QTH NR ${p.qth}`, () => `RIG ${p.rig}`, () => `RIG ${p.rig} ES ANT ${p.ant}`, () => `PWR ${p.pwr} W ANT ${p.ant}`, () => `WX ${p.wx} ${p.temp} F`,
+      () => `TNX FER CALL`, () => `TNX FER QSO ${p.name}`, () => `TU 73`, () => `73 ES TNX ${p.name}`, () => `HW CPY?`, () => `UR SIG GUD`, () => `PSE RPT`, () => `UR NR?`, () => `FB ${p.name}`, () => `GM ${p.name}`, () => `GE UR ${p.rst}`, () => `SOLID CPY`, () => `HPE CU AGN`, () => `TU DE ${c}`], rnd)();
+    return !t.includes('=') && (!allow || tokenize(t).flat().every(x => allow.has(x))) ? t : null;
+  }
+  // Up to n items without repeats while they last. Empty when the allowed characters cannot make enough of them.
+  function makeWords(kind, n, allow = null, rnd = Math.random) {
+    let all;
+    if (kind === 'exch') { const got = new Set(); for (let i = 0; i < (allow ? (n > 3 ? 1500 : 500) : 200) && got.size < n; i++) { const t = makeExchange(rnd, allow); if (t) got.add(t); } all = [...got]; }
+    else all = WORDSETS[kind].list.filter(w => !allow || tokenize(PROSIGNS.includes(w) ? `<${w}>` : w).flat().every(x => allow.has(x)));
+    if (all.length < 3) return []; const out = []; while (out.length < n) out.push(...shuffle(all, rnd)); return out.slice(0, n);
+  }
+  const wordTokens = w => tokenize(PROSIGNS.includes(w) ? `<${w}>` : w);
+  const wordMeans = (kind, w) => kind === 'abbr' ? ABBR[w] : kind === 'exch' ? plain(w) : '';
+
+  return {qr, PILE, Pileup, sentSpeed, logOk, mergeLog, adif, WORDSETS, makeWords, wordTokens, wordMeans, MORSE, DECODE, PROSIGNS, ORDERS, ALL, TYPES, learned, tokenize, timing, schedule, rampPlan, makeGroups, align, record, acc, pace, slow, missed, tries, weak, topConf, mergeDoc, canon, lessonBags, Keyer, gapLimits, Qso, aiPrompt, aiIn, aiOk, CODES, codesIn, plain, cleanAi, compact, CALLS, CALL_GROUPS, makeCall};
 })();
 if (typeof module !== 'undefined') module.exports = Core;
 </script>
@@ -747,8 +920,8 @@ const pct = x => x === null || x === undefined ? '' : Math.round(x * 100) + '%';
 /* ---------- saved data ---------- */
 const KEY = 'cwtrainer.v1';
 const DEFAULTS = {
-  set: {order:'koch', cw:20, eff:10, tone:600, vol:60, groups:25, maxLen:5, rxOne:false, missWait:2, callCountries:['us'], callExtras:false, callLearned:false, rxNoise:0, rxShow:'off', noiseKind:'gen', random:true, pass:90, key:'iambicA', swap:false, sendWpm:15, sendEff:10, padLog:false,
-    call:'', name:'', state:'', qth:'', class:'1D', section:'', number:'', bkg:'', qsoWpm:0, qsoCw:0, noise:0, ai:false, aiUrl:'', aiModel:'', aiKey:'', syncUrl:'', syncCode:''},
+  set: {order:'koch', cw:20, eff:10, tone:600, vol:60, groups:25, maxLen:5, rxOne:false, missWait:2, callCountries:['us'], callExtras:false, callLearned:false, wordKind:'abbr', wordHead:false, wordLearned:true, rxNoise:0, rxShow:'off', noiseKind:'gen', qrn:0, qrm:0, qsb:0, bandRx:false, theme:'auto', accent:'gold', textSize:100, random:true, pass:90, key:'iambicA', swap:false, sendWpm:15, sendEff:10, padLog:false,
+    call:'', name:'', state:'', qth:'', class:'1D', section:'', number:'', bkg:'', qsoWpm:0, qsoCw:0, qsoMatch:false, pileSize:3, logFrom:0, noise:0, ai:false, aiUrl:'', aiModel:'', aiKey:'', syncUrl:'', syncCode:''},
   dev: '', epoch: 0, ts: {},
   stats: {rx:{}, tx:{}}, level: {rx:{koch:0, licw:0}, tx:{koch:0, licw:0}}, best: {rx:{}, tx:{}}
 };
@@ -766,22 +939,32 @@ queueMicrotask(() => { let n = 0; for (const k of ['call', 'name', 'state', 'qth
 let lastT = 0; const stamp = () => lastT = Math.max(Date.now(), lastT + 1);      // never repeats, so two tries never look like one
 
 /* ---------- sync ---------- */
-const SHARED = ['order', 'cw', 'eff', 'tone', 'groups', 'maxLen', 'rxOne', 'missWait', 'callCountries', 'callExtras', 'callLearned', 'rxNoise', 'rxShow', 'noiseKind', 'random', 'pass', 'sendWpm', 'sendEff', 'call', 'name', 'state', 'qth', 'class', 'section', 'number', 'bkg', 'qsoWpm', 'qsoCw', 'noise'];
+const SHARED = ['order', 'cw', 'eff', 'tone', 'groups', 'maxLen', 'rxOne', 'missWait', 'callCountries', 'callExtras', 'callLearned', 'wordKind', 'wordHead', 'wordLearned', 'rxNoise', 'rxShow', 'noiseKind', 'qrn', 'qrm', 'qsb', 'bandRx', 'theme', 'accent', 'random', 'pass', 'sendWpm', 'sendEff', 'call', 'name', 'state', 'qth', 'class', 'section', 'number', 'bkg', 'qsoWpm', 'qsoCw', 'qsoMatch', 'pileSize', 'logFrom', 'noise'];
 function toDoc() {
   const latest = {};
   for (const k in db.ts) { const [a, b, c] = k.split('.'); latest[k] = [a === 'set' ? db.set[b] : db.level[b][c], db.ts[k]]; }
-  return {epoch: db.epoch, stats: db.stats, best: db.best, latest};
+  for (const k in db.extra) if (!latest[k] || db.extra[k][1] > latest[k][1]) latest[k] = db.extra[k];
+  return {epoch: db.epoch, stats: db.stats, best: db.best, latest, ...(db.log?.length ? {log: db.log} : {})};
 }
+const sameKind = (v, d) => typeof v === typeof d && v !== null && Array.isArray(v) === Array.isArray(d) && (!Array.isArray(v) || v.every(x => typeof x === 'string'));
+// Settings with a fixed set of values, so an unknown one from a damaged file or a newer version is ignored
+const CHOICES = {order: () => Object.keys(Core.ORDERS), wordKind: () => Object.keys(Core.WORDSETS), noiseKind: () => ['gen', ...Object.keys(RECORDINGS)], rxShow: () => ['off', 'after', 'during'], theme: () => THEMES.map(t => t[0]), accent: () => ACCENTS.map(a => a[0]), qrm: () => [0, 1, 2, 3], qsb: () => [0, 1, 2]};
+const usable = (k, v) => sameKind(v, DEFAULTS.set[k]) && (typeof v !== 'number' || v >= 0) && (!CHOICES[k] || CHOICES[k]().includes(v));
+// A setting or choice this version does not have, but which looks sound: a newer version made it. It is kept and passed on, not used.
+const foreign = (k, v) => { const [a, b, c] = k.split('.'); return a === 'set' ? /^\w+$/.test(b || '') && c === undefined && (SHARED.includes(b) ? !!CHOICES[b] && sameKind(v, DEFAULTS.set[b]) : !(b in DEFAULTS.set) && JSON.stringify(v)?.length < 2000) : a === 'level' && !!db.level[b] && /^\w+$/.test(c || '') && Number.isInteger(v) && v >= 0; };
 function fromDoc(d) {
-  db.epoch = d.epoch; db.stats = d.stats; db.best = d.best;
+  db.epoch = d.epoch; db.stats = d.stats; db.best = d.best; const extra = {};
   for (const k in d.latest) {
     const [a, b, c] = k.split('.'), [v, t] = d.latest[k]; if (t < (db.ts[k] || 0)) continue;
-    if (a === 'set' && SHARED.includes(b) && typeof v === typeof DEFAULTS.set[b]) db.set[b] = v; else if (a === 'level' && db.level[b]?.[c] !== undefined && Number.isInteger(v)) db.level[b][c] = v; else continue;
+    if (a === 'set' && SHARED.includes(b) && usable(b, v)) db.set[b] = v; else if (a === 'level' && db.level[b]?.[c] !== undefined && Number.isInteger(v) && Core.ORDERS[c]?.levels[v]) db.level[b][c] = v; else { if (t > (db.ts[k] || 0) && foreign(k, v)) extra[k] = [v, t]; continue; }
     db.ts[k] = t;
   }
+  db.log = Core.mergeLog(db.log, Array.isArray(d.log) ? d.log : []).filter(e => (e.e || e.t) > db.set.logFrom);      // logFrom: when the log was last cleared. A contact counts from its end, so one that was under way is kept.
+  if (Object.keys(extra).length) db.extra = extra; else delete db.extra;
   save();
 }
 const goodDoc = d => d && typeof d === 'object' && Number.isFinite(d.epoch) && d.stats?.rx && d.stats?.tx && d.best?.rx && d.best?.tx && d.latest && typeof d.latest === 'object';
+let joined = false;      // just connected, so Settings on screen have to be drawn again
 let syncMsg = '', syncing = false, syncAgain = false, syncT = 0;
 const syncSoon = (ms = 3000) => { clearTimeout(syncT); syncT = setTimeout(sync, ms); };
 async function sync() {
@@ -797,14 +980,16 @@ async function sync() {
       const {v, doc} = await r.json(); if (doc && !goodDoc(doc)) throw new Error('The data on the sync server is damaged. Nothing was changed.');
       const before = Core.canon(toDoc()), merged = doc ? Core.mergeDoc(toDoc(), doc) : JSON.parse(JSON.stringify(toDoc()));
       fromDoc(merged); const out = toDoc();
-      if (Core.canon(out) !== before && stage.hidden && tab !== 'set') { const y = scrollY; render(); scrollTo(0, y); }
+      const changed = Core.canon(out) !== before; if (changed) applyLook();
+      // Settings are left alone while you are in them, except right after connecting, when all of them may be new
+      if (stage.hidden && (tab === 'set' ? joined : changed)) { joined = false; const y = scrollY; render(); scrollTo(0, y); }
       if (doc && Core.canon(out) === Core.canon(doc)) break;
       const w = await call('PUT', JSON.stringify({v, doc: out})); if (w.ok) break;
       if (w.status !== 409 || n >= 4) throw new Error(`The sync server answered with error ${w.status}.`);      // 409: another device got in first, so merge again
     }
     syncMsg = 'Synced at ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', hour12: false}) + '.';
   } catch (e) { syncMsg = e instanceof TypeError || e.name === 'AbortError' ? 'Cannot reach the sync server. Your progress is saved here and will sync later.' : e.message; }
-  syncing = false; const o = $('#syncstat'); if (o) o.textContent = syncMsg; if (syncAgain) { syncAgain = false; syncSoon(500); }
+  syncing = false; const o = $('#syncstat'); if (o) { o.textContent = syncMsg; if (/did not accept/.test(syncMsg) && !$('#syncbox')?.contains(document.activeElement)) drawSync(); } if (syncAgain) { syncAgain = false; syncSoon(500); }
 }
 // Whether the page comes from a CW Trainer server. A file opened from disk or a plain file host such as GitHub Pages has none.
 const ownServer = () => location.protocol !== 'file:' && !location.hostname.endsWith('.github.io');
@@ -837,90 +1022,175 @@ const Mute = {
   pause() { if (this.el) this.el.pause(); }
 };
 Mute.ask();
+// To add one: put the loop beside index.html, list it here, and add the file to sw.js and to PUBLIC in server.py. `level` matches its loudness to the generated noise.
+const RECORDINGS = {rec: {name: 'Recorded on the air', file: 'band-noise.m4a', level: 6.1}};
 const Audio_ = {
   ctx: null, side: null, cur: null, stale: false,
   on() {
     // iPhone and iPad shut a web app's sound down in the background, and the old connection can stay silent even when it says it is running
-    if (this.stale) { this.stop(); try { this.ctx.close(); } catch (e) {} this.ctx = this.side = this.hiss = null; this.stale = false; }
+    if (this.stale) { this.stop(); try { this.ctx.close(); } catch (e) {} this.others(0); this.ctx = this.side = this.hiss = this.crash = null; this.stale = false; }
     if (!this.ctx) {
       Mute.ask();
       this.ctx = new (window.AudioContext || window.webkitAudioContext)({latencyHint: 'interactive'});
-      this.out = this.ctx.createGain(); this.out.gain.value = this.vol(); this.out.connect(this.ctx.destination);
+      this.out = this.ctx.createGain(); this.out.gain.value = this.vol();
+      // Noise peaks are softened on their own path (air), so they cannot distort the station and it need not be turned down for them.
+      // A last soft limit catches the rare moment when everything peaks together. Below .8 it changes nothing.
+      this.end = this.soft(this.out, 2, x => x < .8 ? x : .8 + .19 * Math.tanh((x - .8) / .19)); this.end.connect(this.ctx.destination);
+      this.air = this.ctx.createGain(); this.soft(this.air, 4, x => 1.6 * Math.tanh(x / 1.6)).connect(this.out);
       this.ctx.onstatechange = e => { if (e.target === this.ctx && e.target.state === 'interrupted') soundLost(); };
     }
     Mute.play(); if (APPLE_TOUCH && !this.tone) { this.tone = player(); this.tone.src = wavUrl(new Float32Array(400), 8000); this.tone.play().catch(() => {}); }      // started in a tap once, so later sounds may start by themselves
     if (this.ctx.state !== 'running') this.ctx.resume();
     return this.ctx;
   },
-  // Tone level. With noise on, both are turned down together when they would otherwise distort.
-  vol() { const v = Math.pow(S().vol / 100, 1.6) * .8; return Math.min(v, .95 / (1 + 3.9 * this.ratio())); },
+  // Runs sound through a curve: f gives the output for an input from 0 to max
+  soft(from, max, f) {
+    const ctx = this.ctx, a = ctx.createGain(), w = ctx.createWaveShaper(), n = 4097, c = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const x = (i / (n - 1) * 2 - 1) * max; c[i] = Math.sign(x) * f(Math.abs(x)); }
+    a.gain.value = 1 / max; w.curve = c; from.connect(a).connect(w); return w;
+  },
+  // Level of the station being copied. With any band condition on, loud settings are eased back once to leave room, and then it stays the
+  // same however much noise or how many stations are added.
+  vol() { const v = Math.pow(S().vol / 100, 1.6) * .8; return this.rough() && v > .3 ? .3 + (v - .3) * .2 : v; },
+  lessonOn() { return lesson?.dir === 'rx' && !stage.hidden && lesson.phase !== 'end'; },      // quiet once the score is on screen
   // Noise strength next to the signal: 0 is none, 1 is as strong as the signal inside a 400 Hz filter
   // Band noise: the QSO setting in a contact, the receiving one in a receive lesson
-  ratio() { const n = qso ? S().noise : lesson?.dir === 'rx' && !stage.hidden ? S().rxNoise : 0; return Math.pow(n / 100, 1.5); },
-  hiss: null,
-  // Recorded band noise: band-noise.m4a, a 49-second loop from a quiet stretch of band, fetched once and decoded for each sound connection
-  rec: {bytes: null, buf: null, ctx: null, busy: false, failed: false},
+  ratio() { const n = qso || sample ? S().noise : this.lessonOn() ? S().rxNoise : 0; return Math.pow(n / 100, 1.5); },
+  // Band conditions from Settings: always in a contact, and in a receive lesson when that is turned on
+  band(k) { return qso || sample || (S().bandRx && this.lessonOn()) ? +S()[k] || 0 : 0; },
+  crashes() { return Math.pow(this.band('qrn') / 100, 1.2); },
+  rough() { return this.ratio() > 0 || ['qrn', 'qrm', 'qsb'].some(k => this.band(k) > 0); },
+  hiss: null, crash: null, near: [], nearN: 0,
+  // QRN: static crashes of different lengths and strengths, with quiet between them. Peaks reach 1 before the level is applied.
+  static_(ctx, q) {
+    if (this.crash && (!q || this.crash.ctx !== ctx)) { try { this.crash.n.stop(); this.crash.g.disconnect(); } catch (e) {} this.crash = null; }
+    if (!q) return;
+    if (!this.crash) {
+      const sr = ctx.sampleRate, buf = ctx.createBuffer(1, sr * 23, sr), d = buf.getChannelData(0); let t = .3;
+      while (t < 22) {
+        const hits = 1 + Math.floor(Math.random() * 4), loud = .25 + .75 * Math.pow(Math.random(), 2); let at = t;
+        for (let h = 0; h < hits; h++) {
+          const a = Math.floor(at * sr), fall = (.015 + Math.random() * .09) * sr, amp = loud * (h ? .4 + Math.random() * .6 : 1), n = Math.min(d.length - a, Math.floor(fall * 5));
+          for (let i = 0; i < n; i++) d[a + i] += (Math.random() * 2 - 1) * amp * Math.exp(-i / fall); at += .03 + Math.random() * .12;
+        }
+        t = at + .3 - Math.log(1 - Math.random()) * 1.1;
+      }
+      const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = buf; n.loop = true; f.type = 'bandpass'; f.frequency.value = S().tone; f.Q.value = S().tone / 500; g.gain.value = 0;
+      n.connect(f).connect(g).connect(this.air); n.start(0, Math.random() * 20); this.crash = {ctx, n, f, g};
+    }
+    this.tune(this.crash.f, 500); this.crash.g.gain.setTargetAtTime(q * 8, ctx.currentTime, .05);
+  },
+  // Keeps a noise filter centred on the tone, in case the tone is changed while the noise plays
+  tune(f, width) { const t = S().tone; if (f.frequency.value !== t) { f.frequency.value = t; f.Q.value = t / width; } },
+  // QRM: other stations close by, each on its own pitch, speed and strength, sending made-up calls with pauses between
+  others(level) {
+    const want = document.hidden ? 0 : level; if (want === this.nearN && (!want || this.near[0]?.ctx === this.ctx && this.near[0].at === S().tone)) return;
+    for (const x of this.near) { clearTimeout(x.timer); try { x.g.disconnect(); x.o?.stop(); } catch (e) {} } this.near = []; this.nearN = want; if (!want) return;
+    const ctx = this.ctx, side = Math.random() < .5 ? -1 : 1;
+    for (let i = 0; i < want; i++) {
+      const g = ctx.createGain(), x = {ctx, g, o: null, timer: 0, at: S().tone}, tone = S().tone; g.connect(this.out);
+      // The nearest one gets closer and stronger with the setting, and none sits right on the tone being copied
+      const off = ([0, 320, 220, 140][want] + i * 130 + Math.random() * 60) * (i % 2 ? -side : side), f = Math.max(180, tone + off); g.gain.value = [0, .3, .45, .7][want] * (.6 + Math.random() * .4);
+      x.hz = Math.abs(f - tone) < 100 ? tone + Math.abs(off) : f; x.wpm = 15 + Math.random() * 14; const call = (Core.makeCall(['us', 'ca', 'uk', 'de', 'it', 'es', 'pl']) || ['T', 'E', 'S', 'T']).join('');
+      const lines = [`CQ CQ DE ${call} ${call} K`, `CQ TEST DE ${call} ${call}`, `R TU UR 599 599 <BK>`, `DE ${call} ${call} K`, `73 TU <SK> E E`, `QRZ? DE ${call}`];
+      const send = () => {
+        const {events, total} = Core.schedule(Core.tokenize(lines[Math.floor(Math.random() * lines.length)]), Core.timing(x.wpm, x.wpm)), o = x.o = ctx.createOscillator(), k = ctx.createGain(), t0 = ctx.currentTime + .1, r = .005;
+        o.frequency.value = x.hz; k.gain.value = 0; o.connect(k).connect(g);
+        for (const e of events) { k.gain.setValueAtTime(0, t0 + e.t); k.gain.linearRampToValueAtTime(1, t0 + e.t + r); k.gain.setValueAtTime(1, t0 + e.t + e.d - r); k.gain.linearRampToValueAtTime(0, t0 + e.t + e.d); }
+        o.start(t0); o.stop(t0 + total + .05); o.onended = () => k.disconnect(); x.timer = setTimeout(send, (total + 1.5 + Math.random() * 5) * 1000);
+      };
+      x.timer = setTimeout(send, i * 1500 + Math.random() * 1500); this.near.push(x);
+    }
+  },
+  // QSB: slow fading of the station being copied. Two uneven waves, so it does not sound regular. Light goes down 10 dB, deep 22 dB.
+  phase: Math.random() * 100,
+  fade(t) { const d = [0, 10, 22][this.band('qsb')], w = .6 * Math.sin((t + this.phase) * 2 * Math.PI / 9.1) + .4 * Math.sin((t + this.phase) * 2 * Math.PI / 23.7); return Math.pow(10, -d * (.5 + w / 2) / 20); },
+  // Recorded band noise: loops from RECORDINGS, each fetched once and decoded for each sound connection
+  recs: {},
   recorded(ctx) {
-    const R = this.rec; if (R.buf && R.ctx === ctx) return R.buf; if (R.busy || R.failed) return null; R.busy = true;
-    (R.bytes ? Promise.resolve(R.bytes) : fetch('band-noise.m4a').then(x => { if (!x.ok) throw Error(x.status); return x.arrayBuffer(); }))
+    const kind = S().noiseKind, R = this.recs[kind] ||= {bytes: null, buf: null, ctx: null, busy: false, wait: 0}; if (R.buf && R.ctx === ctx) return R.buf; if (R.busy || Date.now() < R.wait) return null; R.busy = true;
+    (R.bytes ? Promise.resolve(R.bytes) : fetch(RECORDINGS[kind].file).then(x => { if (!x.ok) throw Error(x.status); return x.arrayBuffer(); }))
       .then(b => { R.bytes = b; return ctx.decodeAudioData(b.slice(0)); })
-      .then(buf => { R.buf = buf; R.ctx = ctx; R.busy = false; this.noise(); }, () => { R.busy = false; R.failed = true; this.noise(); });
+      .then(buf => { R.buf = buf; R.ctx = ctx; R.busy = false; this.noise(); }, () => { R.busy = false; R.wait = ctx === this.ctx ? Date.now() + 20000 : 0; this.noise(); });      // offline, or cut off by a new sound connection: tried again later
     return null;
   },
+  hissOff() { if (this.hiss) { try { this.hiss.n.stop(); this.hiss.g.disconnect(); } catch (e) {} this.hiss = null; } },
+  hush() { this.hissOff(); this.static_(this.ctx, 0); this.others(0); },
   noise() {
-    const k = document.hidden ? 0 : this.ratio(), stop = () => { if (this.hiss) { try { this.hiss.n.stop(); this.hiss.g.disconnect(); } catch (e) {} this.hiss = null; } };
-    if (!this.ctx || this.stale) return; this.level(); if (!k) return stop();
-    const ctx = this.ctx, want = S().noiseKind === 'rec' ? this.recorded(ctx) : null;      // the generated noise plays until the recording is ready, or if it cannot load
+    const k = document.hidden ? 0 : this.ratio(), stop = () => this.hissOff();
+    if (!this.ctx || this.stale) return; this.level(); this.static_(this.ctx, document.hidden ? 0 : this.crashes()); this.others(this.band('qrm')); if (!k) return stop();
+    const ctx = this.ctx, want = RECORDINGS[S().noiseKind] ? this.recorded(ctx) : null;      // the generated noise plays until the recording is ready, or if it cannot load
     if (this.hiss && (this.hiss.ctx !== ctx || this.hiss.rec !== want)) stop();
     if (!this.hiss && want) {
       const n = ctx.createBufferSource(), g = ctx.createGain(); n.buffer = want; n.loop = true; g.gain.value = 0;
-      n.connect(g).connect(this.out); n.start(0, Math.random() * want.duration); this.hiss = {ctx, n, g, rec: want, lvl: 6.1};      // level matched to the generated noise
+      n.connect(g).connect(this.air); n.start(0, Math.random() * want.duration); this.hiss = {ctx, n, g, rec: want, lvl: RECORDINGS[S().noiseKind].level};
     }
     if (!this.hiss) {
-      const len = ctx.sampleRate * 7, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0); let slow = 1, aim = 1, crash = 0;
-      for (let i = 0; i < len; i++) {      // steady hiss that drifts in strength, with a static crash now and then
+      const len = ctx.sampleRate * 7, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0); let slow = 1, aim = 1;
+      for (let i = 0; i < len; i++) {      // steady hiss that drifts in strength
         if (i % 12000 === 0) aim = .75 + Math.random() * .5; slow += (aim - slow) / 9000;
-        if (Math.random() < .9 / ctx.sampleRate) crash = .7 + Math.random() * .8; crash *= .9994; d[i] = (Math.random() * 2 - 1) * (slow + crash);
+        d[i] = (Math.random() * 2 - 1) * slow;
       }
       const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = buf; n.loop = true; f.type = 'bandpass'; f.Q.value = S().tone / 400; f.frequency.value = S().tone; g.gain.value = 0;
-      n.connect(f).connect(g).connect(this.out); n.start(); this.hiss = {ctx, n, f, g, rec: null, lvl: .707 / .087};
+      n.connect(f).connect(g).connect(this.air); n.start(); this.hiss = {ctx, n, f, g, rec: null, lvl: .707 / .087};
     }
-    this.hiss.g.gain.setTargetAtTime(this.hiss.lvl * k, ctx.currentTime, .05);
+    if (this.hiss.f) this.tune(this.hiss.f, 400); this.hiss.g.gain.setTargetAtTime(this.hiss.lvl * k, ctx.currentTime, .05);
   },
   // On an iPhone or iPad the sound connection used below can go dead while it still says it is running. Received code goes through the
-  // ordinary media player there, except with band noise on, because the two have to be mixed.
-  play(words, tm = rxTiming()) { this.stop(); this.on(); return APPLE_TOUCH && !(this.ratio() > 0) ? this.byPlayer(words, tm) : this.byContext(words, tm); },
-  tone: null, note: '',
+  // ordinary media player there, except with band noise or band conditions on, because they have to be mixed.
+  play(words, tm = rxTiming()) { this.stop(); this.on(); return APPLE_TOUCH && !this.rough() ? this.byPlayer(words, tm) : this.byContext(words, tm); },
+  tone: null, note: '', volT: 0,
   byPlayer(words, tm) {
-    const {events, total, starts} = Core.schedule(words, tm), rate = 22050, lead = .05, x = new Float32Array(Math.ceil((total + lead + .03) * rate)), w = 2 * Math.PI * S().tone / rate, v = this.vol(), r = .005 * rate;
-    for (const e of events) { const a = Math.round((lead + e.t) * rate), n = Math.round(e.d * rate); for (let i = 0; i < n; i++) x[a + i] = Math.sin(w * i) * v * Math.min(1, i / r, (n - i) / r); }
-    const el = this.tone || (this.tone = player()), url = wavUrl(x, rate); let fin, t0 = null;
-    const h = {t0: lead, end: lead + total, starts, stopped: false, done: new Promise(res => fin = res), now: () => t0 === null ? -1 : performance.now() / 1000 - t0};
+    const {events, total, starts} = Core.schedule(words, tm), rate = 22050, lead = .05, x = new Float32Array(Math.ceil((total + lead + .03) * rate)), w = 2 * Math.PI * S().tone / rate, r = .005 * rate;
+    for (const e of events) { const a = Math.round((lead + e.t) * rate), n = Math.round(e.d * rate); for (let i = 0; i < n; i++) x[a + i] = Math.sin(w * i) * Math.min(1, i / r, (n - i) / r); }
+    const el = this.tone || (this.tone = player()); let fin, t0 = null, url = '', from = 0;
+    const h = {t0: lead, end: lead + total, starts, stopped: false, done: new Promise(res => fin = res), now: () => t0 === null ? -1 : performance.now() / 1000 - t0}; h.fin = fin;
     const over = ok => { clearTimeout(h.wait); el.onplaying = el.onended = el.onpause = null; URL.revokeObjectURL(url); if (this.cur === h) this.cur = null; fin(ok); };
     h.halt = () => { over(false); el.pause(); };
-    const other = why => { if (h.stopped || this.cur !== h) return; this.note = 'media player: ' + why; h.off = true; clearTimeout(h.wait); el.onplaying = el.onended = el.onpause = null; el.pause(); this.cur = null; this.byContext(words, tm).then(fin); };
-    el.onplaying = () => { clearTimeout(h.wait); t0 = performance.now() / 1000 - el.currentTime; this.note = ''; };
+    const other = why => { if (h.stopped || this.cur !== h) return; this.note = 'media player: ' + why; h.off = true; clearTimeout(h.wait); el.onplaying = el.onended = el.onpause = null; el.pause(); URL.revokeObjectURL(url); this.cur = null; this.byContext(words, tm, h); };      // the same handle goes on, so whoever follows the letters still can
+    el.onplaying = () => { clearTimeout(h.wait); t0 = performance.now() / 1000 - el.currentTime - from; this.note = ''; };
     el.onended = () => over(true);
     el.onpause = () => { if (el.paused && !el.ended && t0 !== null && this.cur === h && !h.stopped) soundLost(); };      // something outside the app stopped it
-    h.wait = setTimeout(() => other('did not start'), 2500);
-    this.cur = h; el.src = url; el.play().catch(e => { if (e.name !== 'AbortError') other(e.name); });
-    return h.done;
+    // The volume is part of the sound itself, because an iPhone does not let a page set it. A new volume swaps in the rest of the sound.
+    const start = () => {
+      const v = h.v = this.vol(); URL.revokeObjectURL(url); url = wavUrl(x.subarray(Math.round(from * rate)).map(s => s * v), rate); clearTimeout(h.wait); h.wait = setTimeout(() => other('did not start'), 2500);
+      el.src = url; el.play().catch(e => { if (e.name !== 'AbortError') other(e.name); });
+    };
+    h.revol = () => { if (this.cur !== h || t0 === null || h.v === this.vol()) return; from = Math.min(total + lead, Math.max(0, h.now())); start(); };
+    this.cur = h; start(); return h.done;
   },
-  byContext(words, tm) {
+  byContext(words, tm, h = {}) {
     this.stop(); const ctx = this.on(), {events, total, starts} = Core.schedule(words, tm);
     const o = ctx.createOscillator(), g = ctx.createGain(), v = 1, t0 = ctx.currentTime + .08, r = .005;
-    o.frequency.value = S().tone; g.gain.value = 0; o.connect(g).connect(this.out);
+    o.frequency.value = S().tone; g.gain.value = 0;
+    if (this.band('qsb')) { const q = ctx.createGain(), n = Math.max(2, Math.ceil((total + .1) * 20)), c = new Float32Array(n); for (let i = 0; i < n; i++) c[i] = this.fade(t0 + i / (n - 1) * (total + .1)); q.gain.value = c[0]; q.gain.setValueCurveAtTime(c, t0, total + .1); o.connect(g).connect(q).connect(this.out); }
+    else o.connect(g).connect(this.out);
     for (const e of events) {
       g.gain.setValueAtTime(0, t0 + e.t); g.gain.linearRampToValueAtTime(v, t0 + e.t + r);
       g.gain.setValueAtTime(v, t0 + e.t + e.d - r); g.gain.linearRampToValueAtTime(0, t0 + e.t + e.d);
     }
     o.start(t0); o.stop(t0 + total + .02);
-    let fin; const h = {ctx, o, g, t0, end: t0 + total, now: () => ctx.currentTime - (ctx.outputLatency || 0), starts, stopped: false, done: new Promise(res => fin = res)}; h.fin = fin;
-    o.onended = () => { if (this.cur === h) this.cur = null; fin(!h.stopped); };
+    Object.assign(h, {ctx, o, g, t0, end: t0 + total, now: () => ctx.currentTime - (ctx.outputLatency || 0), starts, stopped: false, halt: null, revol: null}); h.done ||= new Promise(res => h.fin = res);
+    o.onended = () => { g.disconnect(); if (this.cur === h) this.cur = null; h.fin(!h.stopped); };
+    this.cur = h; return h.done;
+  },
+  // Several stations at once, each with its own pitch, speed and strength: [{t, off, spd, gain, at}]. c and w are their usual speeds.
+  pile(list, c, w) {
+    this.stop(); const ctx = this.on(), t0 = ctx.currentTime + .08, tone = S().tone, out = ctx.createGain(), r = .005, os = []; let end = 0, left = list.length; out.connect(this.out);
+    let fin; const h = {ctx, t0, now: () => ctx.currentTime - (ctx.outputLatency || 0), starts: [], done: new Promise(res => fin = res)};
+    for (const x of list) {
+      const cw = Math.max(5, c * x.spd), {events, total, starts} = Core.schedule(Core.tokenize(x.t), Core.timing(cw, Math.min(cw, w * x.spd))), o = ctx.createOscillator(), g = ctx.createGain(), v = x.gain / Math.max(1, Math.sqrt(list.length) * .8), a = t0 + x.at;
+      o.frequency.value = tone + x.off * (x.off < 0 ? Math.min(1, (tone - 220) / 260) : 1); g.gain.value = 0; let to = g; if (list.length === 1) h.starts = starts.map(t => t + x.at);      // one station can be followed letter by letter; a low tone leaves less room below it
+      if (this.band('qsb')) { const q = ctx.createGain(), n = Math.max(2, Math.ceil((total + .1) * 20)), cv = new Float32Array(n); for (let i = 0; i < n; i++) cv[i] = this.fade(a + x.off + i / (n - 1) * (total + .1)); q.gain.setValueCurveAtTime(cv, a, total + .1); g.connect(q); to = q; }
+      o.connect(g); to.connect(out);
+      for (const e of events) { g.gain.setValueAtTime(0, a + e.t); g.gain.linearRampToValueAtTime(v, a + e.t + r); g.gain.setValueAtTime(v, a + e.t + e.d - r); g.gain.linearRampToValueAtTime(0, a + e.t + e.d); }
+      o.start(a); o.stop(a + total + .02); end = Math.max(end, a + total); os.push(o); o.onended = () => { if (--left || h.stopped) return; if (this.cur === h) this.cur = null; out.disconnect(); fin(true); };
+    }
+    h.end = end; h.halt = () => { out.disconnect(); for (const o of os) try { o.stop(); } catch (e) {} fin(false); };
     this.cur = h; return h.done;
   },
   // Everything plays through one level control, so moving the slider changes sound that is already playing
-  level() { if (this.ctx && !this.stale) this.out.gain.setTargetAtTime(this.vol(), this.ctx.currentTime, .015); },
+  level() { const h = this.cur; if (h?.revol && h.v !== this.vol()) { clearTimeout(this.volT); this.volT = setTimeout(() => h.revol?.(), 120); } if (this.ctx && !this.stale) this.out.gain.setTargetAtTime(this.vol(), this.ctx.currentTime, .015); },
   // Index of the character being heard now, allowing for the delay the browser reports for headphones. -1: none yet
   at(h) { const t = h.now() - h.t0; let i = -1; while (i + 1 < h.starts.length && h.starts[i + 1] <= t) i++; return i; },
   stop() { const h = this.cur; if (!h) return; h.stopped = true; this.cur = null; if (h.halt) return h.halt(); h.fin(false); try { h.g.disconnect(); h.o.stop(); } catch (e) {} },
@@ -1008,6 +1278,19 @@ const padsHtml = () => {
 
 /* ---------- small html helpers ---------- */
 // Makes everything as large as the screen has room for. 1 is the normal size, which phones keep.
+// Theme and accent on the page, and the browser bar colour to match
+const THEMES = [['auto', 'Auto', 'Follows the device'], ['light', 'Light'], ['dark', 'Dark'], ['night', 'Night red', 'Keeps night vision'], ['terminal', 'Terminal', 'Green on black'],
+  ['console', 'Console', 'Amber on black'], ['navy', 'Midnight navy'], ['earth', 'Earth'], ['bright', 'Bright']];
+const ACCENTS = [['gold', '#d9a441'], ['blue', '#4a8fe0'], ['green', '#3fae78'], ['red', '#e6705b'], ['purple', '#a68ae6']];
+const ownAccent = t => !['auto', 'light', 'dark'].includes(t);
+function applyLook() {
+  const s = S(), el = document.documentElement, t = s.theme || 'auto';
+  t === 'auto' ? el.removeAttribute('data-theme') : el.setAttribute('data-theme', t);
+  !ownAccent(t) && s.accent && s.accent !== 'gold' ? el.setAttribute('data-accent', s.accent) : el.removeAttribute('data-accent');
+  const bg = getComputedStyle(el).getPropertyValue('--bg').trim();
+  document.querySelectorAll('meta[name=theme-color]').forEach(m => { if (t === 'auto') m.content = m.media.includes('dark') ? '#111820' : '#edf0f3'; else m.content = bg; });
+  fit();
+}
 function fit() {
   if (document.activeElement?.matches?.('input[type=text],input[type=password]')) return;      // a pop-up keyboard shrinks the window: do not jump about
   const W = innerWidth, H = innerHeight, side = W > H && H <= 800, touch = matchMedia('(pointer:coarse)').matches;
@@ -1015,7 +1298,8 @@ function fit() {
   if (stage.hidden) { if (touch) z = Math.min(W / 1000, H / 640); max = 1.4; }                  // the main pages scroll, so height matters less
   else if (qso) z = side ? Math.min(W / 1280, H / 700) : Math.min(W / (W >= 1000 ? 1130 : 800), H / 880);
   else z = side ? Math.min(W / 1180, H / 640) : Math.min(W / 800, H / 720);
-  document.documentElement.style.fontSize = Math.round(Math.min(max, Math.max(1, z)) * 100) + '%';
+  const k = (S().textSize || 100) / 100;      // text size setting, on top of the size that fits the screen
+  document.documentElement.style.fontSize = Math.round(Math.min(max * k, Math.max(1, z) * k) * 100) + '%';
 }
 addEventListener('resize', fit);
 let pageY = 0;
@@ -1029,7 +1313,7 @@ function paint(html) {
   fit();
   while (stageIn.children.length > parts.length) stageIn.lastElementChild.remove();
   stageIn.querySelectorAll('[data-set=vol]').forEach(i => { if (+i.value !== S().vol) i.value = S().vol; }); drawRxSpeed(); applySend(); drawVol();
-  stageIn.className = 'in ' + ($('#air') ? 'qso' : stageIn.querySelector('.tape') ? 'lesson' : stageIn.querySelector('.side') ? 'plain' : '');
+  stageIn.className = 'in ' + ($('#air') ? 'qso' : stageIn.querySelector('.headbtns') ? 'head' : stageIn.querySelector('.tape') ? 'lesson' : stageIn.querySelector('.side') ? 'plain' : '');
 }
 // A character with its dits and dahs underneath (p: the pattern, or nothing for the letter alone)
 const chrCode = (c, cls, p) => p ? `<span class="col">${chr(c, cls)}<span class="cc">${codeHtml(p)}</span></span>` : chr(c, cls);
@@ -1038,7 +1322,8 @@ const setChars = cs => cs.map(c => Core.PROSIGNS.includes(c) ? `<span style="tex
 let tab = 'rx', custom = {rx: null, tx: null}, qsoSetup = {type: 'pota', youRun: false}, lesson = null, qso = null, note = '';
 
 /* ---------- help ---------- */
-const APP_VERSION = '1.0.1';      // shown at the bottom of Settings; raise it for each release
+const APP_VERSION = '1.1.0';      // shown at the bottom of Settings; raise it for each release
+if (APP_VERSION.includes('beta')) { document.title = 'CW Trainer beta'; document.querySelector('meta[name=apple-mobile-web-app-title]').content = document.title; }      // the name under the icon on an iPhone or iPad
 let backTo = 'rx', helpAt = '';
 // What the browser says about the sound, for finding out why there is none
 function soundInfo() {
@@ -1054,23 +1339,27 @@ const HELP = [
     <p>Each level has up to three steps: the new characters alone, everything so far, and your weak characters. Groups start at one character and climb to five, then vary at random. ${S().pass}% passes. You can jump to any level.</p>
     <p><b>Single letters only</b> sends one character at a time instead of groups. To work on one letter or a few, turn it on, pick them under Build your own drill, and start the drill.</p>
     <h3>During a lesson</h3><dl class="hl"><dt>Play again</dt><dd>Repeats the group. It does not count against you.</dd><dt>Show code</dt><dd>Shows the dits and dahs of the character you are stuck on. That character counts as missed, so you get more practice on it.</dd><dt>Missed one</dt><dd>Holds the place of a character you did not catch, so you can type the rest.</dd><dt>Done</dt><dd>Checks your answer early, when you typed fewer characters than were sent.</dd><dt>Next</dt><dd>After a mistake, the right answer stays up, and the lesson goes on by itself after 2 seconds, counting down on the button. Tap Next to go sooner. Play again or Show code stops the countdown so you can study it. Settings, Lessons sets the time; 0 always waits for Next.</dd><dt>Bars at the top</dt><dd>One per group. Taller means longer. Green was right, red had a mistake.</dd></dl>
-    <h3>With a keyboard</h3><p><kbd>Space</kbd> missed one, <kbd>Enter</kbd> done or next, <kbd>←</kbd> play again, <kbd>↓</kbd> show code. For prosigns: <kbd>=</kbd> BT, <kbd>+</kbd> AR, <kbd>*</kbd> SK, <kbd>&amp;</kbd> BK.</p><p><b>Show dits and dahs</b> (Receive page) is off by default, so you learn each character by its sound. <b>After I answer</b> shows the code of every character once you have answered, without counting against you. <b>While it plays</b> shows each one as it sounds; it helps at first, but you are reading rather than listening, so your response times are not recorded and your accuracy will look better than by ear alone. <b>Band noise</b> (Settings, Sound) chooses what the Noise sliders in lessons and QSOs play: <b>Generated</b> hiss with the odd static crash, or <b>Recorded on the air</b>, a loop of real band noise from a quiet stretch of HF. The recording needs the app opened from a web address. When you send, your dits and dahs appear as you key, and after a mistake the right code is shown with what you keyed below it.</p><h3>Call signs</h3><p>Copy made-up call signs in the formats used in the countries you pick, as you would hear them on the air. The buttons pick a whole region at once, and busier countries come up more often, so North America is mostly US calls with some Canadian and a few Mexican. Your answers count toward each character's results on the Progress page, but not toward passing a level. <b>Only characters I've learned</b> leaves out any prefix, number or letter you have not reached; every call sign needs a number, so it starts working once you have learned one.</p>`],
+    <h3>With a keyboard</h3><p><kbd>Space</kbd> missed one, <kbd>Enter</kbd> done or next, <kbd>←</kbd> play again, <kbd>↓</kbd> show code. For prosigns: <kbd>=</kbd> BT, <kbd>+</kbd> AR, <kbd>*</kbd> SK, <kbd>&amp;</kbd> BK.</p><p><b>Show dits and dahs</b> (Receive page) is off by default, so you learn each character by its sound. <b>After I answer</b> shows the code of every character once you have answered, without counting against you. <b>While it plays</b> shows each one as it sounds; it helps at first, but you are reading rather than listening, so your response times are not recorded and your accuracy will look better than by ear alone. When you send, your dits and dahs appear as you key, and after a mistake the right code is shown with what you keyed below it.</p><h3>Words and exchanges</h3><p>On the Receive page, below the levels. <b>CW abbreviations</b> shows what each one means after you answer, <b>Common words</b> are everyday English, and <b>Exchanges</b> are short phrases from contacts, such as a report and state. You can type the spaces between words or leave them out.</p><p><b>Head copy</b> asks for no typing: listen, say it to yourself, show the answer, and mark it <b>Got it</b> or <b>Missed it</b>. With a keyboard, <kbd>Enter</kbd> shows the answer and then means got it, and <kbd>Space</kbd> means missed it. Head copy keeps a score for the lesson but does not change your character results. Typed answers do count toward each character's results. Neither counts toward passing a level.</p><h3>Call signs</h3><p>Copy made-up call signs in the formats used in the countries you pick, as you would hear them on the air. The buttons pick a whole region at once, and busier countries come up more often, so North America is mostly US calls with some Canadian and a few Mexican. Your answers count toward each character's results on the Progress page, but not toward passing a level. <b>Only characters I've learned</b> leaves out any prefix, number or letter you have not reached; every call sign needs a number, so it starts working once you have learned one.</p>`],
   ['speed', 'Speeds: letters and spacing', () => `<p><b>Letters</b> (Character speed in Settings) is how fast each character is sent. <b>Spacing</b> (Effective speed) is the overall speed once the gaps are counted. Slower spacing gives you time to think without changing how a letter sounds. This is called Farnsworth spacing. It also sets the pause between a right answer and the next group; press <kbd>Enter</kbd> to skip that pause.</p><p><b>When you send</b>, the screen has its own two sliders, which are separate from the receiving ones. <b>Speed</b> (Sending speed in Settings) is how fast the paddles make dits and dahs. <b>Spacing</b> (Sending spacing) decides how long a pause ends a letter or a word. Set it lower than the speed if letters run together or get split while you think.</p>
     <p>If it feels too fast, lower the spacing first. Slow letters tempt you to count dits and dahs, which gets in the way later.</p>`],
   ['tx', 'Sending and paddles', () => `<p>Use the on-screen paddles, a straight key, or a real paddle through a VBand-type USB adapter. Those adapters act as a keyboard: left Ctrl is dit and right Ctrl is dah. The <kbd>[</kbd> and <kbd>]</kbd> keys work too.</p>
     <p>A web page cannot tell when you plug one in. Use <b>Test a paddle</b> on the Send page to see what arrives from each side, change your speed, and switch between mode A, mode B and one at a time.</p>
     <h3>If you get extra dits or dahs</h3><ul><li><b>Bluetooth headphones</b> play the tone late, so you hold the paddle too long. Use the speaker or wired headphones for sending.</li><li><b>Mode B</b> adds one more element after you let go of a squeeze. If you were not expecting it, choose mode A.</li><li><b>An extra element at the end</b>, such as G coming out as Q or P as .--.-, means the first paddle was still held when the last element finished. In modes A and B that counts as a squeeze. <b>One at a time</b> ignores a paddle that was already held when you pressed the other one, until you let go of it. It suits touch screens and anyone who does not squeeze. Squeezing does nothing in that mode.</li><li><b>Timing</b> appears under a wrong character and in the paddle test: when each paddle went down (↓) and up (↑), in milliseconds from the first press. It shows which paddle was still down when the extra element started.</li><li>Lower your sending speed until each character comes out clean.</li></ul>`],
   ['qso', 'Practice QSOs', () => `<p>Choose a kind of contact and whether you call CQ or answer one. The stations are made up.</p>
-    <dl class="hl"><dt>Your turn</dt><dd>Key it or type it. Your turn ends after a pause, which is shorter after K, BK or SK.</dd><dt>Show their text</dt><dd>Shows what they send, highlights the current letter, and puts it in plain English. On smaller screens the plain English is below the paddles.</dd><dt>What do I send?</dt><dd>Suggests your next transmission and stays on until you hide it.</dd><dt>The log</dt><dd>Write down what you copy, then tap Check my log.</dd><dt>Band noise</dt><dd>Adds hiss and static. Start around a quarter.</dd></dl>
+    <dl class="hl"><dt>Your turn</dt><dd>Key it or type it. Your turn ends after a pause, which is shorter after K, BK or SK.</dd><dt>Show their text</dt><dd>Shows what they send, highlights the current letter, and puts it in plain English. On smaller screens the plain English is below the paddles.</dd><dt>What do I send?</dt><dd>Suggests your next transmission and stays on until you hide it.</dd><dt>Repeat (AGN)</dt><dd>Plays their last transmission again. It does not move the contact along.</dd><dt>Match my sending speed</dt><dd>On the QSO page. They answer at the speed you key, spacing included, as a considerate operator would. Typed answers do not change it.</dd><dt>The log</dt><dd>Write down what you copy, then tap Check my log. After the contact ends, that also saves it in your practice log.</dd><dt>Band noise</dt><dd>Adds hiss. Start around a quarter.</dd></dl>
     <p>Real procedure works: send <b>AGN</b> or <b>?</b> for a repeat, <b>STATE?</b> or <b>NAME?</b> for one item, and <b>QRS</b> to slow them down. If they send part of your call and a question mark, send your call again.</p>
     <h3>AI partner</h3><p>The built-in partner follows a script and needs no internet. If your copy came from a server with an AI key, you can turn on the AI partner in Settings for freer conversation. It sends your station details and what you send to the AI provider. If it cannot answer, the built-in partner takes over.</p>`],
   ['progress', 'Progress and weak characters', () => `<p>The app remembers your last 20 tries of each character. After three tries, anything below 90% counts as weak. In receiving, a slow character counts as weak too, even if you get it right. Receiving and sending are tracked separately.</p><p><b>Response time</b> is under each receiving character on the Progress page once it has three timed answers. It runs from the end of the sound to your key press, and is the middle of your last 10. Only right answers to a character sent on its own are timed, so <b>Single letters only</b> fills it in fastest. If you need Play again, that time is included. Pauses over 10 seconds are left out. Wireless headphones can make the times longer.</p><p><b>Slow</b> means over a second and at least half as long again as your usual character. It needs times for three characters to compare. When the weak list has a slow character in it, the first half of that lesson is one character at a time, so new times can take it off the list.</p><p>Weak characters fill the third step of each level and are picked for you under <b>Build your own drill</b>, where you can add or remove any. If you quit a lesson early, the characters you answered still count.</p>`],
-  ['sync', 'Sync, backup and privacy', () => `<p>Your progress and settings stay in this browser on this device. Nothing is sent anywhere unless you turn on sync or the AI partner.</p><ul><li><b>Sync</b> needs a server that someone runs. Enter its code under Settings on each device. Results from different devices are combined, and lessons work without the server.</li><li><b>One code is one person.</b> Two people who use the same code share the same progress.</li><li><b>Backup:</b> Progress, then Save to a file. Loading a file adds to what is there.</li><li>Clearing the browser's data erases progress that is not synced or saved.</li></ul>`],
-  ['trouble', 'Fixing problems', () => `<dl class="hl"><dt>No sound</dt><dd>Check Volume in the app and on the device. After you switch apps, tap the screen once. If an iPhone or iPad in Silent Mode stays quiet, close the app and open it again, or turn Silent Mode off.</dd><dt>Paddle timing</dt><dd><label class="one" style="margin:0"><input type="checkbox" data-set="padLog" ${S().padLog ? 'checked' : ''}><span>Send paddle timing to the sync server<span class="muted small">For finding why a character comes out wrong. Each character you send, with when each paddle went down and up, is added to data/paddle-log.jsonl on the server. Needs sync turned on. Turn it off when you are done.</span></span></label></dd><dt>Sound check</dt><dd><button class="btn" data-act="snd" data-v="byPlayer">Sound 1</button> <button class="btn" data-act="snd" data-v="byContext">Sound 2</button><br>Sound 1 uses the media player, which plays received code on an iPhone or iPad. Sound 2 is used for sending, band noise and other devices. If you hear only one, report which, with these details: <span id="sndinfo">${soundInfo()}</span></dd><dt>Sound is late</dt><dd>That is Bluetooth. It does no harm when receiving. For sending, use the speaker or wired headphones.</dd><dt>My paddle does nothing</dt><dd>Run Test a paddle. If nothing arrives, try the adapter on a computer. Some phones do not pass it to web apps.</dd><dt>I do not see a new feature</dt><dd>Close the app and open it twice. The first time downloads the update, the second shows it.</dd><dt>My progress is missing</dt><dd>The home screen app and the browser keep separate progress. Use sync, or save and load a file.</dd></dl>`],
+  ['pile', 'Contest pileup and the practice log', () => `<p><b>Contest pileup</b> is at the end of the kinds of contact on the QSO page. You call CQ, and two to six stations answer at once, each on its own pitch, speed and strength. You work ten of them.</p><ol><li>Send <b>CQ TEST DE</b> and your call.</li><li>Pick one station. Send its call and a report, such as <b>K7ABC 5NN OR</b>. If you caught only part, send that with a question mark, such as <b>K7?</b>, and only the stations that match come back.</li><li>Type what you copy in the boxes. <b>AGN</b>, <b>RST?</b> and <b>STATE?</b> ask for a repeat.</li><li>Send <b>TU</b>. That logs the station, shows what you got right, and the rest call again.</li></ol><p>If you get one character of a call wrong, that station sends its call again to correct you.</p>
+    <p><b>Practice log</b>, on the QSO page, keeps your last 1,000 contacts and syncs with your progress. Its score is from the first time you checked, before the answers were shown. <b>Export ADIF</b> saves a file that logging programs can read. The stations are made up and every record says so: do not upload it to LoTW, eQSL, QRZ or POTA. It has no band or frequency, so some programs may ask for one.</p>`],
+  ['band', 'Band noise, QRM, QSB and QRN', () => `<p>Set these under Settings, Band conditions, or on the QSO page before you start. <b>Listen</b> plays a station calling CQ with your settings, and you can change them while it plays.</p><dl class="hl"><dt>Band noise</dt><dd>What the noise sliders play: <b>Generated</b> hiss, or <b>Recorded on the air</b>, a loop of real noise from a quiet stretch of HF. The recording needs the app opened from a web address.</dd><dt>Other stations (QRM)</dt><dd>One, two or three made-up stations near your frequency. Learn to hold on to one pitch and ignore the rest.</dd><dt>Fading (QSB)</dt><dd>The other station fades down and back up over several seconds. Deep fading can drop below the noise, so ask for a repeat.</dd><dt>Static crashes (QRN)</dt><dd>Bursts of static, as from distant lightning. They can hide a dit.</dd></dl><p>QSOs always use QRM, QSB and QRN when they are set. Receiving lessons use them only if you turn on <b>Use in receiving lessons too</b>. Your answers still count, so expect lower accuracy.</p>`],
+  ['look', 'Themes and text size', () => `<p>Settings, Look has nine themes. <b>Auto</b> follows your device's light or dark setting. <b>Night red</b> keeps your night vision when you operate in the dark. <b>Terminal</b> is green on black and <b>Console</b> is amber on black.</p><p>Some themes let you pick an accent color; the others have their own. The theme and accent sync to your other devices. Text size stays on each device, so a phone and a tablet can differ.</p>`],
+  ['sync', 'Sync, backup and privacy', () => `<p>Your progress and settings stay in this browser on this device. Nothing is sent anywhere unless you turn on sync or the AI partner.</p><ul><li><b>Sync</b> needs a server that you run. On the first device, tap <b>Set up sync</b> under Settings. To add another, tap <b>Add a device</b> on one that syncs, then scan the QR code or enter the number on the other. On an iPhone or iPad with the app on its Home Screen, use the number, because a scanned code opens in Safari, which keeps separate progress. Results from different devices are combined, so no device replaces another. For levels and settings, the latest change is used on all of them, even if it goes back a level. Lessons work without the server.</li><li><b>One code is one person.</b> Two people who use the same code share the same progress.</li><li><b>Backup:</b> Progress, then Save to a file. Loading a file adds to what is there.</li><li>Clearing the browser's data erases progress that is not synced or saved.</li></ul>`],
+  ['trouble', 'Fixing problems', () => `<dl class="hl"><dt>No sound</dt><dd>Check Volume in the app and on the device. After you switch apps, tap the screen once. If an iPhone or iPad in Silent Mode stays quiet, close the app and open it again, or turn Silent Mode off.</dd><dt>Paddle timing</dt><dd><label class="one" style="margin:0"><input type="checkbox" data-set="padLog" ${S().padLog ? 'checked' : ''}><span>Send paddle timing to the sync server<span class="muted small">For finding why a character comes out wrong. Each character you send, with when each paddle went down and up, is added to data/paddle-log.jsonl on the server. Needs sync turned on. Turn it off when you are done.</span></span></label></dd><dt>Sound check</dt><dd><button class="btn" data-act="snd" data-v="byPlayer">Sound 1</button> <button class="btn" data-act="snd" data-v="byContext">Sound 2</button><br>Sound 1 uses the media player, which plays received code on an iPhone or iPad. Sound 2 is used for sending, band noise and other devices. If you hear only one, report which, with these details: <span id="sndinfo">${soundInfo()}</span></dd><dt>Sound is late</dt><dd>That is Bluetooth. It does no harm when receiving. For sending, use the speaker or wired headphones.</dd><dt>My paddle does nothing</dt><dd>Run Test a paddle. If nothing arrives, try the adapter on a computer. Some phones do not pass it to web apps.</dd><dt>I do not see a new feature</dt><dd>The app looks for an update each time it opens. When one is ready, <b>Update ready</b> appears at the bottom: tap <b>Reload</b>. The version is at the bottom of Settings.</dd><dt>My progress is missing</dt><dd>The home screen app and the browser keep separate progress. Use sync, or save and load a file.</dd></dl>`],
   ['codes', 'What the codes mean', () => Core.CODES.map(([n, cs]) => `<h3>${n}</h3><dl class="hl">${cs.map(([c, m]) => `<dt>${esc(c)}</dt><dd>${esc(m)}</dd>`).join('')}</dl>`).join('') + '<p>A line over letters, or &lt; &gt; around them, means they are sent as one character with no gap.</p>'],
   ['share', 'Sharing the app', () => `<p>The app holds none of your details. Your call sign, progress and codes stay in your browser, not in the app itself, so a copy starts fresh for the next person.</p>
     <p><button class="btn" data-act="savecopy">Save a copy to share</button> <span id="copystat" role="status"></span></p><p>That makes one file that opens in the browser on a Mac or PC and needs no internet or setup. Phones and tablets need the web version, which has to be on a web address with HTTPS.</p><p><b>Do not share your sync code.</b> It gives the other person your progress, and lets them use your AI key.</p>
-    <h3>Running your own server</h3><p>The full download includes <kbd>server.py</kbd>, which needs only Python 3.8 or later. Run <kbd>python3 server.py</kbd>. It serves the app and prints a sync code. Put it behind HTTPS so phones can install the app. For the AI partner, put an API key in <kbd>data/ai-key.txt</kbd>. One server keeps one person's progress.</p>`]
+    <h3>Running your own server</h3><p>The full download includes <kbd>server.py</kbd>, which needs only Python 3.8 or later. Run <kbd>python3 server.py</kbd>. Put it behind HTTPS so phones can install the app. Then open the app from its address and tap <b>Set up sync</b> in Settings. Do that soon, because the first device to do it owns the sync code. For the AI partner, put an API key in <kbd>data/ai-key.txt</kbd>. One server keeps one person's progress.</p>`]
 ];
 function helpPage() {
   return `<div class="row between hhead"><h1>Help</h1><button class="btn" data-act="tab" data-v="${backTo}">Back</button></div>
@@ -1079,7 +1368,7 @@ function helpPage() {
 
 /* ---------- main screens ---------- */
 function render() {
-  fit();
+  applyLook();      // also fits the text to the screen
   document.querySelectorAll('nav button').forEach(b => b.dataset.v === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   view.innerHTML = (saveFailed ? `<p class="panel">This browser is not letting the app save. Progress will be lost when you close it.</p>` : '') +
     {rx: () => trainer('rx'), tx: () => trainer('tx'), qso: qsoHome, prog: progress, set: settings, help: helpPage}[tab]();
@@ -1109,11 +1398,22 @@ function trainer(dir) {
   <h2>Jump to a level</h2>
   <div class="levels">${O.levels.map((l, i) => { const b = (db.best[dir][o] || {})[i] || {}; const d = (b.all ?? (i ? 0 : b.new) ?? 0) * 100 >= S().pass;
     return `<button class="lvl ${d ? 'done' : ''}" data-act="level" data-dir="${dir}" data-v="${i}" aria-pressed="${i === lv}" aria-label="Level ${i + 1}: ${l.join(' ')}${d ? ', passed' : ''}">${setChars(l)}</button>`; }).join('')}</div>
-  ${dir === 'rx' ? callsHtml() : ''}
+  ${dir === 'rx' ? wordsHtml() + callsHtml() : ''}
   <h2>Build your own drill</h2>
   <p class="muted small">Your weak characters are already picked. Tap to add or remove any.</p>
   ${customGrid(dir, w)}
   ${dir === 'tx' ? `<h2>Free sending</h2><p class="muted small">Send anything and see how it decodes.</p><div class="row"><button class="btn" data-act="free">Open the key</button><button class="btn" data-act="padtest">Test a paddle</button></div>` : ''}`;
+}
+const wordAllow = () => S().wordLearned ? new Set(Core.learned(S().order, db.level.rx[S().order])) : null;
+const wordCount = () => S().wordKind === 'exch' ? Math.max(5, Math.round(S().groups * .4)) : S().groups;      // exchanges are several words each, so fewer of them
+function wordsHtml() {
+  const s = S(), n = wordCount(), ex = Core.makeWords(s.wordKind, 3, wordAllow()), what = s.wordKind === 'exch' ? 'exchanges' : s.wordKind === 'abbr' ? 'abbreviations' : 'words';
+  return `<h2>Words and exchanges</h2><div class="panel">
+    <div class="seg wrap" role="group" aria-label="What to copy">${Object.entries(Core.WORDSETS).map(([k, v]) => `<button data-act="wordkind" data-v="${k}" aria-pressed="${s.wordKind === k}">${v.name}</button>`).join('')}</div>
+    <label class="one"><input type="checkbox" data-set="wordHead" ${s.wordHead ? 'checked' : ''}><span>Head copy<span class="muted small">Listen without typing, then show the answer and say whether you had it</span></span></label>
+    <label class="one"><input type="checkbox" data-set="wordLearned" ${s.wordLearned ? 'checked' : ''}><span>Only characters I've learned<span class="muted small">Leaves out anything with a character you have not reached yet</span></span></label>
+    <div class="step"><div><b>${n} ${what}</b><span class="muted small">${ex.length ? `For example ${ex.map(w => Core.PROSIGNS.includes(w) ? setChars([w]) : esc(w)).join(', ')}` : `Not enough ${what} with the characters learned so far. Go up a level, or turn off Only characters I've learned.`}</span></div>
+      <button class="btn" data-act="lesson" data-dir="rx" data-kind="words" ${ex.length ? '' : 'disabled'}>Start</button></div></div>`;
 }
 // North America, then Europe, then the rest, so neighbours sit together
 const CALL_ORDER = [...new Set([...Core.CALL_GROUPS['North America'], ...Core.CALL_GROUPS.Europe, ...Object.keys(Core.CALLS)])];
@@ -1149,19 +1449,127 @@ function progress() {
   return `${head('Progress', 'progress')}<p class="muted"><b class="pc">Percent right</b> covers the last 20 tries of each character. <b class="tm">Seconds</b> are your usual time to answer a character sent on its own, from the end of the sound. Tries are in gray. <b class="red">Red</b> means weak: below 90%, or slow for you.</p>${block('rx', 'Receiving')}${block('tx', 'Sending')}
   <h2>Back up or reset</h2><p class="muted small">${S().syncCode ? 'This device syncs. ' + esc(syncMsg) : 'Progress is stored on this device only. Turn on sync in Settings to share it between devices.'} Loading a file adds its results to what is here.</p>
   <div class="row"><button class="btn" data-act="export">Save to a file</button><button class="btn" data-act="import">Load from a file</button><button class="btn" data-act="reset">${note === 'reset' ? (S().syncCode ? 'Tap again to erase it on every device' : 'Tap again to erase all progress') : 'Erase progress'}</button></div>
-  <input type="file" id="file" accept=".json,application/json" hidden>${note && note !== 'reset' ? `<p role="status">${esc(note)}</p>` : ''}`;
+  <input type="file" id="file" accept=".json,application/json" hidden>${note && !['reset', 'logclear'].includes(note) ? `<p role="status">${esc(note)}</p>` : ''}`;
 }
 const EYE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 20 20 4"/></svg>';
+// Swatch colours: background, text, accent
+const THEME_SW = {auto: ['linear-gradient(90deg,#edf0f3 82%,#111820 82%)', '#16212c', '#d9a441'], light: ['#edf0f3', '#16212c', '#d9a441'], dark: ['#111820', '#e8edf1', '#d9a441'], night: ['#000', '#ff4a3d', '#a8170e'],
+  terminal: ['#000', '#3dff6e', '#00d84a'], console: ['#0c0904', '#ffb52e', '#ffb000'], navy: ['#0a1330', '#e6ecff', '#4f9bff'], earth: ['#efe8db', '#2e2a1f', '#b88a3e'], bright: ['#f5f7ff', '#0a0f2c', '#7a4dff']};
+// Band conditions preview: a made-up station calls CQ over and over, mixed exactly as in a QSO, until it is stopped
+let sample = null;
+function drawSample() { const b = view.querySelector('[data-act=bandtest]'); if (b) { b.textContent = sample ? 'Stop' : 'Listen'; b.classList.toggle('main', !sample); } }
+function sampleStop() { if (!sample) return; sample = null; Audio_.stop(); Audio_.noise(); drawSample(); }
+async function sampleStart() {
+  const me = sample = {}, call = Core.makeCall(['us']).join('');
+  Audio_.on(); Audio_.noise(); drawSample();
+  while (sample === me) {
+    const {c, w} = theirs(), ended = await Audio_.play(Core.tokenize(`CQ CQ DE ${call} ${call} K`), Core.timing(c, w));
+    await new Promise(r => setTimeout(r, ended ? 1200 : 150));      // cut short by a new QSB setting: start again with it
+  }
+}
+// The same panel in Settings and on the QSO page
+const bandHtml = () => {
+  const s = S(), seg = (k, label, opts, help) => `<div class="opt"><span class="muted small">${label}</span><div class="seg" role="group" aria-label="${label}">${opts.map((l, v) => `<button data-act="band" data-k="${k}" data-v="${v}" aria-pressed="${s[k] === v}">${l}</button>`).join('')}</div><span class="small muted">${help}</span></div>`;
+  return `<div class="panel bandp"><div class="row" style="margin-bottom:.875rem;flex-wrap:nowrap"><button class="btn ${sample ? '' : 'main'}" data-act="bandtest" style="flex:none;min-width:5.5rem">${sample ? 'Stop' : 'Listen'}</button><span class="small muted">Plays a station calling CQ, as it will sound in a QSO. Change the settings while it plays.</span></div>
+    <div class="opt" style="margin-top:0"><span class="muted small">Band noise</span><div class="seg" role="group" aria-label="Band noise">${[['gen', 'Generated'], ...Object.entries(RECORDINGS).map(([k, x]) => [k, x.name])].map(([v, l]) => `<button data-act="noisekind" data-v="${v}" aria-pressed="${s.noiseKind === v}">${l}</button>`).join('')}</div><span class="small muted">What the noise sliders in lessons and QSOs play.${location.protocol === 'file:' ? ' A recording needs the app opened from a web address; from a file, the generated noise plays instead.' : ''}</span></div>
+    <div class="field" style="margin-top:.75rem"><label for="s-qnoise">Noise level in QSOs</label><input type="range" id="s-qnoise" data-set="noise" min="0" max="100" step="5" value="${s.noise}"><output id="o-noise">${s.noise} %</output></div>
+    ${seg('qrm', 'Other stations (QRM)', ['Off', 'Light', 'Medium', 'Heavy'], 'One, two or three stations on nearby frequencies. They get closer and stronger with each step.')}
+    ${seg('qsb', 'Fading (QSB)', ['Off', 'Light', 'Deep'], 'The station you are copying slowly fades down and back up.')}
+    <div class="field" style="margin-top:.75rem"><label for="s-qrn">Static crashes (QRN)</label><input type="range" id="s-qrn" data-set="qrn" min="0" max="100" step="5" value="${s.qrn}"><output id="o-qrn">${s.qrn} %</output></div>
+    <div class="field chk"><label for="s-bandRx">Use in receiving lessons too</label><input type="checkbox" id="s-bandRx" data-set="bandRx" ${s.bandRx ? 'checked' : ''}><span class="small muted">QRM, QSB and QRN are always used in QSOs.</span></div></div>`;
+};
+/* ---------- setting up sync: the first device makes the code, others join with a number that works once ---------- */
+let pair = {state: '', msg: ''};      // state: '' not asked yet, wait, new (server has no code), join, off (cannot reach it), old (server without pairing), none (no server)
+const link = {pin: '', scan: false, later: ''};      // number for connecting, whether it came from a scanned QR code, and one scanned during a lesson
+async function pairCall(body, auth) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 10000);
+  try {
+    const r = await fetch(serverUrl('pair'), {method: 'POST', body: JSON.stringify(body), signal: ac.signal, cache: 'no-store', headers: {'Content-Type': 'application/json', ...(auth ? {Authorization: 'Bearer ' + S().syncCode} : {})}});
+    if ([404, 405, 501].includes(r.status)) throw Object.assign(new Error('This server cannot add devices from the app. Enter the sync code instead.'), {old: true});
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `The sync server answered with error ${r.status}.`); return j;
+  } catch (e) { throw e instanceof TypeError || e.name === 'AbortError' ? Object.assign(new Error('Cannot reach the sync server.'), {off: true}) : e; } finally { clearTimeout(t); }
+}
+const drawSync = () => { const b = $('#syncbox'); if (b) b.innerHTML = syncHtml(); };
+async function pairStatus() {
+  if (!S().syncUrl && !ownServer()) { pair = {state: 'none', msg: ''}; return drawSync(); }
+  const mine = pair = {state: 'wait', msg: ''}; let next; drawSync();
+  try { next = {state: (await pairCall({do: 'status'})).ready ? 'join' : 'new', msg: ''}; } catch (e) { next = {state: e.old ? 'old' : 'off', msg: e.message}; }
+  if (pair === mine) { pair = next; drawSync(); }      // a slow answer never replaces something newer
+}
+function gotCode(code, msg = 'Connected. Syncing…') { db.set.syncCode = code; save(); pair = {state: '', msg: ''}; link.pin = ''; link.scan = false; syncMsg = msg; joined = true; drawSync(); return sync(); }
+// The code and address typed by hand are used when a button is tapped, never while they are being typed
+const draft = {};
+function useDraft(...keys) { for (const k of keys) if (draft[k] !== undefined) { db.set[k] = draft[k]; delete draft[k]; } save(); }
+async function pairAdd() {
+  pair = {state: 'adding', msg: 'Asking the server…'}; drawSync();
+  try { const {pin, secs} = await pairCall({do: 'add'}, true); if (!/^\d{6}$/.test(pin)) throw new Error('The sync server sent something this app could not read.'); pair = {state: 'pin', pin, until: Date.now() + secs * 1000, msg: ''}; drawSync(); $('#syncbox').scrollIntoView({block: 'nearest'}); pairWatch(pin); } catch (e) { pair = {state: '', msg: e.message}; drawSync(); }
+}
+// While the number is on screen, count down and notice when it has been used
+async function pairWatch(pin) {
+  for (let n = 1; pair.pin === pin; n++) {
+    await new Promise(r => setTimeout(r, 1000)); if (pair.pin !== pin) return; if (tab !== 'set') { pair = {state: '', msg: ''}; return; }
+    const left = Math.max(0, pair.until - Date.now()), o = $('#pairleft'); if (o) o.textContent = `${Math.floor(left / 60000)}:${String(Math.floor(left / 1000) % 60).padStart(2, '0')}`;
+    if (!left) { pair = {state: '', msg: 'That number has expired. Tap Add a device for a new one.'}; return drawSync(); }
+    if (n % 3 || document.hidden) continue;
+    try { const c = await pairCall({do: 'check', pin}, true); if (pair.pin !== pin) return; if (c.used) { pair = {state: '', msg: 'Done. The other device is connected.'}; return drawSync(); } if (!c.open) { pair = {state: '', msg: `That number ${c.wrong ? 'was cancelled after too many wrong tries' : 'is no longer good'}. Tap Add a device for a new one.`}; return drawSync(); } } catch (e) {}
+  }
+}
+const pinText = p => p.slice(0, 3) + ' ' + p.slice(3);
+function qrSvg(text) {
+  const m = Core.qr(text); if (!m) return ''; const n = m.length + 8; let d = ''; m.forEach((r, y) => r.forEach((v, x) => { if (v) d += `M${x + 4} ${y + 4}h1v1h-1z`; }));
+  return `<svg class="qr" viewBox="0 0 ${n} ${n}" role="img" aria-label="QR code for adding a device" shape-rendering="crispEdges"><rect width="${n}" height="${n}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+const pairLink = pin => (S().syncUrl ? serverUrl('') : new URL('.', location.href.split(/[?#]/)[0]).href) + '#pair=' + pin;
+function syncHtml() {
+  const s = S(), hosted = ownServer(), note = pair.msg ? `<p role="status" style="margin:.75rem 0 0">${esc(pair.msg)}</p>` : '';
+  const box = (k, label, type, ph) => `<div class="field"><label for="s-${k}">${label}</label>${type === 'password' ? '<div class="secret">' : ''}<input type="${type}" id="s-${k}" data-draft="${k}" value="${esc(draft[k] ?? s[k])}" placeholder="${esc(ph)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">${type === 'password' ? `<button type="button" class="btn eye" data-act="peek" data-v="s-${k}" aria-pressed="false" aria-label="Show ${label.toLowerCase()}">${EYE}</button></div>` : ''}</div>`;
+  const address = box('syncUrl', 'Server address', 'text', hosted ? `Leave empty to use ${location.host}` : 'cw.example.com');
+  const byHand = (title, open) => `<details class="byhand" ${open ? 'open' : ''}><summary>${title}</summary>${box('syncCode', 'Sync code', 'password', '')}${!s.syncCode && pair.state === 'none' ? '' : address}<p class="small muted">Capital letters matter in the code. ${hosted ? `Leave the address empty: this app already syncs with ${esc(location.host)}.` : 'The address works with or without https://.'}</p><button class="btn" data-act="usecode">${s.syncCode ? 'Save and sync' : 'Connect with this code'}</button>${s.syncCode ? '' : ' <span id="syncstat" role="status"></span>'}</details>`;
+  if (s.syncCode && /did not accept/.test(syncMsg)) return `<p style="margin-top:0" id="syncstat" role="status">${esc(syncMsg)} Your progress is still on this device.</p><button class="btn main" data-act="pairanew">Connect again</button>${byHand('Sync code and server address')}`;
+  if (s.syncCode) return `<p style="margin-top:0">This device syncs. <span class="muted" id="syncstat" role="status">${esc(syncMsg)}</span></p>
+    ${pair.state === 'pin' ? `<div class="pairbox">${qrSvg(pairLink(pair.pin))}<div><b>On the other device</b><p style="margin:.375rem 0">Scan this with its camera. Or open the app there, choose Settings, Sync between devices, and enter this number:</p><div class="pin">${pinText(pair.pin)}</div><p class="small muted" style="margin:.25rem 0 0">Works once, for <span id="pairleft">10:00</span>. On an iPhone or iPad that has the app on its Home Screen, use the number.</p></div></div><button class="btn" data-act="pairstop" style="margin-bottom:.75rem">Close</button>`
+      : `<div class="row"><button class="btn main" data-act="pairadd" ${pair.state === 'adding' ? 'disabled' : ''}>Add a device</button><button class="btn" data-act="syncnow">Sync now</button></div>`}${note}
+    <p class="small muted">Results from all your devices are combined. For levels and settings, the latest change is used. Lessons never need the server: results wait here and merge later.</p>${byHand('Sync code and server address')}`;
+  if (!pair.state) setTimeout(() => { if (!pair.state && !S().syncCode) pairStatus(); });
+  const off = pair.state === 'off' || pair.state === 'old', join = pair.state === 'join' || pair.state === 'joining';
+  return `${{'': '<p class="muted" style="margin:0">Checking the sync server…</p>', wait: '<p class="muted" style="margin:0">Checking the sync server…</p>',
+    new: '<p style="margin-top:0">Sync keeps your progress the same on all your devices. It is not set up yet, so this device can be the first.</p><button class="btn main" data-act="pairsetup">Set up sync</button>',
+    none: `<p style="margin-top:0">Sync needs a CW Trainer server that you run. Enter its address, then tap Continue.</p>${address}<button class="btn main" data-act="pairagain">Continue</button>`,
+    off: `<button class="btn" data-act="pairagain">Try again</button>`, old: ''}[pair.state] ?? ''}${join ? `${link.scan && APPLE_TOUCH && !navigator.standalone ? `<p style="margin-top:0"><b>Do you use the app from your Home Screen?</b> Open it there instead and enter <b class="pinin">${pinText(link.pin)}</b>. Safari and the Home Screen app keep separate progress.</p>` : link.scan ? '<p style="margin-top:0">Connect this device to your other ones?</p>' : '<p style="margin-top:0">On a device that already syncs, open Settings, Sync between devices, and tap <b>Add a device</b>. Then scan its QR code, or enter its number here.</p>'}
+    <form class="row" id="pairform"><input type="text" id="pairpin" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123 456" aria-label="Number from the other device" value="${link.pin ? pinText(link.pin) : ''}"><button class="btn main" ${pair.state === 'joining' ? 'disabled' : ''}>${link.scan && APPLE_TOUCH && !navigator.standalone ? 'Connect Safari' : 'Connect'}</button></form><p class="small muted" style="margin:.75rem 0 0">Progress on this device is kept and combined with the rest.</p>` : ''}${note}${byHand('Enter a sync code instead', off)}`;
+}
+async function pairJoin(pin) {
+  pin = pin.replace(/\D/g, ''); if (pin !== link.pin) link.scan = false; link.pin = ''; if (pin.length !== 6) { pair = {state: 'join', msg: 'The number has six digits.'}; return drawSync(); }
+  link.pin = pin; const mine = pair = {state: 'joining', msg: 'Connecting…'}; drawSync(); let code;
+  try { code = (await pairCall({do: 'join', pin})).code; } catch (e) { if (pair !== mine) return; link.pin = ''; link.scan = false; pair = {state: 'join', msg: e.message}; return drawSync(); }
+  gotCode(code);
+}
+document.addEventListener('submit', e => { if (e.target.id === 'pairform') { e.preventDefault(); pairJoin($('#pairpin').value); } });
+// A scanned QR code opens the app with #pair=number. Nothing is connected until the button is tapped.
+function readLink() {
+  const m = location.hash.match(/^#pair=(\d{6})$/); if (!m) return; history.replaceState(null, '', location.pathname + location.search);
+  link.later = m[1]; if (stage.hidden) openLink();      // during a lesson or QSO it waits until that is closed
+}
+function openLink() {
+  const pin = link.later; link.later = ''; tab = 'set'; if (S().syncCode) pair = {state: '', msg: 'This device already syncs, so there is nothing to connect.'}; else { link.pin = pin; link.scan = true; pair = {state: '', msg: ''}; }
+  render(); setTimeout(() => $('#synch')?.scrollIntoView(), 50);
+}
+addEventListener('hashchange', readLink);
 function settings() {
   const s = S(), range = (k, label, min, max, step, unit, help) => `<div class="field"><label for="s-${k}">${label}</label><input type="range" id="s-${k}" data-set="${k}" min="${min}" max="${max}" step="${step}" value="${s[k]}"><output id="o-${k}">${s[k]} ${unit}</output>${help ? `<span class="small muted">${help}</span>` : ''}</div>`;
   const chk = (k, label, help) => `<div class="field chk"><label for="s-${k}">${label}</label><input type="checkbox" id="s-${k}" data-set="${k}" ${s[k] ? 'checked' : ''}>${help ? `<span class="small muted">${help}</span>` : ''}</div>`;
   const text = (k, label, type = 'text', ph = '') => { const box = `<input type="${type}" id="s-${k}" data-set="${k}" value="${esc(s[k])}" placeholder="${esc(ph)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">`;
     return `<div class="field"><label for="s-${k}">${label}</label>${type === 'password' ? `<div class="secret">${box}<button type="button" class="btn eye" data-act="peek" data-v="s-${k}" aria-pressed="false" aria-label="Show ${esc(label.toLowerCase())}">${EYE}</button></div>` : box}</div>`; };
   const hosted = ownServer();
-  return `${head('Settings', 'start')}
+  const look = `<h2>Look</h2><div class="panel">
+    <span class="muted small">Theme</span>
+    <div class="swatches" role="group" aria-label="Theme">${THEMES.map(([v, l, n]) => { const sw = THEME_SW[v]; return `<button class="swatch" data-act="theme" data-v="${v}" aria-pressed="${(s.theme || 'auto') === v}" style="background:${sw[0]};color:${sw[1]}"><b>${l}</b><i style="background:${sw[2]}"></i>${n ? `<span style="font-size:.75rem;opacity:.85">${n}</span>` : ''}</button>`; }).join('')}</div>
+    <div class="opt"><span class="muted small">Accent${ownAccent(s.theme || 'auto') ? ' (this theme has its own)' : ''}</span><div class="dots" role="group" aria-label="Accent colour">${ACCENTS.map(([v, c]) => `<button class="dot" data-act="accent" data-v="${v}" aria-pressed="${(s.accent || 'gold') === v}" aria-label="${v}" style="background:${c}" ${ownAccent(s.theme || 'auto') ? 'disabled' : ''}></button>`).join('')}</div></div>
+    <div class="opt"><span class="muted small">Text size (this device)</span><div class="seg" role="group" aria-label="Text size">${[[90, 'Smaller'], [100, 'Normal'], [115, 'Larger'], [130, 'Largest']].map(([v, l]) => `<button data-act="textsize" data-v="${v}" aria-pressed="${(s.textSize || 100) === v}">${l}</button>`).join('')}</div></div></div>`;
+  return `${head('Settings', 'start')}${look}
   <h2>Sound</h2><div class="panel">${range('cw', 'Character speed', 5, 40, 1, 'wpm')}${range('eff', 'Effective speed', 3, 40, 1, 'wpm', 'Lower than the character speed adds space between characters (Farnsworth spacing).')}
-    ${range('tone', 'Tone', 300, 1000, 10, 'Hz')}${range('vol', 'Volume', 0, 100, 5, '%')}<button class="btn" data-act="testtone">Hear it</button>
-    <div class="opt"><span class="muted small">Band noise</span><div class="seg" role="group" aria-label="Band noise">${[['gen', 'Generated'], ['rec', 'Recorded on the air']].map(([v, l]) => `<button data-act="noisekind" data-v="${v}" aria-pressed="${S().noiseKind === v}">${l}</button>`).join('')}</div><p class="small muted" style="margin:.375rem 0 0">For the Noise sliders in lessons and QSOs. Recorded is real band noise from a quiet stretch of HF. ${location.protocol === 'file:' ? 'It needs the app opened from a web address; from a file, the generated noise plays instead.' : ''}</p></div></div>
+    ${range('tone', 'Tone', 300, 1000, 10, 'Hz')}${range('vol', 'Volume', 0, 100, 5, '%')}<button class="btn" data-act="testtone">Hear it</button></div>
+  <h2 id="band">Band conditions</h2>${bandHtml()}
   <h2>Lessons</h2><div class="panel">${range('groups', 'Groups per lesson', 10, 60, 5, '')}${range('maxLen', 'Longest group', 1, 5, 1, '')}
     ${chk('random', 'Random lengths', 'After the climb from 1 to the longest group, mix the lengths at random.')}${range('pass', 'Passing score', 70, 100, 5, '%')}${range('missWait', 'After a mistake, go on after', 0, 15, 1, 's', '0 waits for you to tap Next. Play again, Show code or Stop ends the countdown.')}</div>
   <h2>Sending</h2><div class="panel"><div class="field"><label for="s-key">Key type</label><select id="s-key" data-set="key">${[['iambicA','Paddle, iambic A'],['iambicB','Paddle, iambic B'],['single','Paddle, one at a time (no squeeze)'],['straight','Straight key']].map(([v, l]) => `<option value="${v}" ${s.key === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
@@ -1169,9 +1577,7 @@ function settings() {
     <p class="small muted">A VBand adapter works when you plug it in. The app reads left Ctrl as dit and right Ctrl as dah. The [ and ] keys work too.</p>
     <button class="btn" data-act="padtest">Test a paddle</button></div>
   <h2 id="station">Your station</h2><div class="panel">${text('call', 'Call sign')}${text('name', 'Name')}${text('state', 'State')}${text('qth', 'QTH')}${text('class', 'Field Day class')}${text('section', 'Field Day section')}${text('number', 'SKCC number')}${text('bkg', 'BKG number')}</div>
-  <h2>Sync between devices</h2><div class="panel">${text('syncCode', 'Sync code', 'password')}${text('syncUrl', 'Server address', 'text', hosted ? `Leave empty to use ${location.host}` : 'cw.example.com')}
-    <p class="small muted">Use the same code on every device. Capital letters matter. ${hosted ? `Leave the address empty: this app already syncs with ${esc(location.host)}.` : 'For the address, enter the name of your server. It works with or without https://.'} Lessons never need the server: results wait here and merge later.</p>
-    <div class="row"><button class="btn" data-act="syncnow">Sync now</button><span id="syncstat" role="status">${esc(syncMsg)}</span></div></div>
+  <h2 id="synch">Sync between devices</h2><div class="panel" id="syncbox">${syncHtml()}</div>
   <h2>AI practice partner</h2><div class="panel">${chk('ai', 'Use an AI for QSOs', 'Off uses the built-in partner, which works offline. On needs internet, and sends your station info and what you send to the AI provider. If the AI cannot answer, the built-in partner takes over.')}
     ${text('aiUrl', 'Server address', 'text', hosted ? `Leave empty to use ${location.host}` : 'Leave empty to use your sync server')}
     <p class="small muted">Leave these three empty unless you run your own AI server. Your sync code is all this app needs.</p>
@@ -1191,7 +1597,23 @@ function startCalls() {
   lesson = {dir: 'rx', kind: 'calls', order: s.order, lv: db.level.rx[s.order], groups, i: 0, marks: [], pool: callChars(), right: 0, total: 0, missed: {}, intro: false, phase: 'intro', typed: [], shown: new Set(), hinted: new Set(), id: Math.random()};
   stage.hidden = false; Audio_.noise(); nextGroup();
 }
+// Words and exchanges. `parts` keeps the words apart for the spaces between them; `groups` is the same as one run of characters.
+function startWords() {
+  Audio_.on(); const s = S(), allow = wordAllow(), items = Core.makeWords(s.wordKind, wordCount(), allow); if (!items.length) return;
+  const parts = items.map(Core.wordTokens), groups = parts.map(p => p.flat()), used = new Set(groups.flat());
+  const pool = Core.ALL.filter(c => allow ? allow.has(c) : used.has(c) || /^[A-Z0-9]$/.test(c));
+  lesson = {dir: 'rx', kind: 'words', set: s.wordKind, head: s.wordHead, items, parts, order: s.order, lv: db.level.rx[s.order], groups, i: 0, marks: [], pool, right: 0, total: 0, missed: {}, intro: false, phase: 'intro', typed: [], shown: new Set(), hinted: new Set(), id: Math.random()};
+  stage.hidden = false; Audio_.noise(); nextGroup();
+}
+// Head copy: show the answer, then say whether it was right. Nothing is typed, so it does not count toward each character's results.
+function headShow() { const L = lesson; if (!L?.head || L.ending || !['playing', 'answer'].includes(L.phase)) return; Audio_.stop(); L.phase = 'review'; drawLesson(); }
+function headMark(good) {
+  const L = lesson; if (!L?.head || L.ending || L.phase !== 'review') return; Audio_.stop();
+  L.marks[L.i] = good; L.total++; if (good) L.right++; else L.missed[L.items[L.i]] = (L.missed[L.items[L.i]] || 0) + 1; L.i++; L.phase = 'wait'; const i = L.i; if (i < L.groups.length) drawLesson();
+  if (i >= L.groups.length) return nextGroup(); setTimeout(() => { if (lesson === L && L.i === i && L.phase === 'wait') nextGroup(); }, groupPause());
+}
 function startLesson(dir, kind) {
+  if (kind === 'words') return startWords();
   if (kind === 'calls') return startCalls();
   Audio_.on(); const s = S(), o = s.order, lv = db.level[dir][o], bags = Core.lessonBags(kind, o, lv, db.stats[dir], [...(custom[dir] || [])]);
   if (!bags.some(b => b.chars.length)) return;
@@ -1211,7 +1633,7 @@ function nextGroup() {
   if (L.dir === 'tx') { L.phase = 'answer'; if (keyer) keyer.reset(); drawLesson(); } else { L.phase = 'playing'; drawLesson(); setTimeout(() => { if (lesson === L && L.phase === 'playing') playGroup(); }, 350); }
 }
 async function playGroup() {
-  const L = lesson, i = L.i; if (L.ending) return; const playing = Audio_.play([L.groups[i]]);
+  const L = lesson, i = L.i; if (L.ending) return; const playing = Audio_.play(L.parts?.[i] || [L.groups[i]]);
   if (S().rxShow === 'during' && Audio_.cur) {      // show each character's dits and dahs as it starts
     const h = Audio_.cur, tick = () => {
       if (lesson !== L || L.i !== i || Audio_.cur !== h) return;      // stopped or replaced; a finished group is filled in below
@@ -1228,13 +1650,14 @@ async function playGroup() {
   if (L.phase === 'playing') { L.phase = 'answer'; drawLesson(); if (L.typed.length >= L.groups[i].length) score(); }
 }
 function type(c) {
-  const L = lesson; if (!L || L.ending || L.dir !== 'rx' || !['playing', 'answer'].includes(L.phase)) return;
-  if (c === 'DEL') L.typed.pop(); else if (L.typed.length < 12) { L.typed.push(c); if (L.heard) L.tap = L.heard.now(); }
+  const L = lesson; if (!L || L.ending || L.head || L.dir !== 'rx' || !['playing', 'answer'].includes(L.phase)) return;
+  if (c === '_' && L.parts && L.typed.at(-1) !== '_') { let n = 0; if (L.parts[L.i].slice(0, -1).some(w => (n += w.length) === L.typed.length)) return; }      // a space typed between two words is just a space
+  if (c === 'DEL') L.typed.pop(); else if (L.typed.length < Math.max(12, L.groups[L.i].length + 4)) { L.typed.push(c); if (L.heard) L.tap = L.heard.now(); }
   drawLesson(); if (L.phase === 'answer' && c !== 'DEL' && L.typed.length >= L.groups[L.i].length) score();
 }
 function hint() {      // reveals one character's dits and dahs per press; counted as a miss so it goes in the weak list
   holdNext();
-  const L = lesson; if (!L || L.phase === 'intro' || L.phase === 'end') return; const g = L.groups[L.i];
+  const L = lesson; if (!L || L.head || L.phase === 'intro' || L.phase === 'end') return; const g = L.groups[L.i];
   if (L.phase === 'review') g.forEach((_, i) => L.shown.add(i));
   else { let i = Math.min(L.typed.length, g.length - 1); while (L.shown.has(i) && i < g.length - 1) i++; L.shown.add(i); L.hinted.add(i); }
   drawLesson();
@@ -1271,18 +1694,19 @@ function score() {
   if (ok) { const i = L.i; setTimeout(() => { if (lesson === L && L.i === i && L.phase === 'review') { L.i++; nextGroup(); } }, L.dir === 'rx' ? groupPause() : 650); }
 }
 function finish() {
-  const L = lesson, s = L.right / L.total; L.phase = 'end'; L.score = s;
-  if (L.kind !== 'custom' && L.kind !== 'calls') { const b = db.best[L.dir], o = b[L.order] || (b[L.order] = {}), l = o[L.lv] || (o[L.lv] = {}); l[L.kind] = Math.max(l[L.kind] ?? 0, s); }
+  const L = lesson, s = L.right / L.total; L.phase = 'end'; L.score = s; Audio_.noise();
+  if (!EXTRA.includes(L.kind)) { const b = db.best[L.dir], o = b[L.order] || (b[L.order] = {}), l = o[L.lv] || (o[L.lv] = {}); l[L.kind] = Math.max(l[L.kind] ?? 0, s); }
   custom[L.dir] = null; save(); drawLesson(); syncSoon(200);
 }
-function closeStage() { Audio_.stop(); closeKey(); clearTimeout(qso?.timer); clearTimeout(qso?.idleT); clearTimeout(test?.timer); lesson = null; qso = null; test = null; Audio_.noise(); drawCodes(); stage.hidden = true; render(); syncSoon(200); }
+function closeStage() { Audio_.stop(); closeKey(); clearTimeout(qso?.timer); clearTimeout(qso?.idleT); clearTimeout(test?.timer); lesson = null; qso = null; test = null; Audio_.noise(); drawCodes(); stage.hidden = true; link.later ? openLink() : render(); syncSoon(200); }
+const EXTRA = ['custom', 'calls', 'words'];      // lessons outside the levels: no best score and no next step
 const txSink = {
   down() { if (lesson?.phase === 'intro') { nextGroup(); } },
   element(e) { const L = lesson; if (!L || L.phase !== 'answer') return; L.live = (L.live || '') + e; drawLesson(); },
   char(c, p) { const L = lesson; if (!L || L.ending || L.phase !== 'answer') return; L.live = ''; L.typed.push(c); L.pats.push(p); L.times.push(keyLog.slice(L.mark)); L.mark = keyLog.length; sendPadLog(c, p, L.groups[L.i][L.typed.length - 1], L.times.at(-1)); drawLesson(); if (L.typed.length >= L.groups[L.i].length) score(); }
 };
 function drawLesson() {
-  const L = lesson, rx = L.dir === 'rx', g = L.groups[L.i] || [], name = {new: 'New characters', all: 'Everything so far', weak: 'Weak characters', custom: 'Your drill', calls: 'Call signs'}[L.kind];
+  const L = lesson, rx = L.dir === 'rx', g = L.groups[L.i] || [], name = {new: 'New characters', all: 'Everything so far', weak: 'Weak characters', custom: 'Your drill', calls: 'Call signs', words: Core.WORDSETS[L.set]?.name}[L.kind];
   // Stop asks first once you have started. Keep going sits where Stop was, so a second accidental tap is harmless.
   const top = L.ending ? `<div class="row between" role="alertdialog" aria-label="Stop this lesson?" style="flex-wrap:nowrap"><b>Stop this lesson?</b><div class="row" style="flex-wrap:nowrap"><button class="btn" data-act="quit">Quit</button><button class="btn main" data-act="lstay">Keep going</button></div></div>`
     : `<div class="row between"><span><b>${name}</b>${L.phase === 'end' || L.phase === 'intro' ? '' : ' <span class="muted small" id="cnt"></span>'}</span><button class="btn" data-act="${L.phase === 'end' || L.phase === 'intro' ? 'quit' : 'lstop'}">${L.phase === 'end' ? 'Close' : 'Stop'}</button></div>`;
@@ -1291,18 +1715,28 @@ function drawLesson() {
       <button class="btn main" data-act="begin">Start the drill</button>`); return; }
   if (L.phase === 'end') {
     const pass = L.score * 100 >= S().pass, m = Object.entries(L.missed).sort((a, b) => b[1] - a[1]), nx = pass ? following(L) : null;
-    paint(top + `<div class="copy"><div class="bigchars">${pct(L.score)}</div><p>${L.right} of ${L.total} characters right. ${L.kind === 'custom' || L.kind === 'calls' ? '' : pass ? 'Passed.' : `${S().pass}% passes this step.`}</p>
+    paint(top + `<div class="copy"><div class="bigchars">${pct(L.score)}</div><p>${L.right} of ${L.total} ${L.head ? (L.set === 'exch' ? 'exchanges' : 'words') : 'characters'} right. ${EXTRA.includes(L.kind) ? '' : pass ? 'Passed.' : `${S().pass}% passes this step.`}</p>
       ${m.length ? `<p>Missed: ${m.map(([c, n]) => `<b>${setChars([c])}</b>${n > 1 ? ` ×${n}` : ''}`).join(', ')}</p>` : ''}</div>
       <div class="row" style="justify-content:center">${nx ? `<button class="btn main" data-act="following">${nx.label}</button>` : ''}<button class="btn ${nx ? '' : 'main'}" data-act="again">Do it again</button>
-      ${m.length && L.kind !== 'weak' ? `<button class="btn" data-act="drillmiss">Drill the missed ones</button>` : ''}</div>`); return;
+      ${m.length && L.kind !== 'weak' && !L.head ? `<button class="btn" data-act="drillmiss">Drill the missed ones</button>` : ''}</div>`); return;
   }
-  const tape = `<div class="tape" role="img" aria-label="Group ${L.i + 1} of ${L.groups.length}">${L.groups.map((x, i) => `<i class="${i === L.i && L.phase !== 'review' ? 'now' : L.marks[i] === undefined ? '' : L.marks[i] ? 'ok' : 'no'}" style="height:${20 * x.length}%"></i>`).join('')}</div><div class="row between ctls">${rx ? volHtml(true) + `<label class="nz rs"><span class="muted small">Noise <b data-noise>${S().rxNoise ? S().rxNoise + '%' : 'off'}</b></span><input type="range" data-set="rxNoise" min="0" max="100" step="5" value="${S().rxNoise}" aria-label="Band noise"></label>` + rxSpeedHtml(true) : volHtml() + sendSpeedHtml()}</div>`;
+  const tape = `<div class="tape" role="img" aria-label="Group ${L.i + 1} of ${L.groups.length}">${L.groups.map((x, i) => `<i class="${i === L.i && L.phase !== 'review' ? 'now' : L.marks[i] === undefined ? '' : L.marks[i] ? 'ok' : 'no'}" style="height:${Math.min(100, 20 * x.length)}%"></i>`).join('')}</div><div class="row between ctls">${rx ? volHtml(true) + `<label class="nz rs"><span class="muted small">Noise <b data-noise>${S().rxNoise ? S().rxNoise + '%' : 'off'}</b></span><input type="range" data-set="rxNoise" min="0" max="100" step="5" value="${S().rxNoise}" aria-label="Band noise"></label>` + rxSpeedHtml(true) : volHtml() + sendSpeedHtml()}</div>`;
+  // Characters grouped into their words, and smaller when there are many
+  const inWordsOf = h => { if (!(L.parts?.[L.i]?.length > 1)) return h.join(''); const o = []; let k = 0; for (const w of L.parts[L.i]) { if (k < h.length) o.push(`<span class="wd">${h.slice(k, k + w.length).join('')}</span>`); k += w.length; } if (k < h.length) o.push(h.slice(k).join('')); return o.join(''); };
+  const size = L.parts && g.length > 6 ? g.length > 12 ? ' mid sm' : ' mid' : '';
+  const means = L.parts && L.phase === 'review' ? Core.wordMeans(L.set, L.items[L.i]) : '';
+  if (L.head) {
+    const rv = L.phase === 'review', again = `<button class="btn" data-act="replay">Play again</button>`;
+    paint(top + tape + `<div class="copy">${rv ? `<div class="chars${size}">${inWordsOf(g.map((c, i) => chrCode(c, '', S().rxShow !== 'off' && Core.MORSE[c])))}</div>${means ? `<p class="muted" style="margin:0">${esc(means)}</p>` : ''}` : `<div class="chars"><span class="muted">?</span></div>`}<div class="muted" role="status">${rv ? 'Did you have it?' : lost ? TAP : L.phase === 'playing' || L.phase === 'wait' ? 'Listen' : 'Say it to yourself, then show the answer.'}</div></div>
+      <div class="row headbtns">${again}${rv ? `<button class="btn" data-act="headno">Missed it</button><button class="btn main" data-act="headok">Got it</button>` : `<button class="btn main" data-act="headshow" ${L.phase === 'wait' ? 'disabled' : ''}>Show answer</button>`}</div>`);
+    const cnt = $('#cnt'); if (cnt) cnt.textContent = `· ${L.i + 1} of ${L.groups.length}`; return;
+  }
   const review = L.phase === 'review', bad = review && !L.marks[L.i];
   let mid;
   // After answering, codes go under their own letters: the right ones (After I answer, While it plays, Show code, or a sending mistake), and under "You sent" what was keyed
   const under = i => L.shown.has(i) || (rx ? S().rxShow !== 'off' : bad);
-  if (review) mid = `<div class="chars">${L.res.res.map((r, i) => chrCode(r.sent, r.ok && !L.hinted.has(i) ? 'ok' : 'no miss', under(i) && Core.MORSE[g[i]])).join('')}</div>${bad ? `<div class="muted">${rx ? 'You copied' : 'You sent'}</div><div class="chars mid">${L.typed.length ? L.typed.map((c, i) => chrCode(c === '#' ? '■' : c, '', !rx && L.pats[i])).join('') : '–'}</div>${!rx ? timingHtml(L.times?.[L.res.res.findIndex(x => !x.ok)] || L.times?.at(-1)) : ''}` : ''}`;
-  else if (rx) mid = `<div class="chars">${L.typed.map(c => chr(c)).join('')}<span class="cursor"></span></div><div class="muted" role="status">${lost ? TAP : L.phase === 'playing' ? 'Listen' : 'What did you hear?'}</div>`;
+  if (review) mid = `<div class="chars${size}">${inWordsOf(L.res.res.map((r, i) => chrCode(r.sent, r.ok && !L.hinted.has(i) ? 'ok' : 'no miss', under(i) && Core.MORSE[g[i]])))}</div>${means ? `<p class="muted means" style="margin:0">${esc(means)}</p>` : ''}${bad ? `<div class="muted">${rx ? 'You copied' : 'You sent'}</div><div class="chars mid${size}">${L.typed.length ? inWordsOf(L.typed.map((c, i) => chrCode(c === '#' ? '■' : c, '', !rx && L.pats[i]))) : '–'}</div>${!rx ? timingHtml(L.times?.[L.res.res.findIndex(x => !x.ok)] || L.times?.at(-1)) : ''}` : ''}`;
+  else if (rx) mid = `<div class="chars${size}">${inWordsOf(L.typed.map(c => chr(c)))}<span class="cursor"></span></div><div class="muted" role="status">${lost ? TAP : L.phase === 'playing' ? 'Listen' : 'What did you hear?'}</div>`;
   else mid = `<div class="chars">${g.map((c, i) => chr(c, i < L.typed.length ? (L.typed[i] === c ? 'ok' : 'no') : '')).join('')}</div><div class="muted">Send this</div><div class="livecode" aria-live="off">${L.live ? codeHtml(L.live) : L.pats?.at(-1) && L.phase === 'answer' ? codeHtml(L.pats.at(-1)) : ''}</div>`;
   // Dits and dahs to show: any asked for with Show code, as each plays (While it plays), after answering (After I answer), and the right ones after a sending mistake
   const show = new Set(L.shown);
@@ -1319,7 +1753,7 @@ function keypad(pool) {
     <div class="kr"><button class="key w" data-act="type" data-v="_">Missed one</button><button class="key w" data-act="type" data-v="DEL">Delete</button><button class="key w" data-act="submit">Done</button></div></div>`;
 }
 function following(L) {
-  if (L.kind === 'custom' || L.kind === 'calls') return null;
+  if (EXTRA.includes(L.kind)) return null;
   const w = Core.weak(db.stats[L.dir], Core.learned(L.order, L.lv)), more = L.lv + 1 < Core.ORDERS[L.order].levels.length;
   if (L.kind === 'new' && L.lv) return {kind: 'all', label: 'Next: everything so far'};
   if (L.kind !== 'weak' && w.length) return {kind: 'weak', label: 'Next: weak characters'};
@@ -1381,48 +1815,79 @@ function applySend() {
 }
 
 /* ---------- practice QSOs ---------- */
+let bandOpen = false;
+const bandWords = () => { const s = S(), a = [s.qrm && ['', 'light', 'medium', 'heavy'][s.qrm] + ' QRM', s.qsb && ['', 'light', 'deep'][s.qsb] + ' QSB', s.qrn && `QRN ${s.qrn}%`, s.noise && `noise ${s.noise}%`].filter(Boolean); return a.length ? a.join(', ') : 'clear'; };
+document.addEventListener('toggle', e => { if (e.target.matches?.('.bandd') && e.target.isConnected) { bandOpen = e.target.open; if (!bandOpen) sampleStop(); } }, true);
+const typeOf = k => k === 'pile' ? Core.PILE : Core.TYPES[k];
 function qsoHome() {
-  const t = Core.TYPES[qsoSetup.type];
-  return `${head('Practice QSO', 'qso')}<p class="muted">${S().call.trim() ? `You are ${esc(S().call)}. ` : ''}${S().ai ? 'Your partner is an AI. If it cannot be reached, the built-in partner answers.' : 'Your partner is built in and works offline.'} <button class="btn plain" data-act="tab" data-v="set">Change</button></p>
-  <div class="types">${Object.entries(Core.TYPES).map(([k, v]) => `<button data-act="qtype" data-v="${k}" aria-pressed="${k === qsoSetup.type}"><b>${v.name}</b><span class="muted small">${v.about}</span></button>`).join('')}</div>
-  <h2>Your part</h2><div class="seg" role="group"><button data-act="qrole" data-v="0" aria-pressed="${!qsoSetup.youRun}">${t.they}</button><button data-act="qrole" data-v="1" aria-pressed="${qsoSetup.youRun}">${t.you}</button></div>
+  const t = typeOf(qsoSetup.type), pile = qsoSetup.type === 'pile';
+  return `${head('Practice QSO', 'qso')}<p class="muted">${S().call.trim() ? `You are ${esc(S().call)}. ` : ''}${pile ? 'The stations are built in and work offline.' : S().ai ? 'Your partner is an AI. If it cannot be reached, the built-in partner answers.' : 'Your partner is built in and works offline.'} <button class="btn plain" data-act="tab" data-v="set">Change</button></p>
+  <div class="types">${[...Object.entries(Core.TYPES), ['pile', Core.PILE]].map(([k, v]) => `<button data-act="qtype" data-v="${k}" aria-pressed="${k === qsoSetup.type}"><b>${v.name}</b><span class="muted small">${v.about}</span></button>`).join('')}</div>
+  ${pile ? `<h2>Stations calling at once</h2><div class="seg" role="group" aria-label="Stations calling at once">${[2, 3, 4, 6].map(n => `<button data-act="pilesize" data-v="${n}" aria-pressed="${S().pileSize === n}">${n}</button>`).join('')}</div><p class="muted small" style="margin-top:.5rem">You call CQ and work ten stations. Send a call you copied and a report, or part of a call with ? to hear just that one.</p>` : `<h2>Your part</h2><div class="seg" role="group"><button data-act="qrole" data-v="0" aria-pressed="${!qsoSetup.youRun}">${t.they}</button><button data-act="qrole" data-v="1" aria-pressed="${qsoSetup.youRun}">${t.you}</button></div>`}
   <h2>Their speed</h2>${speedHtml()}
-  <p class="muted small" style="margin-top:.5rem">Now: ${inWords(theirs().c, theirs().w)}. ${S().qsoWpm || S().qsoCw ? '' : 'This is your lesson speed. '}Slower spacing leaves more time between letters without changing how they sound.</p>
-  ${S().qsoWpm || S().qsoCw ? `<button class="btn" data-act="qwpmsame">Use my lesson speed (${inWords(S().cw, Math.min(S().eff, S().cw))})</button>` : ''}
+  <label class="one"><input type="checkbox" data-set="qsoMatch" ${S().qsoMatch ? 'checked' : ''}><span>Match my sending speed<span class="muted small">They send as fast as you do, measured each time you key. Changing their speed yourself turns this off.</span></span></label>
+  <p class="muted small" style="margin-top:.5rem">Now: ${inWords(theirs().c, theirs().w)}. ${S().qsoMatch ? 'This is your sending speed. ' : S().qsoWpm || S().qsoCw ? '' : 'This is your lesson speed. '}Slower spacing leaves more time between letters without changing how they sound.</p>
+  ${(S().qsoWpm || S().qsoCw) && !S().qsoMatch ? `<button class="btn" data-act="qwpmsame">Use my lesson speed (${inWords(S().cw, Math.min(S().eff, S().cw))})</button>` : ''}
   ${S().call.trim() && S().name.trim() && S().state.trim() ? '' : '<p class="panel" style="margin-top:1rem"><b>First, add your call sign, name and state.</b> Your partner needs them to answer you. <button class="btn" data-act="tab" data-v="set" data-to="station">Add them in Settings</button></p>'}
-  <p style="margin-top:1.125rem"><button class="btn main" data-act="qstart" ${S().call.trim() && S().name.trim() && S().state.trim() ? '' : 'disabled'}>Start</button></p><p class="muted small">Stations are made up. Any match with a real call sign is chance.</p>`;
+  <details class="bandd" ${bandOpen ? 'open' : ''}><summary>Band conditions: ${bandWords()}</summary>${bandHtml()}</details>
+  <p style="margin-top:1.125rem"><button class="btn main" data-act="qstart" ${S().call.trim() && S().name.trim() && S().state.trim() ? '' : 'disabled'}>Start</button></p><p class="muted small">Stations are made up. Any match with a real call sign is chance.</p>${logHtml()}`;
+}
+// Practice log: finished contacts, newest first
+function logHtml() {
+  const L = db.log || [], n = L.length, when = t => new Date(t).toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
+  return `<h2>Practice log</h2>${n ? `<div class="panel"><div class="plog">${L.slice(-10).reverse().map(e => `<div><b>${esc(e.c)}</b><span>${typeOf(e.k)?.name || ''}</span><span class="muted small">${when(e.t)}</span><span class="${e.n === e.of ? 'pc' : 'muted'}">${e.n} of ${e.of} right</span></div>`).join('')}</div>${n > 10 ? `<p class="muted small" style="margin:.5rem 0 0">The last 10 of ${n}.</p>` : ''}
+    <div class="row" style="margin-top:.75rem"><button class="btn" data-act="adif">Export ADIF</button><button class="btn" data-act="logclear">${note === 'logclear' ? (S().syncCode ? 'Tap again to clear it on every device' : 'Tap again to clear the log') : 'Clear log'}</button></div>
+    <p class="muted small" style="margin:.5rem 0 0">These stations are made up. Do not upload the file to LoTW, eQSL, QRZ or POTA.</p></div>` : '<p class="muted small">Contacts you finish and log appear here, and can be exported as an ADIF file.</p>'}`;
+}
+function addLog(q, truth, got, first) {
+  const fs = q.e.fields, id = `${db.dev.slice(0, 6)}${stamp().toString(36)}`, sent = q.air.filter(x => x.who === 'me').map(x => x.t.match(/(^|\s)(?:UR\s*)?([1-5][1-9N][1-9N])(?=\s|$)/)?.[2]).filter(Boolean).pop() || '';
+  // In a pileup only what was sent to this station counts, and the report may be run together with the call, as in K7DEF5NN
+  const mine = q.e.type !== 'pile' ? sent : q.air.slice(q.from || 0).filter(x => x.who === 'me').map(x => [truth.call, q.e.me.call].reduce((a, v) => v ? a.split(v).join(' ') : a, x.t.toUpperCase().replace(/[<>\s]/g, '')).match(/[1-5][1-9N][1-9N]/)?.[0]).filter(Boolean).pop() || '';
+  const f = {}; for (const k of fs) if (k !== 'call' && got[k]?.trim()) f[k] = got[k].toUpperCase().trim();
+  (db.log ||= []).push({id, t: q.t0, e: Date.now(), k: q.e.type, c: got.call.toUpperCase().replace(/\s/g, ''), f, s: mine, n: first ?? fs.filter(k => Core.logOk(k, got[k], truth)).length, of: fs.length, me: q.e.me.call}); db.log = db.log.slice(-1000); save(); syncSoon();
+}
+// A station worked in a pileup: log it and clear the boxes for the next one. The call you sent is logged if you did not type it.
+function pileWorked(q, w) {
+  saveLog(); const got = {rst: '', state: '', ...q.log, call: q.log.call?.trim() || w.call}; addLog(q, w, got);
+  q.res = Core.PILE.fields.map(f => ({f, truth: w[f], ok: Core.logOk(f, got[f], w), none: !got[f]?.trim()})); q.good = (q.good || 0) + (q.res.every(x => x.ok) ? 1 : 0); q.lastCall = w.call;
+  q.from = q.air.length; q.log = {}; document.querySelectorAll('[data-log]').forEach(i => i.value = ''); q.t0 = Date.now(); if (q.e.done) q.mins = (Date.now() - q.began) / 60000;
+}
+// How fast you just sent, from the first press to the last element. Kept when there is too little to judge.
+function measure(q, t) {
+  const k = q.key; q.key = null; if (!k?.b) return;
+  const c = Math.round(Math.min(40, Math.max(5, S().key === 'straight' && keyer ? 1200 / keyer.est : S().sendWpm))), w = Core.sentSpeed(Core.tokenize(t.replace(/#/g, '')), (k.b - k.a) / 1000, c); if (w) q.mine = {c, w};
 }
 function startQso() {
   Audio_.on(); const s = S(), me = {}; for (const k of ['call', 'name', 'state', 'qth', 'class', 'section', 'number', 'bkg']) me[k] = s[k].toUpperCase().trim();
   if (!me.call || !me.name || !me.state) return;
   if (qso) { clearTimeout(qso.timer); clearTimeout(qso.idleT); }
-  const e = new Core.Qso(qsoSetup.type, qsoSetup.youRun, me);
-  qso = {e, buf: '', air: [], show: false, status: '', log: {}, result: null, msgs: [], nudges: 0, slow: 0, busy: false, ai: s.ai, aiNote: ''};
+  const pile = qsoSetup.type === 'pile', e = pile ? new Core.Pileup(me, s.pileSize) : new Core.Qso(qsoSetup.type, qsoSetup.youRun, me);
+  qso = {e, buf: '', air: [], show: false, status: '', log: {}, result: null, msgs: [], nudges: 0, slow: 0, busy: false, ai: s.ai && !pile, aiNote: '', t0: Date.now(), began: Date.now(), mine: qso?.mine};
   stage.hidden = false; openKey(qsoSink); drawQso(); Audio_.noise();
   if (qso.ai) { qso.msgs = [{role: 'system', content: Core.aiPrompt(e)}]; if (!e.youRun) askAi('(Start now. Call CQ.)', e.start()); else yourTurn('Call CQ when you are ready.'); }
   else { const t = e.start(); t ? partnerSends(t) : yourTurn('Call CQ when you are ready.'); }
 }
 function yourTurn(msg) {
-  const q = qso; if (!q) return; const over_ = q.e.done && !q.closed; if (over_) q.closed = true; q.status = msg || (q.e.done ? 'QSO finished. Check your log.' : 'Your turn'); statusQ(); if (over_) drawQso();
+  const q = qso; if (!q) return; const over_ = q.e.done && !q.closed; if (over_) q.closed = true; q.status = msg || (q.e.done ? q.e.type === 'pile' ? 'Pileup finished.' : 'QSO finished. Check your log.' : 'Your turn'); statusQ(); if (over_) drawQso();
   clearTimeout(q.idleT); if (q.e.done) return;
   q.idleT = setTimeout(() => { if (qso !== q || q.buf || q.nudges >= 3) return; q.nudges++; const t = q.ai && q.e.phase !== 'bye' ? q.e.phase === 'cq' && q.e.youRun ? null : q.air.filter(x => x.who === 'them').pop()?.t : q.e.idle(); if (t) partnerSends(t); else if (q.e.done) yourTurn(); }, 15000);
 }
 // Their speeds: c for the letters, w overall once the spacing is counted. They follow your lessons until you change them.
 // QRS slows them by 3 wpm: the spacing if it is stretched, otherwise the letters too.
 function theirs() {
-  const s = S(), w0 = s.qsoWpm || Math.min(s.eff, s.cw), c0 = s.qsoCw || Math.max(s.cw, w0), w1 = Math.min(w0, c0), w = Math.max(3, w1 - (qso?.slow || 0));
+  const s = S(), me = s.qsoMatch ? qso?.mine || {c: s.sendWpm, w: Math.min(s.sendEff, s.sendWpm)} : null, w0 = me?.w || s.qsoWpm || Math.min(s.eff, s.cw), c0 = me?.c || s.qsoCw || Math.max(s.cw, w0), w1 = Math.min(w0, c0), w = Math.max(3, w1 - (qso?.slow || 0));
   return {c: w1 === c0 ? Math.max(5, w) : c0, w: Math.min(w, c0)};
 }
-function setTheirs(c, w) { db.set.qsoCw = c; db.set.qsoWpm = w; if (qso) qso.slow = 0; touch('set.qsoCw'); touch('set.qsoWpm'); save(); syncSoon(); }
+function setTheirs(c, w) { if (S().qsoMatch) { db.set.qsoMatch = false; touch('set.qsoMatch'); } db.set.qsoCw = c; db.set.qsoWpm = w; if (qso) qso.slow = 0; touch('set.qsoCw'); touch('set.qsoWpm'); save(); syncSoon(); }
 const theirsHtml = (label, act) => `<div class="theirs" role="group" aria-label="${label}"><button class="btn" data-act="${act}" data-v="-1" aria-label="Slower">−</button><div><span class="muted small">${label}</span><output class="${act}" aria-live="polite"></output></div><button class="btn" data-act="${act}" data-v="1" aria-label="Faster">+</button></div>`;
 const speedHtml = () => `<div class="both">${theirsHtml('Their letters', 'qcw')}${theirsHtml('Their spacing', 'qwpm')}</div>`;
 // Your dits and dahs the moment they are sent, so late headphones do not matter
 function drawLive() { const o = $('#live'), q = qso; if (o && q) o.innerHTML = q.live ? codeHtml(q.live) : q.lastSent ? `<b>${q.lastSent[0] === '#' ? '■' : setChars([q.lastSent[0]])}</b>${codeHtml(q.lastSent[1])}` : '<span class="muted small">Your dits and dahs show here</span>'; }
 const inWords = (c, w) => w < c ? `letters at ${c} wpm, spaced out to ${w} wpm` : `${w} wpm, normal spacing`;
 function drawSpeed() { const {c, w} = theirs(); document.querySelectorAll('.qcw').forEach(o => o.textContent = `${c} wpm`); document.querySelectorAll('.qwpm').forEach(o => o.textContent = w === c ? 'normal' : `${w} wpm`); document.querySelectorAll('.mwpm').forEach(o => o.textContent = `${S().sendWpm} wpm`); }
-async function partnerSends(t, again = false) {
-  const q = qso; clearTimeout(q.idleT); q.status = 'They are sending'; if (!again) q.air.push({who: 'them', t}); q.sending = true; q.words = 0; q.line = q.air.length - 1; drawAir(); statusQ();
-  const {c, w} = theirs(), done = Audio_.play(Core.tokenize(t), Core.timing(c, w)); drawSpeed();
+async function partnerSends(say, again = false) {
+  const q = qso, many = Array.isArray(say), t = many ? say.map(x => x.t).join(' ') : say; q.lastSay = say; clearTimeout(q.idleT); q.status = 'They are sending'; if (!again) q.air.push({who: 'them', t}); q.sending = true; q.words = 0; q.line = q.air.length - 1; drawAir(); statusQ();
+  const {c, w} = theirs(), done = many ? Audio_.pile(say, c, w) : Audio_.play(Core.tokenize(t), Core.timing(c, w)); drawSpeed();
   q.line = q.air.length - 1; q.sound = Audio_.cur; q.words = 0; followText(q, q.sound); const whole = await done; if (!q.sound || q.sound !== Audio_.cur && !Audio_.cur) { q.sending = false; if (qso === q) drawCodes(); }
   if (q.sound && q.sound !== Audio_.cur) { q.line = -1; markChar(-1); }
   if (whole && qso === q && !Audio_.cur) yourTurn();
@@ -1439,25 +1904,31 @@ function markChar(i) {
 const theirText = t => { let i = 0; return Core.tokenize(t).map(w => w.map(c => `<span data-i="${i++}">${esc(Core.PROSIGNS.includes(c) ? `<${c}>` : c)}</span>`).join('')).join(' '); };
 const qsoSink = {
   down() { const q = qso; if (q) { clearTimeout(q.timer); clearTimeout(q.idleT); if (q.status !== 'Sending') { q.status = 'Sending'; statusQ(); } } },
-  element(e) { const q = qso; if (q) { q.live = (q.live || '') + e; drawLive(); } },
+  element(e) { const q = qso; if (q) { const n = performance.now(), dit = 1200 / S().sendWpm; if (S().key === 'straight') { q.key ||= {a: n}; q.key.b = n; } else { q.key ||= {a: n}; q.key.b = n + (e === '-' ? 3 : 1) * dit; } q.live = (q.live || '') + e; drawLive(); } },
   char(c, p) { const q = qso; if (!q) return; q.live = ''; q.lastSent = [c, p]; drawLive(); q.buf += Core.PROSIGNS.includes(c) ? `<${c}>` : c; drawAir(); armOver(); },
   word() { if (qso?.buf) { qso.buf += ' '; armOver(); } }
 };
 function armOver() {      // your turn ends after a pause: short after K, BK, KN, SK or AR, longer otherwise
   const q = qso, last = q.buf.trim().split(/\s+/).pop(), tm = rxTiming(); clearTimeout(q.timer);
+  if (q.e.type === 'pile') return void (q.timer = setTimeout(over, Math.max(1500, sendTiming().wordGap * 1500)));      // a contest moves faster
   q.timer = setTimeout(over, /^(K|<?(BK|KN|SK|AR)>?)$/.test(last) || /<(BK|KN|SK|AR)>$/.test(last) ? 1800 : Math.max(3000, tm.wordGap * 2500));
 }
 function over() {
-  const q = qso; if (!q || !q.buf.trim() || q.busy) return; clearTimeout(q.timer); const t = q.buf.trim(); q.buf = ''; q.nudges = 0; q.air.push({who: 'me', t}); drawQso();
+  const q = qso; if (!q || !q.buf.trim() || q.busy) return; clearTimeout(q.timer); const t = q.buf.trim(); q.buf = ''; q.nudges = 0; measure(q, t); q.air.push({who: 'me', t});
+  if (q.held) { const say = q.held; q.held = null; drawQso(); return replySoon(q, say); }      // more sent while they were about to reply: they still do, once you stop
+  const pile = q.e.type === 'pile' && !q.e.done ? q.e.receive(t.replace(/#/g, '')) : null; if (pile?.worked) pileWorked(q, pile.worked); drawQso();
   if (q.e.done) return yourTurn();
-  const heard = t.replace(/#/g, ''), step = q.e.phase, r = q.ai ? planned(q.e, heard) : q.e.receive(heard); if (r.slower) q.slow += 3;
+  const heard = t.replace(/#/g, ''), step = q.e.phase, r = pile || (q.ai ? planned(q.e, heard) : q.e.receive(heard)); if (r.slower) q.slow += 3;
   // Whether your call and report were copied is decided here, not by the AI, so the hints and the contact never drift apart
   const stuck = r.say && ((/\?$/.test(r.say) && !/HW( CPY)?\?$/.test(r.say)) || (step === q.e.phase && (step === 'cq' || step === 'call')));
   if (q.ai && r.say && !stuck) return askAi(heard || '?', r.say);
   if (q.ai && stuck) q.msgs.push({role: 'user', content: Core.aiIn(heard || '?')}, {role: 'assistant', content: Core.aiIn(r.say)});
   if (!r.say) return yourTurn(r.note);
+  replySoon(q, r.say);
+}
+function replySoon(q, say) {
   q.busy = true; q.status = 'They are about to reply'; statusQ();
-  setTimeout(() => { if (qso !== q) return; q.busy = false; if (q.buf) armOver(); else partnerSends(r.say); }, 700);
+  setTimeout(() => { if (qso !== q) return; q.busy = false; if (q.buf) { q.held = say; armOver(); } else partnerSends(say); }, 700);
 }
 async function aiCall(msgs) {
   const s = S(), own = !!s.aiUrl, ac = new AbortController(), t = setTimeout(() => ac.abort(), own ? 60000 : 40000);
@@ -1481,7 +1952,7 @@ async function askAi(t, plan) {
     if (Core.aiOk(q.e, a)) { say = q.e.p.rst === '5NN' ? a.replace(/\b599\b/g, '5NN') : a; if (q.e.done && !/73|E ?E|TU|SK/.test(a)) q.e.done = false; if (q.e.type !== 'rag' && q.e.phase === 'bye' && /\?$/.test(a)) q.e.phase = 'ex'; } else q.swaps = (q.swaps || 0) + 1;
   } catch (e) { if (qso !== q) return; q.ai = false; q.aiNote = `${e.message} The built-in partner is answering.`; drawQso(); }
   say = say || plan; q.busy = false; if (say) q.msgs.push({role: 'assistant', content: Core.aiIn(say)});
-  if (q.buf) return armOver(); say ? partnerSends(say) : yourTurn();
+  if (q.buf) { q.held = say; return armOver(); } say ? partnerSends(say) : yourTurn();
 }
 // Keeps the built-in partner in step while the AI talks, for hints, the log check and taking over. A ragchew runs until you send 73.
 function planned(e, t) {
@@ -1493,14 +1964,19 @@ function planned(e, t) {
 const LABEL = {call: 'Call', rst: 'Report', state: 'State', ref: 'Summit', name: 'Name', class: 'Class', section: 'Section', number: 'Number', bkg: 'BKG number', qth: 'QTH'};
 function drawQso() {
   const q = qso, e = q.e; saveLog();
-  paint(`<div class="row between"><b>${Core.TYPES[e.type].name}: ${e.youRun ? Core.TYPES[e.type].you : Core.TYPES[e.type].they}</b>${q.ending ? '' : '<button class="btn" data-act="qend">End</button>'}</div>
-  ${q.ending ? `<div class="panel row between" role="alertdialog" aria-label="End this QSO?"><b>End this QSO?</b><div class="row"><button class="btn" data-act="quit">Quit</button><button class="btn main" data-act="qstay">Keep going</button></div></div>` : ''}
-  <div class="row between" style="margin:.625rem 0"><p id="qstat" role="status" style="font-size:1.15rem;font-weight:650;margin:0"></p>${speedHtml()}</div>${q.aiNote ? `<p class="small muted">${esc(q.aiNote)}</p>` : ''}${q.closed ? `<div class="row" style="margin-bottom:.625rem"><button class="btn main" data-act="qstart">Next QSO</button><span class="muted small">Same kind of contact, new station. To check your copy, fill in the log and tap Check my log.</span></div>` : ''}<div class="panel air" id="air"></div>
-  <div class="row" style="margin-bottom:.75rem"><button class="btn" data-act="qshow">${q.show ? 'Hide their text' : 'Show their text'}</button><button class="btn" data-act="qtip" aria-pressed="${showTip}">${showTip ? 'Hide what I send' : 'What do I send?'}</button>${volHtml()}<label class="nz"><span class="muted small">Band noise</span><input type="range" id="s-noise" data-set="noise" min="0" max="100" step="5" aria-label="Band noise"></label></div>
+  const pile = e.type === 'pile';
+  // In a pileup the log boxes come right after what is on the air, because you fill them in as you go
+  const logP = `  <div class="panel"><div class="logf">${e.fields.map(f => `<label>${LABEL[f]}<input type="text" data-log="${f}" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>`).join('')}</div>
+    ${pile ? `<p class="small" style="margin:.75rem 0 0">${q.res ? `<b>${esc(q.lastCall)}</b> logged: ${q.res.map(x => `${LABEL[x.f].toLowerCase()} ${x.ok ? 'right' : `${x.none ? 'not written down, ' : ''}was ${esc(x.truth)}`}`).join(', ')}.` : '<span class="muted">Type what you copy. Sending TU logs the station and clears the boxes.</span>'}</p>` : ''}
+    ${q.saved ? `<p class="small" style="margin:.75rem 0 0">${esc(q.saved)}</p>` : ''}${q.result ? `<p style="margin:.75rem 0 0">${q.result.map(r => `<b>${LABEL[r.f]}</b> ${r.ok ? 'right' : `was ${esc(r.truth)}`}`).join(', ')}.</p>` : ''}
+    ${pile ? '' : `<div class="row" style="margin-top:.75rem"><button class="btn" data-act="qcheck">Check my log</button>${q.closed ? '' : '<button class="btn" data-act="qstart">New QSO</button>'}</div>`}</div>`;
+  paint(`<div class="row between"><b>${pile ? `${Core.PILE.name} <span class="muted small">· ${e.worked} of ${e.total} worked</span>` : `${Core.TYPES[e.type].name}: ${e.youRun ? Core.TYPES[e.type].you : Core.TYPES[e.type].they}`}</b>${q.ending ? '' : '<button class="btn" data-act="qend">End</button>'}</div>
+  ${q.ending ? `<div class="panel row between" role="alertdialog" aria-label="End this QSO?"><b>End this ${pile ? 'pileup' : 'QSO'}?</b><div class="row"><button class="btn" data-act="quit">Quit</button><button class="btn main" data-act="qstay">Keep going</button></div></div>` : ''}
+  <div class="row between" style="margin:.625rem 0"><p id="qstat" role="status" style="font-size:1.15rem;font-weight:650;margin:0"></p>${speedHtml()}</div>${q.aiNote ? `<p class="small muted">${esc(q.aiNote)}</p>` : ''}${q.closed ? `<div class="row" style="margin-bottom:.625rem"><button class="btn main" data-act="qstart">${pile ? 'New pileup' : 'Next QSO'}</button><span class="${pile ? '' : 'muted small'}">${pile ? `${e.worked} worked, ${q.good || 0} with everything right, ${Math.round(e.worked * 60 / Math.max(.2, q.mins || 1))} an hour` : 'Same kind of contact, new station. To check your copy, fill in the log and tap Check my log.'}</span></div>` : ''}<div class="panel air" id="air"></div>
+${pile ? logP : ''}
+  <div class="row" style="margin-bottom:.75rem"><button class="btn" data-act="qshow">${q.show ? 'Hide their text' : 'Show their text'}</button><button class="btn" data-act="qtip" aria-pressed="${showTip}">${showTip ? 'Hide what I send' : 'What do I send?'}</button><button class="btn" data-act="qagn">Repeat (AGN)</button>${volHtml()}<label class="nz"><span class="muted small">Band noise</span><input type="range" id="s-noise" data-set="noise" min="0" max="100" step="5" aria-label="Band noise"></label></div>
   ${showTip ? '<div class="panel"><p id="qhint" style="font-family:var(--mono);margin:0"></p><p id="qmean" class="small muted" style="margin:.25rem 0 0"></p></div>' : ''}
-  <div class="panel"><div class="logf">${e.fields.map(f => `<label>${LABEL[f]}<input type="text" data-log="${f}" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>`).join('')}</div>
-    ${q.result ? `<p style="margin:.75rem 0 0">${q.result.map(r => `<b>${LABEL[r.f]}</b> ${r.ok ? 'right' : `was ${esc(r.truth)}`}`).join(', ')}.</p>` : ''}
-    <div class="row" style="margin-top:.75rem"><button class="btn" data-act="qcheck">Check my log</button>${q.closed ? '' : '<button class="btn" data-act="qstart">New QSO</button>'}</div></div>
+${pile ? '' : logP}
   <form class="row" id="qform" style="flex-wrap:nowrap"><input type="text" id="qtype" aria-label="Type instead of keying" placeholder="Or type it" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn">Send</button></form>
   <div class="dock side"><div class="row between mine"><div id="live" aria-hidden="true"></div>${theirsHtml('My speed', 'mwpm')}</div>${padsHtml().replace('pads side', 'pads')}</div>`);
   drawLive(); $('#s-noise').value = S().noise;
@@ -1543,17 +2019,25 @@ const ACT = {
   savecopy: async () => { const o = $('#copystat'); try { const t = await (await fetch('index.html')).text(); if (!t.includes('CW Trainer')) throw 0; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], {type: 'text/html'})); a.download = 'CW Trainer.html'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); o.textContent = 'Saved as CW Trainer.html.'; } catch (e) { o.textContent = 'This copy cannot save itself. Share the file you opened instead.'; } },
   order: d => { db.set.order = d.v; touch('set.order'); syncSoon(); custom = {rx: null, tx: null}; save(); render(); },
   level: d => { db.level[d.dir][S().order] = +d.v; touch(`level.${d.dir}.${S().order}`); syncSoon(); save(); render(); },
+  theme: d => { db.set.theme = d.v; touch('set.theme'); save(); syncSoon(); applyLook(); const y = scrollY; render(); scrollTo(0, y); },
+  accent: d => { db.set.accent = d.v; touch('set.accent'); save(); syncSoon(); applyLook(); const y = scrollY; render(); scrollTo(0, y); },
+  textsize: d => { db.set.textSize = +d.v; save(); applyLook(); const y = scrollY; render(); scrollTo(0, y); },
+  update: () => { save(); location.reload(); }, later: () => { skipped = $('#update')?.dataset.v || ''; $('#update')?.remove(); },
+  bandtest: () => sample ? sampleStop() : void sampleStart(),
+  band: d => { if (d.k === 'qsb' && sample) Audio_.stop(); db.set[d.k] = +d.v; touch('set.' + d.k); save(); syncSoon(); Audio_.noise(); const y = scrollY; render(); scrollTo(0, y); view.querySelector(`[data-act=band][data-k=${d.k}][data-v="${d.v}"]`)?.focus({preventScroll: true}); },
   noisekind: d => { db.set.noiseKind = d.v; touch('set.noiseKind'); save(); syncSoon(); Audio_.noise(); const y = scrollY; render(); scrollTo(0, y); },
   rxshow: d => { db.set.rxShow = d.v; touch('set.rxShow'); save(); syncSoon(); const y = scrollY; render(); scrollTo(0, y); },
+  wordkind: d => { db.set.wordKind = d.v; touch('set.wordKind'); save(); syncSoon(); const y = scrollY; render(); scrollTo(0, y); },
   callg: d => { db.set.callCountries = Core.CALL_GROUPS[d.v] || Object.keys(Core.CALLS); touch('set.callCountries'); save(); syncSoon(); const y = scrollY; render(); scrollTo(0, y); },
   callc: d => { const a = new Set(S().callCountries); a.has(d.v) ? a.delete(d.v) : a.add(d.v); db.set.callCountries = Object.keys(Core.CALLS).filter(k => a.has(k)); touch('set.callCountries'); save(); syncSoon(); const y = scrollY; render(); scrollTo(0, y); },
   pick: d => { const s = custom[d.dir]; s.has(d.v) ? s.delete(d.v) : s.add(d.v); const y = scrollY; render(); scrollTo(0, y); view.querySelector(`[data-act=pick][data-v="${CSS.escape(d.v)}"]`)?.focus({preventScroll: true}); },
   lesson: d => startLesson(d.dir, d.kind), quit: () => { free = null; closeStage(); },
+  headshow: headShow, headok: () => headMark(true), headno: () => headMark(false),
   lstop: () => { const L = lesson; if (!L.i && !L.typed.length && !L.marks.length) return closeStage(); L.ending = true; noTime(); Audio_.stop(); drawLesson(); $('[data-act=lstay]').focus({preventScroll: true}); },
   lstay: () => { const L = lesson; L.ending = false; if (L.dir === 'tx') keyer?.reset(); drawLesson(); if (L.phase === 'playing') playGroup(); }, begin: () => nextGroup(),
   hear: d => Audio_.play([[d.v]]), introshow: d => { lesson.shown.add(+d.v); drawLesson(); },
   type: d => type(d.v), submit: () => { if (!lesson?.ending && lesson?.typed.length && lesson.phase !== 'review') score(); }, hint,
-  replay: () => { holdNext(); const L = lesson; if (L.dir === 'rx' && L.phase !== 'review') { L.phase = 'playing'; drawLesson(); playGroup(); } else Audio_.play([L.groups[L.i]]); },
+  replay: () => { holdNext(); const L = lesson; if (L.dir === 'rx' && L.phase !== 'review') { L.phase = 'playing'; L.reveal = 0; drawLesson(); playGroup(); } else Audio_.play(L.parts?.[L.i] || [L.groups[L.i]]); },
   clear: () => { keyer?.reset(); lesson.typed = []; lesson.pats = []; drawLesson(); },
   next: () => { if (lesson?.phase === 'review') { Audio_.stop(); lesson.i++; nextGroup(); } },
   again: () => { const L = lesson; if (L.kind === 'custom') custom[L.dir] = new Set(L.pool); if (L.kind === 'weak' && !Core.weak(db.stats[L.dir], Core.learned(L.order, L.lv)).length) return closeStage(); startLesson(L.dir, L.kind); },
@@ -1571,21 +2055,39 @@ const ACT = {
   qwpm: d => { const {c, w} = theirs(); setTheirs(c, Math.min(c, Math.max(3, w + +d.v))); qso ? drawSpeed() : render(); }, qwpmsame: () => { setTheirs(0, 0); render(); },
   qtype: d => { qsoSetup.type = d.v; render(); }, qrole: d => { qsoSetup.youRun = d.v === '1'; render(); }, qstart: () => { document.querySelectorAll('[data-log]').forEach(i => i.value = ''); Audio_.stop(); startQso(); },
   qend: () => { if (qso.e.done || !qso.air.some(x => x.who === 'me')) return closeStage(); qso.ending = true; drawQso(); $('[data-act=qstay]').focus({preventScroll: true}); }, qstay: () => { qso.ending = false; drawQso(); },
-  qshow: () => { qso.show = !qso.show; drawQso(); }, qtip: () => { showTip = !showTip; drawQso(); }, qcheck: () => { saveLog(); qso.result = qso.e.check(qso.log); drawQso(); },
+  qshow: () => { qso.show = !qso.show; drawQso(); }, qtip: () => { showTip = !showTip; drawQso(); }, qcheck: () => {
+    saveLog(); const q = qso; q.result = q.e.check(q.log); q.first ??= q.result.filter(x => x.ok).length;      // the score is from the first check, before the answers were shown
+    if (q.closed && !q.logged) { if (q.log.call?.trim()) { q.logged = true; addLog(q, q.e.p, q.log, q.first); q.saved = 'Saved in your practice log.'; } else q.saved = 'Not saved. Enter their call first.'; }
+    drawQso();
+  },
+  // Hear their last transmission again, as if you had sent AGN. It does not move the contact along.
+  qagn: () => { const q = qso; if (!q || q.busy || !(q.held || q.lastSay)) return; if (q.held) { q.lastSay = q.held; q.held = null; } clearTimeout(q.timer); q.buf = ''; q.live = ''; q.key = null; keyer?.reset(); const again = q.sending && !!Audio_.cur; if (!again) q.air.push({who: 'me', t: 'AGN'}); partnerSends(q.lastSay, again); },
+  pilesize: d => { db.set.pileSize = +d.v; touch('set.pileSize'); save(); syncSoon(); const y = scrollY; render(); scrollTo(0, y); },
+  adif: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([Core.adif(db.log, APP_VERSION)], {type: 'text/plain'})); a.download = 'cw-trainer-practice-log.adi'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
+  logclear: () => { const y = scrollY; if (note !== 'logclear') note = 'logclear'; else { note = ''; db.log = []; db.set.logFrom = stamp(); touch('set.logFrom'); save(); syncSoon(200); } render(); scrollTo(0, y); },
   aitest: async () => { const o = $('#aistat'); o.textContent = 'Trying…'; try { const t = await aiCall([{role: 'user', content: 'Reply with only this word: QSL'}]); o.textContent = `Working. It replied: ${t.slice(0, 40)}`; } catch (e) { o.textContent = e.message; } },
   export: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(toDoc(), null, 1)], {type: 'application/json'})); a.download = 'cw-trainer-progress.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
   peek: (d, b) => { const i = $('#' + d.v), show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.setAttribute('aria-pressed', show); b.setAttribute('aria-label', b.getAttribute('aria-label').replace(/^\w+/, show ? 'Hide' : 'Show')); },
-  syncnow: () => { $('#syncstat').textContent = !S().syncCode ? 'Enter the sync code first.' : !S().syncUrl && !ownServer() ? 'Enter the server address first.' : 'Syncing…'; sync(); },
+  pairsetup: async () => { pair = {state: 'wait', msg: ''}; drawSync(); try { gotCode((await pairCall({do: 'setup'})).code); } catch (e) { await pairStatus(); pair.msg = e.message; drawSync(); } },
+  pairanew: () => { db.set.syncCode = ''; syncMsg = ''; save(); pairStatus(); },
+  pairadd: pairAdd, pairagain: () => { useDraft('syncUrl'); pairStatus(); }, pairstop: () => { pair = {state: '', msg: ''}; drawSync(); },
+  usecode: () => {
+    const had = S().syncCode, code = draft.syncCode ?? had, url = draft.syncUrl ?? S().syncUrl, o = $('#syncstat');
+    if (!code && !had) return void (o.textContent = 'Enter the sync code first.'); if (code && !url && !ownServer()) return void (o.textContent = 'Enter the server address first.');
+    useDraft('syncCode', 'syncUrl'); if (code) return gotCode(code, 'Syncing…'); syncMsg = ''; pairStatus();      // an emptied code disconnects this device
+  },
+  syncnow: async () => { const go = S().syncCode && (S().syncUrl || ownServer()), o = $('#syncstat'); if (o) o.textContent = !S().syncCode ? 'Enter the sync code first.' : !go ? 'Enter the server address first.' : 'Syncing…'; if (go) { await sync(); drawSync(); } },
   import: () => $('#file').click(),
   reset: () => { if (note !== 'reset') { note = 'reset'; return render(); } const d = JSON.parse(JSON.stringify(DEFAULTS)); db.stats = d.stats; db.level = d.level; db.best = d.best; db.epoch = stamp(); for (const x in d.level) for (const o in d.level[x]) touch(`level.${x}.${o}`); syncSoon(200); custom = {rx: null, tx: null}; note = 'Progress erased.'; save(); render(); }
 };
-document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) ACT[b.dataset.act](b.dataset, b); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) { if (!['bandtest', 'band', 'noisekind', 'qcw', 'qwpm', 'qwpmsame'].includes(b.dataset.act)) sampleStop(); ACT[b.dataset.act](b.dataset, b); } });
 addEventListener('pointerup', e => { if (e.target.type === 'range' && stage.contains(e.target)) e.target.blur(); });
 document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id !== 'qform' || !qso || qso.busy) return; const i = $('#qtype'); if (!i.value.trim()) return; Audio_.stop(); qso.buf = i.value.toUpperCase(); i.value = ''; over(); });
 document.addEventListener('input', e => {
+  if (e.target.dataset.draft) { draft[e.target.dataset.draft] = e.target.value.trim(); return; }
   const k = e.target.dataset.set; if (!k) return; const el = e.target;
   const normal = k === 'cw' && stage.contains(el) && S().eff >= S().cw, sendNormal = k === 'sendWpm' && S().sendEff >= S().sendWpm;
-  db.set[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : /^(ai|sync)/.test(k) ? el.value.trim() : el.value;
+  db.set[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : /^ai/.test(k) ? el.value.trim() : el.value;
   const out = $('#o-' + k); if (out) out.textContent = out.textContent.replace(/^\d+/, el.value);
   if (normal || S().eff > S().cw) {
     const other = k === 'eff' ? 'cw' : 'eff'; db.set[other] = +el.value; touch('set.' + other);
@@ -1596,8 +2098,8 @@ document.addEventListener('input', e => {
     applySend();
   }
   if (!stage.hidden && (k === 'cw' || k === 'eff')) drawRxSpeed();
-  if (k === 'callExtras' || k === 'callLearned') { touch('set.' + k); save(); syncSoon(); const y = scrollY; render(); scrollTo(0, y); return; }
-  if (k === 'noise' || k === 'rxNoise') Audio_.noise(); if (k === 'rxNoise') stageIn.querySelectorAll('[data-noise]').forEach(o => o.textContent = S().rxNoise ? S().rxNoise + '%' : 'off'); if (k === 'vol') { Audio_.level(); drawVol(); }
+  if (['callExtras', 'callLearned', 'wordHead', 'wordLearned', 'qsoMatch'].includes(k)) { touch('set.' + k); save(); syncSoon(); const y = scrollY; render(); scrollTo(0, y); return; }
+  if (['noise', 'rxNoise', 'qrn', 'bandRx', 'tone'].includes(k)) Audio_.noise(); if (k === 'qrn' || k === 'noise') { const w = $('.bandd summary'); if (w) w.textContent = 'Band conditions: ' + bandWords(); } if (k === 'rxNoise') stageIn.querySelectorAll('[data-noise]').forEach(o => o.textContent = S().rxNoise ? S().rxNoise + '%' : 'off'); if (k === 'vol') { Audio_.level(); drawVol(); }
   if (SHARED.includes(k)) touch('set.' + k);
   save(); syncSoon();
 });
@@ -1619,6 +2121,10 @@ document.addEventListener('keydown', e => {
   if (lesson.ending) return;
   const P = lesson.phase, map = {'=': 'BT', '+': 'AR', '*': 'SK', '&': 'BK', ' ': '_', Backspace: 'DEL'};
   if (P === 'intro' || P === 'end') return;
+  if (lesson.head) {      // head copy: Enter shows the answer, then Enter for right and Space for missed
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') { e.preventDefault(); if (!e.repeat) P === 'review' ? e.key !== 'ArrowDown' && headMark(e.key === 'Enter') : headShow(); } else if (e.key === 'ArrowLeft') { e.preventDefault(); ACT.replay(); }
+    return;
+  }
   if (e.key === 'Enter') { e.preventDefault(); return P === 'review' ? ACT.next() : ACT.submit(); }
   if (e.key === 'ArrowLeft') { e.preventDefault(); return ACT.replay(); }
   if (e.key === 'ArrowDown') { e.preventDefault(); return hint(); }
@@ -1629,7 +2135,8 @@ document.addEventListener('keyup', e => { if (test) testKey(e, false); const sid
 const TAP = 'Tap the screen to turn the sound back on';
 let lost = null;
 function soundLost() {
-  noTime(); if (!Audio_.ctx || Audio_.stale) return; const cut = !!Audio_.cur; Audio_.stop(); Audio_.quiet(); Audio_.stale = true; lost = {cut};
+  sampleStop();
+  noTime(); if (!Audio_.ctx || Audio_.stale) return; const cut = !!Audio_.cur; Audio_.stop(); Audio_.quiet(); Audio_.hush(); Audio_.stale = true; lost = {cut};
   if (qso) { clearTimeout(qso.idleT); statusQ(); } else if (lesson) drawLesson();
 }
 function soundBack(e) {
@@ -1638,21 +2145,38 @@ function soundBack(e) {
   const ctx = Audio_.on(); if (!lost) return; const pad = !!e.target.closest?.('.pad, input, [data-act]');
   ctx.resume().then(() => {
     if (!lost || ctx !== Audio_.ctx || ctx.state !== 'running') return; const {cut} = lost; lost = null; Audio_.noise();
-    if (qso) { const t = qso.air.filter(x => x.who === 'them').pop()?.t; if (cut && t && !pad && !qso.buf && !qso.busy) partnerSends(t, true); else if (!qso.busy && !Audio_.cur) yourTurn(); }
+    if (qso) { const t = qso.air.filter(x => x.who === 'them').pop()?.t; if (cut && t && !pad && !qso.buf && !qso.busy) partnerSends(qso.lastSay || t, true); else if (!qso.busy && !Audio_.cur) yourTurn(); }
     else if (lesson?.dir === 'rx' && lesson.phase === 'playing') { drawLesson(); if (!Audio_.cur) playGroup(); } else if (lesson) drawLesson();
   }).catch(() => {});
 }
 for (const ev of ['touchend', 'click', 'keydown']) document.addEventListener(ev, soundBack);
 document.addEventListener('visibilitychange', () => {
-  Audio_.noise(); if (document.hidden) { noTime(); Mute.pause(); return allUp(); } Mute.ask(); Mute.backs++; syncSoon(300); const c = Audio_.ctx; if (!c) return;
+  if (document.hidden) sampleStop(); Audio_.noise(); if (document.hidden) { noTime(); Mute.pause(); if (APPLE_TOUCH) soundLost(); return allUp(); } Mute.ask(); Mute.backs++; syncSoon(300); const c = Audio_.ctx; if (!c) return;
   if (APPLE_TOUCH || c.state !== 'running') return soundLost();
   const t = c.currentTime; setTimeout(() => { if (c === Audio_.ctx && c.currentTime === t) soundLost(); }, 400);
 });
 addEventListener('online', () => syncSoon(300));
 
-render(); syncSoon(100);
+render(); readLink(); syncSoon(100);
 try { navigator.storage?.persist?.(); } catch (e) {}      // ask the browser not to clear saved progress
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  const sw = navigator.serviceWorker; let looked = Date.now(), tried = 0; sw.register('sw.js').catch(() => {});
+  sw.addEventListener('message', e => { if (e.data === 'fresh') { looked = Date.now(); checkUpdate(); } }); sw.addEventListener('controllerchange', checkUpdate);
+  for (const s of [2, 8, 30]) setTimeout(checkUpdate, s * 1000);      // a quick download can finish before this page is there to be told
+  // An app left open for days would never look for a newer version by itself, so it looks when it comes back into view.
+  // Only an answer from the network counts as having looked, so a try while offline is repeated.
+  const look = () => { const n = Date.now(); if (!document.hidden && n - looked > 3600e3 && n - tried > 60e3) { tried = n; fetch('./').catch(() => {}); } };
+  document.addEventListener('visibilitychange', look); addEventListener('online', look);
+}
+// sw.js saves the newest copy in the background. When that copy is another version than the one running, offer to switch to it.
+let skipped = '';      // the version Later was tapped for: not offered again until the app is opened again
+async function checkUpdate() {
+  try {
+    const r = await caches.match(new URL('./', location.href).href), v = r && (await r.text()).match(/const APP_VERSION = '([^']+)'/)?.[1]; if (!v || v === APP_VERSION || v === skipped || $('#update')) return;
+    const d = document.createElement('div'); d.id = 'update'; d.dataset.v = v; d.setAttribute('role', 'status');
+    d.innerHTML = `<span><b>Update ready</b><span class="muted small">Version ${esc(v)}</span></span><button class="btn main" data-act="update">Reload</button><button class="btn" data-act="later">Later</button>`; document.body.append(d);
+  } catch (e) {}
+}
 </script>
 </body>
 </html>

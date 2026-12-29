@@ -2,7 +2,9 @@
 """CW Trainer server: serves the app and keeps one shared copy of your progress.
 
 Needs only Python 3.8 or later. Run:  python3 server.py
-The first run makes a sync code and prints it. Enter that code in Settings on each device.
+Then open the app and choose Settings, Sync between devices, Set up sync. Do that soon after the first start, because
+the first device to do it owns the sync code. Add other devices from there with a QR code or a six-digit number.
+The code is kept in data/sync-code.txt. To start over, delete that file and restart.
 
 AI practice partner (optional): put an API key in data/ai-key.txt. It is read on each request, so no restart is
 needed, and it is never sent to a device. The default is Google's Gemini. To use another provider that accepts the
@@ -31,6 +33,8 @@ MAX_AI_BODY = 60_000
 AI_DEFAULT = {"url": "https://generativelanguage.googleapis.com/v1beta/openai", "model": "gemini-3.5-flash-lite",
               "extra": {"reasoning_effort": "minimal"}}
 LOCK = threading.Lock()
+PAIR_SECS = 600                            # how long the number for adding a device works
+PAIR_TRIES = 5                             # wrong numbers before it is cancelled
 
 
 class AiError(Exception):
@@ -99,8 +103,11 @@ def write_atomic(path: Path, text: str) -> None:
 
 class Handler(SimpleHTTPRequestHandler):
     extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".m4a": "audio/mp4"}      # the recorded band noise
-    code = ""
+    code = ""                              # empty until sync is set up from the first device
     store = Path("progress.json")
+    pin = None                             # the number for adding a device: {"pin", "until", "wrong"}
+    used = ""                              # the last number that was used, so the device showing it can say so
+    spoiled = ""                           # the last one cancelled after too many wrong tries
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(HERE), **kwargs)
@@ -124,7 +131,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def allowed(self) -> bool:
         sent = self.headers.get("Authorization", "").encode()
-        if hmac.compare_digest(sent, f"Bearer {self.code}".encode()):
+        if self.code and hmac.compare_digest(sent, f"Bearer {self.code}".encode()):
             return True
         self.reply(401, {"error": "The server did not accept the sync code."})
         return False
@@ -166,10 +173,12 @@ class Handler(SimpleHTTPRequestHandler):
             size = -1
         if not 0 < size <= MAX_AI_BODY:
             self.close_connection = True
-            return self.reply(413, {"error": "That contact is too long for the AI."})
+            return self.reply(413, {"error": "That contact is too long for the AI." if self.route() == "/ai" else "missing or oversized body"})
         body = self.rfile.read(size)
         if self.route() == "/log":
             return self.paddle_log(body)
+        if self.route() == "/pair":
+            return self.pair(body)
         if self.route() != "/ai":
             return self.send_error(404)
         if not self.allowed():
@@ -189,6 +198,64 @@ class Handler(SimpleHTTPRequestHandler):
             self.log_error("ai: %s", e)
             return self.reply(e.status, {"error": str(e)})
         self.reply(200, {"text": text})
+
+    def same_site(self) -> bool:
+        """Whether the request comes from this server's own page, so no other website can set up sync first."""
+        if self.headers.get("Sec-Fetch-Site") == "same-origin":      # set by the browser; a page cannot change it
+            return True
+        origin = self.headers.get("Origin", "").split("://")[-1].lower()
+        hosts = {h.strip().lower() for name in ("Host", "X-Forwarded-Host") for h in self.headers.get(name, "").split(",")}
+        return bool(origin) and origin in hosts
+
+    def pair(self, body: bytes) -> None:
+        """Setting up sync from the first device, and adding more devices with a number that works once."""
+        try:
+            msg = json.loads(body)
+            do, pin = msg["do"], "".join(c for c in str(msg.get("pin", "")) if c in "0123456789")
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return self.reply(400, {"error": "The server did not understand the request."})
+        if do == "status":
+            return self.reply(200, {"ready": bool(self.code)})
+        if do == "setup":
+            if not self.same_site():
+                return self.reply(403, {"error": "Open the app from the server's own address to set up sync."})
+            with LOCK:
+                if self.code:
+                    return self.reply(409, {"error": "Sync is already set up. Add this device from one that syncs."})
+                code = secrets.token_urlsafe(12)
+                try:
+                    write_atomic(self.store.parent / "sync-code.txt", code + "\n")
+                except OSError as e:
+                    self.log_error("cannot save the sync code: %s", e)
+                    return self.reply(500, {"error": "The server could not save the sync code."})
+                Handler.code = code
+            return self.reply(200, {"code": code})
+        if do == "join":
+            with LOCK:
+                now = Handler.pin
+                if not now or time.monotonic() > now["until"]:
+                    Handler.pin = None
+                    return self.reply(410, {"error": "That number is no longer good. Tap Add a device again for a new one."})
+                if not hmac.compare_digest(pin.encode(), now["pin"].encode()):
+                    now["wrong"] += 1
+                    if now["wrong"] >= PAIR_TRIES:
+                        Handler.pin, Handler.spoiled = None, now["pin"]
+                    return self.reply(403, {"error": "That is not the number shown on the other device."})
+                Handler.pin, Handler.used = None, now["pin"]
+            return self.reply(200, {"code": self.code})
+        if not self.allowed():
+            return
+        if do == "add":
+            with LOCK:
+                Handler.used = Handler.spoiled = ""
+                Handler.pin = {"pin": f"{secrets.randbelow(1_000_000):06d}", "until": time.monotonic() + PAIR_SECS, "wrong": 0}
+                pin = Handler.pin["pin"]
+            return self.reply(200, {"pin": pin, "secs": PAIR_SECS})
+        if do == "check":
+            with LOCK:
+                now, used, spoiled = Handler.pin, Handler.used, Handler.spoiled
+            return self.reply(200, {"used": bool(pin) and used == pin, "wrong": bool(pin) and spoiled == pin, "open": bool(now and now["pin"] == pin and time.monotonic() < now["until"])})
+        self.reply(400, {"error": "The server did not understand the request."})
 
     def paddle_log(self, body: bytes) -> None:
         """Paddle timing sent by a device with troubleshooting turned on: one JSON line per character in data/paddle-log.jsonl."""
@@ -252,15 +319,12 @@ def main() -> None:
 
     args.data.mkdir(parents=True, exist_ok=True)
     code_file = args.data / "sync-code.txt"
-    if not code_file.exists():
-        write_atomic(code_file, secrets.token_urlsafe(12) + "\n")
-    Handler.code = code_file.read_text(encoding="utf-8").strip()
-    if not Handler.code:
-        raise SystemExit(f"{code_file} is empty. Delete it to get a new code.")
+    Handler.code = code_file.read_text(encoding="utf-8").strip() if code_file.exists() else ""
     Handler.store = args.data / "progress.json"
 
     server = ThreadingHTTPServer((args.host, args.port), Handler)
-    print(f"CW Trainer: http://{args.host}:{args.port}/   sync code: {Handler.code}", flush=True)
+    print(f"CW Trainer: http://{args.host}:{args.port}/   " + ("Sync is set up. The code is in " + str(code_file) if Handler.code else
+          "Sync is not set up yet. Open the app and choose Settings, Sync between devices, Set up sync."), flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
