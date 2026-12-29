@@ -1,0 +1,92 @@
+const fs = require('fs'), assert = require('assert');
+const html = fs.readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+const m = {exports: {}}; new Function('module', html.match(/<script id="core">([\s\S]*?)<\/script>/)[1])(m); const C = m.exports;
+let seed = 7; const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+let n = 0; const T = (name, f) => { f(); n++; console.log('ok', name); };
+
+T('orders have no duplicates and all characters have code', () => { for (const k in C.ORDERS) { const l = C.learned(k, 99); assert.equal(new Set(l).size, l.length); l.forEach(c => assert(C.MORSE[c], c)); console.log('  ', k, l.length, C.ORDERS[k].levels.map(x => x.join('')).join(' ')); }
+  assert.equal(new Set(Object.values(C.MORSE)).size, Object.keys(C.MORSE).length); });
+T('PARIS = 50 dits; Farnsworth PARIS x eff wpm = 60 s', () => { const w = [[...'PARIS']]; for (const [c, e] of [[20, 20], [20, 10], [25, 5], [13, 13]]) { const t = C.timing(c, e); const s = C.schedule(w, t).total + t.wordGap; assert(Math.abs(s * e - 60) < 1e-6, `${c}/${e} ${s * e}`); } });
+T('ramp', () => { const p = C.rampPlan(25, 5, true, rng); console.log('  ', p.join(' ')); assert.deepEqual(p.slice(0, 15), [1,1,1,2,2,2,3,3,3,4,4,4,5,5,5]); assert(p.every(x => x >= 1 && x <= 5)); const q = C.rampPlan(25, 5, false, rng); assert.equal(q[24], 5); assert(C.rampPlan(10, 1, true, rng).every(x => x === 1)); });
+T('align: dropped character marks only itself', () => { const a = C.align([...'KMRSU'], [...'KMSU']); assert.equal(a.res.filter(r => !r.ok).length, 1); assert.equal(a.res[2].got, null); assert.equal(C.align([...'KM'], [...'KXM']).extra, 1); });
+T('weak list and weak lesson mix', () => { const s = {}; for (let i = 0; i < 10; i++) { C.record(s, 'K', true, 'K'); C.record(s, 'M', i % 2 === 0, 'O'); C.record(s, 'R', i > 0, 'S'); C.record(s, 'S', i > 3, 'R'); }
+  assert.deepEqual(C.weak(s, ['K', 'M', 'R', 'S']), ['M', 'S']); const g = C.makeGroups(Array(400).fill(5), C.lessonBags('weak', 'koch', 1, s), rng).flat(); const f = c => g.filter(x => x === c).length / g.length; console.log('   M', f('M'), 'S', f('S'), 'R', f('R'), 'K', f('K')); assert(f('M') + f('S') > .6);
+  // every pool size and number of weak characters: never over about 70%, and never less often than the others
+  for (const lv of [0, 1, 2, 4, 8, 21]) { const pool = C.learned('koch', lv); for (const n of [1, 2, 3, 5]) { if (n >= pool.length) continue; const W = pool.slice(0, n), st = {}; for (const c of W) for (let i = 0; i < 10; i++) C.record(st, c, false, null); const b = C.lessonBags('weak', 'koch', lv, st), sum = b.filter(x => x.chars.length).reduce((t, x) => t + x.p, 0), each = b[0].p / sum / n, rest = b[2].p / sum / b[2].chars.length; assert(n > 2 || pool.length < 6 || b[0].p / sum <= .56, lv + ' ' + n); assert(b.every(x => x.p >= 0)); assert(each > rest * 1.5, `lv ${lv} n ${n}: ${each} ${rest}`); } } });
+
+// Keyer with a simulated clock
+function rig(cfg) { let now = 0, id = 1; const q = new Map(), out = [], el = []; const io = {now: () => now, timer: (f, ms) => { q.set(id, {f, at: now + Math.max(0, ms)}); return id++; }, clear: i => q.delete(i), element: (e, at, d) => el.push([e, at, d]), tone: () => {}, char: c => out.push(c), word: () => out.push(' ')};
+  const k = new C.Keyer(io, cfg); const run = to => { for (;;) { let b = null; for (const [i, x] of q) if (x.at <= to && (!b || x.at < b[1].at)) b = [i, x]; if (!b) break; q.delete(b[0]); now = b[1].at; b[1].f(); } now = to; }; return {k, run, out, el}; }
+const cfg = (type, wpm = 20) => ({type, wpm, charGapDits: 2, wordGapDits: 5});   // dit = 60 ms
+T('iambic A squeeze released in 3rd element gives R', () => { const r = rig(cfg('iambicA')); r.k.press('.'); r.run(10); r.k.press('-'); r.run(400); r.k.release('.'); r.k.release('-'); r.run(2000); assert.equal(r.out[0], 'R'); });
+T('iambic B adds one opposite element', () => { const r = rig(cfg('iambicB')); r.k.press('.'); r.run(10); r.k.press('-'); r.run(400); r.k.release('.'); r.k.release('-'); r.run(2000); assert.equal(r.el.map(e => e[0]).join(''), '.-.-'); });
+T('element spacing is exactly one dit', () => { const r = rig(cfg('iambicA')); r.k.press('.'); r.run(500); r.k.release('.'); r.run(2000); for (let i = 1; i < r.el.length; i++) assert.equal(r.el[i][1] - r.el[i-1][1], 120); });
+T('single paddle taps with dot memory: N', () => { const r = rig(cfg('iambicA')); r.k.press('-'); r.run(50); r.k.release('-'); r.run(100); r.k.press('.'); r.run(130); r.k.release('.'); r.run(2000); assert.equal(r.out[0], 'N'); });
+T('contact chatter never adds or drops an element, any character, modes A and B, 10-35 wpm', () => { let k = 0; for (const type of ['iambicA', 'iambicB']) for (const wpm of [10, 15, 18, 25, 35]) for (const c of Object.keys(C.MORSE)) for (const at of ['press', 'release', 'both']) { const r = rig(cfg(type, wpm)), d = 1200 / wpm; let t = 0;
+  for (const e of C.MORSE[c]) { const len = e === '.' ? d : 3 * d, hold = Math.max(24, len * .7); const ev = [[t, 'press']]; if (at !== 'release') ev.push([t + 3, 'release'], [t + 6, 'press']); ev.push([t + hold, 'release']); if (at !== 'press') ev.push([t + hold + 3, 'press'], [t + hold + 7, 'release']);
+    for (const [x, a] of ev) { r.run(x); r.k[a](e); } t += len + d + 1; } r.run(t + 3000); assert.equal(r.out[0], c, `${type} ${wpm} ${c} ${at}`); k++; } console.log('  ', k, 'cases'); });
+T('a real second tap still counts: I from two quick dit taps', () => { const r = rig(cfg('iambicA')); r.k.press('.'); r.run(20); r.k.release('.'); r.run(50); r.k.press('.'); r.run(75); r.k.release('.'); r.run(2000); assert.equal(r.out[0], 'I'); });
+T('straight key decodes every character, with 20% timing wobble', () => { for (const c of Object.keys(C.MORSE)) { const r = rig(cfg('straight')); let t = 0; const w = () => .8 + .4 * rng(); for (const e of C.MORSE[c]) { r.k.press('.'); t += (e === '.' ? 60 : 180) * w(); r.run(t); r.k.release('.'); t += 60 * w(); r.run(t); } r.run(t + 2000); assert.equal(r.out[0], c); } });
+
+// QSOs: play the suggested line each turn; every type and role must complete
+const me = {call: 'W9XYZ', name: 'SAM', state: 'OR', qth: 'SALEM', class: '1D', section: 'OR', number: ''};
+T('all QSO types and roles finish using the suggestions, 200 random partners each', () => { for (const t in C.TYPES) for (const run of [false, true]) for (let i = 0; i < 200; i++) { const q = new C.Qso(t, run, me, rng), log = []; const s = q.start(); if (s) log.push('< ' + s); let k = 0; while (!q.done && k++ < 8) { const u = q.suggest(); const r = q.receive(u); log.push('> ' + u); if (r.say) log.push('< ' + r.say); if (r.note) log.push('! ' + r.note); if (r.say) C.tokenize(r.say); }
+  if (!q.done || log.some(l => /^< .*\?$/.test(l) && !/HW/.test(l))) { console.log(t, run, log.join('\n')); assert.fail('stuck'); }
+  if (i === 0) console.log(`  -- ${t} ${run ? 'you run' : 'you answer'}\n   ` + log.join('\n   ')); const truth = Object.fromEntries(q.fields.map(f => [f, q.p[f]])); assert(q.check(truth).every(x => x.ok)); } });
+T('partial and wrong calls', () => { let q = new C.Qso('pota', false, me, rng); console.log('   W9XY ->', q.receive('W9XY').say, '| W9XYA ->', q.receive('W9XYA').say, '| ZZ ->', q.receive('ZZZ').say, '| spaced ->', q.receive('W 9 X Y Z').say, '| no rst ->', q.receive('<BK> TU').say, '| STATE? ->', q.receive('STATE?').say, '| AGN ->', q.receive('AGN').say);
+  q = new C.Qso('pota', true, me, rng); assert.equal(q.receive('HELLO').say, null); q.receive('CQ POTA DE W9XYZ'); const c = q.p.call; console.log('   ', c, 'partial ->', q.receive(c.slice(0, 2) + '?').say, '| call only ->', q.receive(c).say); });
+T('BKG: asks for the proper roger once, QRL gets silence', () => { let q = new C.Qso('bkg', false, me, rng); q.receive('W9XYZ'); assert.equal(q.receive('R UR 599 599 OR BK').say, 'PROPER R?'); assert(/EN EN TU 73/.test(q.receive('EN EN UR 599 OR').say)); assert(/BKG \d+ \d+/.test((q = new C.Qso('bkg', false, me, rng), q.receive('W9XYZ'), q.receive('NR?').say)));
+  q = new C.Qso('bkg', true, me, rng); assert.equal(q.receive('QRL?').say, null); assert.equal(q.receive('CQ BKG DE W9XYZ K').say, q.p.call); });
+T('AI reply clean-up', () => { assert.equal(C.cleanAi('<think>hmm</think> w9xyz de w7abc = ur 599 + "ok" <BK> <foo>'), 'W9XYZ DE W7ABC <BT> UR 599 <AR> OK <BK> FOO'); });
+T('response times: median, right answers only, merge', () => {
+  const S1 = {}, S2 = {}; let t = 1; for (const [ok, ms] of [[true, 500], [true, 9000], [false, 100], [true, null]]) C.record(S1, 'K', ok, 'M', 'a', t++, ms);
+  assert.equal(S1.K.m.length, 2); assert.equal(C.pace(S1.K), null); assert.equal(C.pace(undefined), null); C.record(S1, 'K', true, 'K', 'a', t++, 700); assert.equal(C.pace(S1.K), 700);
+  for (let i = 0; i < 30; i++) C.record(S2, 'K', true, 'K', 'b', 100 + i, 300 + i); assert.equal(S2.K.m.length, 20); C.record(S2, 'M', true, 'M', 'b', 200); assert(!('m' in S2.M));
+  const D = s => ({epoch: 0, stats: {rx: s, tx: {}}, best: {rx: {}, tx: {}}, latest: {}}), a = D(S1), b = D(S2), M = C.mergeDoc, eq = (x, y) => assert.equal(C.canon(x), C.canon(y));
+  eq(M(a, b), M(b, a)); eq(M(M(a, b), b), M(a, b)); eq(M(a, a), a); assert.equal(M(a, b).stats.rx.K.m.length, 20);
+  const old = JSON.parse(JSON.stringify(b)); delete old.stats.rx.K.m; eq(M(old, a).stats.rx.K.m, a.stats.rx.K.m); });
+T('slow characters join the weak list and leave it', () => {
+  const s = {}; let t = 1; const add = (c, n, ms, ok = true) => { for (let i = 0; i < n; i++) C.record(s, c, ok, 'E', 'a', t++, ms); };
+  add('K', 5, 600); add('M', 5, 3000); assert.deepEqual(C.slow(s, C.ALL), []); add('R', 5, 700); add('S', 5, 800);
+  assert.deepEqual(C.slow(s, C.ALL), ['M']); assert.deepEqual(C.weak(s, C.ALL), ['M']); assert.deepEqual(C.weak(s, ['K', 'R']), []); assert.deepEqual(C.missed(s, C.ALL), []);
+  add('U', 6, 500); add('U', 4, null, false); add('A', 5, 2000); assert.deepEqual(C.weak(s, C.ALL), ['U', 'M', 'A']);
+  let n = 0; while (C.slow(s, ['M']).length) { add('M', 1, 700); n++; } console.log('   fast answers needed to clear', n); assert(n <= 6);
+  const f = {}; for (const [c, ms] of [['K', 300], ['M', 300], ['R', 900]]) for (let i = 0; i < 3; i++) C.record(f, c, true, c, 'a', t++, ms); assert.deepEqual(C.slow(f, C.ALL), []); });
+T('keyer: a late lift adds an element in mode A, not in one at a time', () => {
+  // ms clock; each step: [time, 'p'|'r', element]. 18 wpm, dit 66.7 ms
+  const run = (type, steps) => {
+    let now = 0, q = [], out = ''; const io = {now: () => now, timer: (f, ms) => { const t = {at: now + Math.max(0, ms), f}; q.push(t); return t; }, clear: t => { q = q.filter(x => x !== t); },
+      element: () => {}, tone: () => {}, char: (c, p) => { out += p + ' '; }, word: () => {}};
+    const k = new C.Keyer(io, {type, wpm: 18, charGapDits: 3, wordGapDits: 7}); const ev = steps.map(([t, a, e]) => ({at: t, f: () => a === 'p' ? k.press(e) : k.release(e)}));
+    q.push(...ev); for (let i = 0; i < 2000 && q.length; i++) { q.sort((a, b) => a.at - b.at); const t = q.shift(); now = t.at; t.f(); } return out.trim();
+  };
+  // G: hold dah for two dahs, press dit during the second, lift dah late (after the dit ends), then dit
+  const G = [[0, 'p', '-'], [400, 'p', '.'], [430, 'r', '.'], [720, 'r', '-']];
+  assert.equal(run('iambicA', G), '--.-'); assert.equal(run('single', G), '--.');
+  // P: dit, then dah held for two (dit lifted late), dit pressed with dah still held, dah lifted late
+  const P = [[0, 'p', '.'], [60, 'p', '-'], [150, 'r', '.'], [560, 'p', '.'], [590, 'r', '.'], [800, 'r', '-']];
+  assert.equal(run('single', P), '.--.'); assert.equal(run('iambicB', P), '.--.-');
+  // clean single taps still work, and holding one paddle repeats it
+  assert.equal(run('single', [[0, 'p', '-'], [50, 'r', '-'], [400, 'p', '.'], [430, 'r', '.']]), '-.');
+  assert.equal(run('single', [[0, 'p', '.'], [450, 'r', '.']]), '....');
+  // G with the lifting dah finger touching again 20 ms after it lets go: still G. A deliberate dah 150 ms later still counts (K).
+  assert.equal(run('single', [[0, 'p', '-'], [400, 'p', '.'], [430, 'r', '.'], [480, 'r', '-'], [500, 'p', '-'], [515, 'r', '-']]), '--.');
+  assert.equal(run('single', [[0, 'p', '-'], [150, 'p', '.'], [170, 'r', '-'], [190, 'r', '.'], [320, 'p', '-'], [400, 'r', '-']]), '-.-');
+  // a quick tap of the other paddle during an element is remembered
+  assert.equal(run('single', [[0, 'p', '-'], [40, 'p', '.'], [70, 'r', '.'], [100, 'r', '-']]), '-.'); });
+T('merge: order does not matter, repeat changes nothing, nothing lost', () => {
+  const mk = (dev, t0, n) => { const d = {epoch: 0, stats: {rx: {}, tx: {}}, best: {rx: {koch: {0: {new: rng()}}}, tx: {}}, latest: {'set.cw': [10 + n, t0]}}; for (let i = 0; i < n; i++) C.record(d.stats.rx, C.ALL[Math.floor(rng() * 5)], rng() > .4, 'M', dev, t0 + i * 3); return d; };
+  const a = mk('a', 1000, 40), b = mk('b', 1001, 30), c = mk('c', 1002, 25), M = C.mergeDoc, eq = (x, y) => assert.equal(C.canon(x), C.canon(y));
+  eq(M(a, b), M(b, a)); eq(M(M(a, b), c), M(a, M(b, c))); eq(M(M(a, b), b), M(a, b)); const m = M(M(a, b), c);
+  assert.equal(Object.values(m.stats.rx).reduce((s, x) => s + C.tries(x), 0), 95); assert(Object.values(m.stats.rx).every(x => x.r.length <= 20));
+  const z = {epoch: 5000, stats: {rx: {}, tx: {}}, best: {rx: {}, tx: {}}, latest: {}}; assert.equal(Object.keys(M(z, a).stats.rx).length, 0); assert.equal(M(a, z).latest['set.cw'][0], 50); });
+T('goodbye and roger are whole words', () => { const me = {call: 'W9XYZ', state: 'OR', name: 'SAM', qth: 'SALEM'};
+  const ends = t => { const q = new C.Qso('pota', true, me); q.receive('CQ CQ DE W9XYZ W9XYZ K'); q.receive(`${q.p.call} UR 5NN OR K`); return !!q.receive(t.replace('CALL', q.p.call)).done; };
+  for (const t of ['TU 73', 'R TU', 'R R TU 73 E E', '73', 'E E', 'EE', '<BK> R R TU CALL 73 DE W9XYZ E E', 'RTU73', 'TNX', 'TNX FER QSO', 'R', 'QSL TU', 'CALL TU', '<SK>', 'TU73DEW9XYZEE']) assert(ends(t), t + ' should end the contact');
+  for (const t of ['QTH TULSA', 'NAME KEENE', 'I ASK', 'BEEN COLD', 'QTH KEENE NH', 'WHAT']) assert(!ends(t), t + ' should not end the contact'); });
+T('procedure words inside a call sign are not requests', () => { const me = {call: 'W9XYZ', state: 'OR', name: 'SAM', qth: 'SALEM', class: '1D', section: 'OR'};
+  for (const call of ['W7AGN', 'KA9RPT', 'W1QRS', 'K5CQ', 'N4TU', 'W5NN', 'K7SK', 'WB2QTH', 'W1QRZ', 'KC1RST', 'W7TNX']) for (const t in C.TYPES) for (const run of [false, true]) { const q = new C.Qso(t, run, me); q.p.call = call; if (q.cq) q.cq = q.cq.replace(/DE \S+ \S+/, `DE ${call} ${call}`); let last = '', k = 0; while (!q.done && k++ < 12) { const r = q.receive(q.suggest(last)); assert(!r.slower, call + ' was read as QRS'); if (r.say) last = r.say; } assert(q.done, `${call} ${t} ${run} got stuck`); } });
+T('weak list of one does not fill the lesson', () => { const st = {}; for (const c of C.learned('koch', 4)) for (let i = 0; i < 10; i++) C.record(st, c, true, c, 'd', i, c === 'T' ? 1600 : 850);
+  assert.deepEqual(C.weak(st, C.learned('koch', 4)), ['T']); const b = C.lessonBags('weak', 'koch', 4, st).filter(x => x.chars.length), sum = b.reduce((n, x) => n + x.p, 0); assert(b[0].p / sum < .4, 'share ' + b[0].p / sum); });
+
+console.log(n, 'tests passed');

@@ -501,6 +501,14 @@ const Core = (() => {
     return best;
   }
   const noCalls = (t, ...calls) => calls.reduce((a, c) => c ? a.split(c).join(' ') : a, t);      // so a call such as W1QRS is not read as QRS
+  // Whether a transmission says goodbye or roger. Only whole words count, so KEENE, TULSA or ASK is not a goodbye. Words run together,
+  // such as RTU73, count too, and a transmission sent with no spaces at all is searched as one string.
+  function signs(raw, ...calls) {
+    const t = noCalls(raw.toUpperCase().replace(/[<>.,=]/g, ' '), ...calls), w = t.split(/\s+/).filter(Boolean), all = w.join('');
+    if (w.length === 1 && all.length > 8) return {bye: /73|EE$|TU|TNX|SK/.test(all), roger: /^R/.test(all)};
+    const said = w.filter(x => /^(R|TU|TNX|TKS|TKU|73|SK|EE|FB|ES|GL|DE|BK|OK|QSL|CFM|K)+$/.test(x));
+    return {bye: /73/.test(t) || /(^|\s)E\s+E(\s|$)/.test(t) || said.some(x => /TU|TNX|TKS|TKU|SK|EE/.test(x.replace(/TKS|CFM/, 'TNX'))), roger: said.some(x => /^R|R$|QSL|CFM|OK/.test(x))};
+  }
   const stem = t => t.replace(/HW(CPY|COPY|CPI)?\?/g, '');
   const hasRst = (t, a, b) => /[345][1-9N][1-9N]/.test(t.split(a).join(' ').split(b).join(' '));
 
@@ -557,13 +565,13 @@ const Core = (() => {
         `FB ${m.name} <BT> TNX FER QSO 73 ES HPE CU AGN <SK> ${m.call} DE ${p.call} K`];
     }
     receive(raw) {
-      const r = this.step(stem(compact(raw)));
+      const r = this.step(stem(compact(raw)), signs(raw, this.p.call, this.me.call));
       if (r.say && !/\?$/.test(r.say)) this.last = r.say;
       if (r.done) this.done = true;
       return r;
     }
-    step(t) {
-      const p = this.p, m = this.me, bye = /73|EE|TU|TNX|SK/.test(t);
+    step(t, {bye, roger}) {
+      const p = this.p, m = this.me;
       if (/QRS/.test(noCalls(t, p.call, m.call))) return {say: this.last || this.idle() || p.call, slower: true};
       if (this.phase === 'bye') return {say: this.youRun ? null : (bye ? 'E E' : null), done: true};
       if (!this.youRun && this.phase === 'cq') {
@@ -590,13 +598,13 @@ const Core = (() => {
         return {say: this.type === 'rag' ? `R ${m.call} DE ${p.call} TNX RPRT <BT> ${this.exchange} ${m.call} DE ${p.call} K` : this.type === 'sst' || this.type === 'fd' ? `R ${this.exchange}` : `<BK> ${this.rgr} ${this.exchange} <BK>`};
       }
       // exchange has been sent
-      const req = this.request(t); if (req) return {say: req};
+      const req = this.request(noCalls(t, p.call, m.call)); if (req) return {say: req};
       if (this.type === 'rag') {
         if (!this.youRun && !this.over) { const miss = this.missing(t); if (miss && this.asked++ < 2) return {say: miss}; }
         if (this.over < 2) { const s = this.overs()[this.over++]; if (this.over === 2) this.phase = 'bye'; return {say: s}; }
       }
       if (this.youRun && !this.proper(t) && this.asked++ < 1) return {say: 'PROPER R?'};
-      if (this.youRun) return bye || /R/.test(t) ? {say: '73 E E', done: true} : {say: '?'};
+      if (this.youRun) return bye || roger ? {say: '73 E E', done: true} : {say: '?'};
       const miss = this.missing(t); if (miss && this.asked++ < 2) return {say: miss};
       this.phase = 'bye';
       return {say: this.type === 'sst' || this.type === 'fd' ? `TU ${p.call} ${{sst:'SST', fd:'FD'}[this.type]}` : `<BK> ${this.rgr} TU ${this.type === 'pota' ? m.state + ' ' : ''}73 DE ${p.call} E E`};
@@ -631,7 +639,7 @@ const Core = (() => {
   class Pileup {
     constructor(me, size = 3, total = 10, rng = Math.random) {
       this.type = 'pile'; this.youRun = true; this.me = {call: 'N0CALL', state: '', ...me}; this.size = size; this.total = total; this.rng = rng;
-      this.phase = 'cq'; this.done = false; this.callers = []; this.came = 0; this.worked = 0; this.cur = null;
+      this.phase = 'cq'; this.done = false; this.callers = []; this.calls = new Set(); this.came = 0; this.worked = 0; this.cur = null;
     }
     get fields() { return PILE.fields; }
     get p() { return this.cur || this.callers.slice().sort((a, b) => b.gain - a.gain)[0] || {call: ''}; }      // for hints: the one being worked, or the strongest
@@ -639,7 +647,7 @@ const Core = (() => {
     join() {      // each caller gets its own pitch, speed and strength; no two share a pitch
       while (this.callers.length < this.size && this.came < this.total) {
         const free = [-240, -160, -80, 0, 80, 160, 240].filter(o => !this.callers.some(c => Math.abs(c.off - o) < 60)), c = makePartner('pota', this.me, this.rng);
-        if (this.callers.some(x => x.call === c.call)) continue;
+        if (this.calls.has(c.call)) continue; this.calls.add(c.call);      // each station calls once in a pileup
         this.callers.push({call: c.call, rst: c.rst, state: c.state, off: pick(free, this.rng) + Math.round(this.rng() * 30 - 15), spd: .85 + this.rng() * .3, gain: .45 + this.rng() * .55}); this.came++;
       }
     }
@@ -934,11 +942,15 @@ function toDoc() {
   for (const k in db.ts) { const [a, b, c] = k.split('.'); latest[k] = [a === 'set' ? db.set[b] : db.level[b][c], db.ts[k]]; }
   return {epoch: db.epoch, stats: db.stats, best: db.best, latest, ...(db.log?.length ? {log: db.log} : {})};
 }
+const sameKind = (v, d) => typeof v === typeof d && v !== null && Array.isArray(v) === Array.isArray(d) && (!Array.isArray(v) || v.every(x => typeof x === 'string'));
+// Settings with a fixed set of values, so an unknown one from a damaged file or a newer version is ignored
+const CHOICES = {order: () => Object.keys(Core.ORDERS), wordKind: () => Object.keys(Core.WORDSETS), noiseKind: () => ['gen', ...Object.keys(RECORDINGS)], rxShow: () => ['off', 'after', 'during'], theme: () => THEMES.map(t => t[0]), accent: () => ACCENTS.map(a => a[0]), qrm: () => [0, 1, 2, 3], qsb: () => [0, 1, 2]};
+const usable = (k, v) => sameKind(v, DEFAULTS.set[k]) && (typeof v !== 'number' || v >= 0) && (!CHOICES[k] || CHOICES[k]().includes(v));
 function fromDoc(d) {
   db.epoch = d.epoch; db.stats = d.stats; db.best = d.best;
   for (const k in d.latest) {
     const [a, b, c] = k.split('.'), [v, t] = d.latest[k]; if (t < (db.ts[k] || 0)) continue;
-    if (a === 'set' && SHARED.includes(b) && typeof v === typeof DEFAULTS.set[b]) db.set[b] = v; else if (a === 'level' && db.level[b]?.[c] !== undefined && Number.isInteger(v)) db.level[b][c] = v; else continue;
+    if (a === 'set' && SHARED.includes(b) && usable(b, v)) db.set[b] = v; else if (a === 'level' && db.level[b]?.[c] !== undefined && Number.isInteger(v) && Core.ORDERS[c]?.levels[v]) db.level[b][c] = v; else continue;
     db.ts[k] = t;
   }
   db.log = Core.mergeLog(db.log, Array.isArray(d.log) ? d.log : []).filter(e => e.t > db.set.logFrom);      // logFrom: when the log was last cleared
@@ -1044,15 +1056,17 @@ const Audio_ = {
       const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = buf; n.loop = true; f.type = 'bandpass'; f.frequency.value = S().tone; f.Q.value = S().tone / 500; g.gain.value = 0;
       n.connect(f).connect(g).connect(this.out); n.start(0, Math.random() * 20); this.crash = {ctx, n, f, g};
     }
-    this.crash.g.gain.setTargetAtTime(q * 8, ctx.currentTime, .05);
+    this.tune(this.crash.f, 500); this.crash.g.gain.setTargetAtTime(q * 8, ctx.currentTime, .05);
   },
+  // Keeps a noise filter centred on the tone, in case the tone is changed while the noise plays
+  tune(f, width) { const t = S().tone; if (f.frequency.value !== t) { f.frequency.value = t; f.Q.value = t / width; } },
   // QRM: other stations close by, each on its own pitch, speed and strength, sending made-up calls with pauses between
   others(level) {
-    const want = document.hidden ? 0 : level; if (want === this.nearN && (!want || this.near[0]?.ctx === this.ctx)) return;
+    const want = document.hidden ? 0 : level; if (want === this.nearN && (!want || this.near[0]?.ctx === this.ctx && this.near[0].at === S().tone)) return;
     for (const x of this.near) { clearTimeout(x.timer); try { x.g.disconnect(); x.o?.stop(); } catch (e) {} } this.near = []; this.nearN = want; if (!want) return;
     const ctx = this.ctx, side = Math.random() < .5 ? -1 : 1;
     for (let i = 0; i < want; i++) {
-      const g = ctx.createGain(), x = {ctx, g, o: null, timer: 0}, tone = S().tone; g.connect(this.out);
+      const g = ctx.createGain(), x = {ctx, g, o: null, timer: 0, at: S().tone}, tone = S().tone; g.connect(this.out);
       // The nearest one gets closer and stronger with the setting, and none sits right on the tone being copied
       const off = ([0, 320, 220, 140][want] + i * 130 + Math.random() * 60) * (i % 2 ? -side : side), f = Math.max(180, tone + off); g.gain.value = [0, .3, .45, .7][want] * (.6 + Math.random() * .4);
       x.hz = Math.abs(f - tone) < 100 ? tone + Math.abs(off) : f; x.wpm = 15 + Math.random() * 14; const call = (Core.makeCall(['us', 'ca', 'uk', 'de', 'it', 'es', 'pl']) || ['T', 'E', 'S', 'T']).join('');
@@ -1096,7 +1110,7 @@ const Audio_ = {
       const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = buf; n.loop = true; f.type = 'bandpass'; f.Q.value = S().tone / 400; f.frequency.value = S().tone; g.gain.value = 0;
       n.connect(f).connect(g).connect(this.out); n.start(); this.hiss = {ctx, n, f, g, rec: null, lvl: .707 / .087};
     }
-    this.hiss.g.gain.setTargetAtTime(this.hiss.lvl * k, ctx.currentTime, .05);
+    if (this.hiss.f) this.tune(this.hiss.f, 400); this.hiss.g.gain.setTargetAtTime(this.hiss.lvl * k, ctx.currentTime, .05);
   },
   // On an iPhone or iPad the sound connection used below can go dead while it still says it is running. Received code goes through the
   // ordinary media player there, except with band noise or band conditions on, because they have to be mixed.
@@ -1280,7 +1294,7 @@ const setChars = cs => cs.map(c => Core.PROSIGNS.includes(c) ? `<span style="tex
 let tab = 'rx', custom = {rx: null, tx: null}, qsoSetup = {type: 'pota', youRun: false}, lesson = null, qso = null, note = '';
 
 /* ---------- help ---------- */
-const APP_VERSION = '1.1.0-beta.9';      // shown at the bottom of Settings; raise it for each release
+const APP_VERSION = '1.1.0-beta.10';      // shown at the bottom of Settings; raise it for each release
 if (APP_VERSION.includes('beta')) { document.title = 'CW Trainer beta'; document.querySelector('meta[name=apple-mobile-web-app-title]').content = document.title; }      // the name under the icon on an iPhone or iPad
 let backTo = 'rx', helpAt = '';
 // What the browser says about the sound, for finding out why there is none
@@ -1980,7 +1994,7 @@ const ACT = {
   lstay: () => { const L = lesson; L.ending = false; if (L.dir === 'tx') keyer?.reset(); drawLesson(); if (L.phase === 'playing') playGroup(); }, begin: () => nextGroup(),
   hear: d => Audio_.play([[d.v]]), introshow: d => { lesson.shown.add(+d.v); drawLesson(); },
   type: d => type(d.v), submit: () => { if (!lesson?.ending && lesson?.typed.length && lesson.phase !== 'review') score(); }, hint,
-  replay: () => { holdNext(); const L = lesson; if (L.dir === 'rx' && L.phase !== 'review') { L.phase = 'playing'; drawLesson(); playGroup(); } else Audio_.play(L.parts?.[L.i] || [L.groups[L.i]]); },
+  replay: () => { holdNext(); const L = lesson; if (L.dir === 'rx' && L.phase !== 'review') { L.phase = 'playing'; L.reveal = 0; drawLesson(); playGroup(); } else Audio_.play(L.parts?.[L.i] || [L.groups[L.i]]); },
   clear: () => { keyer?.reset(); lesson.typed = []; lesson.pats = []; drawLesson(); },
   next: () => { if (lesson?.phase === 'review') { Audio_.stop(); lesson.i++; nextGroup(); } },
   again: () => { const L = lesson; if (L.kind === 'custom') custom[L.dir] = new Set(L.pool); if (L.kind === 'weak' && !Core.weak(db.stats[L.dir], Core.learned(L.order, L.lv)).length) return closeStage(); startLesson(L.dir, L.kind); },
@@ -2036,7 +2050,7 @@ document.addEventListener('input', e => {
   }
   if (!stage.hidden && (k === 'cw' || k === 'eff')) drawRxSpeed();
   if (['callExtras', 'callLearned', 'wordHead', 'wordLearned', 'qsoMatch'].includes(k)) { touch('set.' + k); save(); syncSoon(); const y = scrollY; render(); scrollTo(0, y); return; }
-  if (['noise', 'rxNoise', 'qrn', 'bandRx'].includes(k)) Audio_.noise(); if (k === 'qrn' || k === 'noise') { const w = $('.bandd summary'); if (w) w.textContent = 'Band conditions: ' + bandWords(); } if (k === 'rxNoise') stageIn.querySelectorAll('[data-noise]').forEach(o => o.textContent = S().rxNoise ? S().rxNoise + '%' : 'off'); if (k === 'vol') { Audio_.level(); drawVol(); }
+  if (['noise', 'rxNoise', 'qrn', 'bandRx', 'tone'].includes(k)) Audio_.noise(); if (k === 'qrn' || k === 'noise') { const w = $('.bandd summary'); if (w) w.textContent = 'Band conditions: ' + bandWords(); } if (k === 'rxNoise') stageIn.querySelectorAll('[data-noise]').forEach(o => o.textContent = S().rxNoise ? S().rxNoise + '%' : 'off'); if (k === 'vol') { Audio_.level(); drawVol(); }
   if (SHARED.includes(k)) touch('set.' + k);
   save(); syncSoon();
 });

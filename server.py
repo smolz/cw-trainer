@@ -172,7 +172,7 @@ class Handler(SimpleHTTPRequestHandler):
             size = -1
         if not 0 < size <= MAX_AI_BODY:
             self.close_connection = True
-            return self.reply(413, {"error": "That contact is too long for the AI."})
+            return self.reply(413, {"error": "That contact is too long for the AI." if self.route() == "/ai" else "missing or oversized body"})
         body = self.rfile.read(size)
         if self.route() == "/log":
             return self.paddle_log(body)
@@ -251,8 +251,9 @@ class Handler(SimpleHTTPRequestHandler):
                 pin = Handler.pin["pin"]
             return self.reply(200, {"pin": pin, "secs": PAIR_SECS})
         if do == "check":
-            now = Handler.pin
-            return self.reply(200, {"used": bool(pin) and Handler.used == pin, "open": bool(now and now["pin"] == pin and time.monotonic() < now["until"])})
+            with LOCK:
+                now, used = Handler.pin, Handler.used
+            return self.reply(200, {"used": bool(pin) and used == pin, "open": bool(now and now["pin"] == pin and time.monotonic() < now["until"])})
         self.reply(400, {"error": "The server did not understand the request."})
 
     def paddle_log(self, body: bytes) -> None:
@@ -321,7 +322,7 @@ def main() -> None:
     Handler.store = args.data / "progress.json"
 
     server = ThreadingHTTPServer((args.host, args.port), Handler)
-    print(f"CW Trainer: http://{args.host}:{args.port}/   " + (f"sync code: {Handler.code}" if Handler.code else
+    print(f"CW Trainer: http://{args.host}:{args.port}/   " + ("Sync is set up. The code is in " + str(code_file) if Handler.code else
           "Sync is not set up yet. Open the app and choose Settings, Sync between devices, Set up sync."), flush=True)
     try:
         server.serve_forever()

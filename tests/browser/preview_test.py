@@ -1,0 +1,19 @@
+from playwright.sync_api import sync_playwright
+LV="""async(ms)=>{const c=Audio_.ctx,a=c.createAnalyser();a.fftSize=2048;Audio_.out.connect(a);const d=new Float32Array(2048);let s=0,n=0,q=9,pk=0;const t=performance.now();while(performance.now()-t<ms){await new Promise(r=>setTimeout(r,25));a.getFloatTimeDomainData(d);let e=0;for(const v of d){e+=v*v;pk=Math.max(pk,Math.abs(v))}s+=e;n+=2048;q=Math.min(q,Math.sqrt(e/2048))}Audio_.out.disconnect(a);return 'rms '+Math.sqrt(s/n).toFixed(3)+' quietest '+q.toFixed(4)+' peak '+pk.toFixed(2)}"""
+with sync_playwright() as p:
+    b=p.chromium.launch(channel='chrome',args=['--autoplay-policy=no-user-gesture-required']); errs=[]
+    for ua in (None,"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"):
+        g=b.new_context(viewport={'width':393,'height':852},color_scheme='dark',**({'user_agent':ua} if ua else {})).new_page(); g.on('pageerror',lambda e:errs.append(str(e))); g.goto('file://@APP@/index.html'); print('iPhone' if ua else 'desktop')
+        g.evaluate("Object.assign(db.set,{cw:20,eff:20,noise:0,qrn:0,qrm:0,qsb:0});tab='set';render()"); g.click('[data-act=bandtest]'); g.wait_for_timeout(600); st=lambda:g.evaluate("[!!sample,!!Audio_.cur,!!Audio_.hiss,!!Audio_.crash,Audio_.near.length].join()"); print(' on, all clear (on,playing,hiss,crash,stations):',st(),'|',g.inner_text('[data-act=bandtest]'))
+        def rng(k,v): g.evaluate("([k,v])=>{const i=view.querySelector(`input[data-set=${k}]`);i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}))}",[k,v])
+        if not ua: print('  clear:',g.evaluate(LV,2500))
+        rng('noise',50); g.wait_for_timeout(300); print(' noise 50:',st(),g.inner_text('#o-noise')); print('  ',g.evaluate(LV,2500))
+        rng('qrn',80); g.click('[data-act=band][data-k=qrm][data-v="2"]'); g.wait_for_timeout(300); print(' + QRN, QRM medium:',st(),'| button',g.inner_text('[data-act=bandtest]')); g.evaluate("window.C=Audio_.cur"); g.click('[data-act=band][data-k=qsb][data-v="2"]'); g.wait_for_timeout(500); print(' QSB restarts the station:',g.evaluate("Audio_.cur!==window.C&&!!Audio_.cur"),st()); print('  ',g.evaluate(LV,4000))
+        if not ua: g.evaluate("$('#band').scrollIntoView()"); g.screenshot(path='@TMP@/V.png')
+        g.click('[data-act=bandtest]'); g.wait_for_timeout(300); print(' stopped:',st(),g.inner_text('[data-act=bandtest]'))
+        for name,do in (('other tab',"document.querySelector('nav [data-v=prog]').click()"),('start a lesson',"tab='rx';render();sample||0;document.querySelector('[data-act=lesson]').click()")):
+            g.evaluate("closeStage();tab='set';render()"); g.click('[data-act=bandtest]'); g.wait_for_timeout(400); g.evaluate(do); g.wait_for_timeout(300); print(' ',name,'stops it:',g.evaluate("sample===null&&!Audio_.hiss&&!Audio_.near.length"))
+        g.evaluate("closeStage();tab='qso';bandOpen=true;render()"); g.click('[data-act=bandtest]'); g.wait_for_timeout(400); print(' QSO page:',st(),g.inner_text('.bandd summary')); g.evaluate("document.querySelector('[data-act=qstart]').click()"); g.wait_for_timeout(700); print('  Start:',g.evaluate("[sample===null,!!qso,!!Audio_.hiss,Audio_.near.length]")); g.evaluate("closeStage()"); g.wait_for_timeout(100)
+        g.click('[data-act=bandtest]'); g.wait_for_timeout(300); g.evaluate("$('.bandd').open=false"); g.wait_for_timeout(200); print('  closing the panel stops it:',g.evaluate("sample===null")); g.evaluate("$('.bandd').open=true"); g.click('[data-act=bandtest]'); g.wait_for_timeout(300); g.evaluate("soundLost()"); print('  sound lost:',st()); g.click('[data-act=bandtest]'); g.wait_for_timeout(700); print('  Listen again:',st()); g.evaluate("sampleStop()")
+        g.wait_for_timeout(6000); print(' nothing left running:',st())
+    print('errors',errs); b.close()

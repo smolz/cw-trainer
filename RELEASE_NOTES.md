@@ -58,6 +58,12 @@ In progress on the `feature/1.1` branch; not released
 - **Changed:** `server.py` no longer makes a sync code when it first starts. Open the app soon after starting it and tap Set up sync, because the first device to do so owns the code. A server that already has a code keeps it.
 - **Changed:** the generated band noise is now steady hiss. Its static crashes moved to the QRN setting, which starts at 0.
 - **Fixed:** in a practice QSO, `RST?` got the state instead of the signal report.
+- **Fixed:** in a practice QSO that you run, words such as KEENE or TULSA could end the contact, because they contain EE or TU. Only whole words now count as a goodbye.
+- **Fixed:** a practice QSO could get stuck when the other station's call sign contained AGN or RPT.
+- **Fixed:** with Show dits and dahs set to While it plays, Play again showed the codes at once instead of as each character sounded.
+- **Fixed:** a damaged backup file or synced setting could stop the Receive page from opening. Such a value is now ignored.
+- **Fixed:** `server.py` no longer prints the sync code each time it starts. It is in `data/sync-code.txt`.
+- **New:** the tests are now in the `tests` folder.
 
 ## 1.0.1
 December 29, 2026
