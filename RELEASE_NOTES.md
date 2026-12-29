@@ -53,6 +53,7 @@ In progress on the `feature/1.1` branch; not released
 - **New:** a practice log of finished contacts on the QSO page, which syncs with your progress and exports as an ADIF file. The stations are made up, so do not upload the file to LoTW, eQSL, QRZ or POTA.
 - **New:** Repeat (AGN) in a QSO plays the other station's last transmission again.
 - **New:** Match my sending speed, on the QSO page: the other station sends as fast as you do.
+- **Changed:** in receiving lessons, the pause between a right answer and the next group now follows the spacing setting. It was always about 1.1 seconds. At 18 wpm with spacing at 8, it is now 2 seconds.
 - **Changed:** the generated band noise is now steady hiss. Its static crashes moved to the QRN setting, which starts at 0.
 - **Fixed:** in a practice QSO, `RST?` got the state instead of the signal report.
 

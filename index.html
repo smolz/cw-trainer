@@ -1245,7 +1245,7 @@ const setChars = cs => cs.map(c => Core.PROSIGNS.includes(c) ? `<span style="tex
 let tab = 'rx', custom = {rx: null, tx: null}, qsoSetup = {type: 'pota', youRun: false}, lesson = null, qso = null, note = '';
 
 /* ---------- help ---------- */
-const APP_VERSION = '1.1.0-beta.4';      // shown at the bottom of Settings; raise it for each release
+const APP_VERSION = '1.1.0-beta.5';      // shown at the bottom of Settings; raise it for each release
 let backTo = 'rx', helpAt = '';
 // What the browser says about the sound, for finding out why there is none
 function soundInfo() {
@@ -1262,7 +1262,7 @@ const HELP = [
     <p><b>Single letters only</b> sends one character at a time instead of groups. To work on one letter or a few, turn it on, pick them under Build your own drill, and start the drill.</p>
     <h3>During a lesson</h3><dl class="hl"><dt>Play again</dt><dd>Repeats the group. It does not count against you.</dd><dt>Show code</dt><dd>Shows the dits and dahs of the character you are stuck on. That character counts as missed, so you get more practice on it.</dd><dt>Missed one</dt><dd>Holds the place of a character you did not catch, so you can type the rest.</dd><dt>Done</dt><dd>Checks your answer early, when you typed fewer characters than were sent.</dd><dt>Next</dt><dd>After a mistake, the right answer stays up, and the lesson goes on by itself after 2 seconds, counting down on the button. Tap Next to go sooner. Play again or Show code stops the countdown so you can study it. Settings, Lessons sets the time; 0 always waits for Next.</dd><dt>Bars at the top</dt><dd>One per group. Taller means longer. Green was right, red had a mistake.</dd></dl>
     <h3>With a keyboard</h3><p><kbd>Space</kbd> missed one, <kbd>Enter</kbd> done or next, <kbd>←</kbd> play again, <kbd>↓</kbd> show code. For prosigns: <kbd>=</kbd> BT, <kbd>+</kbd> AR, <kbd>*</kbd> SK, <kbd>&amp;</kbd> BK.</p><p><b>Show dits and dahs</b> (Receive page) is off by default, so you learn each character by its sound. <b>After I answer</b> shows the code of every character once you have answered, without counting against you. <b>While it plays</b> shows each one as it sounds; it helps at first, but you are reading rather than listening, so your response times are not recorded and your accuracy will look better than by ear alone. When you send, your dits and dahs appear as you key, and after a mistake the right code is shown with what you keyed below it.</p><h3>Words and exchanges</h3><p>On the Receive page, below the levels. <b>CW abbreviations</b> shows what each one means after you answer, <b>Common words</b> are everyday English, and <b>Exchanges</b> are short phrases from contacts, such as a report and state. You can type the spaces between words or leave them out.</p><p><b>Head copy</b> asks for no typing: listen, say it to yourself, show the answer, and mark it <b>Got it</b> or <b>Missed it</b>. With a keyboard, <kbd>Enter</kbd> shows the answer and then means got it, and <kbd>Space</kbd> means missed it. Head copy keeps a score for the lesson but does not change your character results. Typed answers do count toward each character's results. Neither counts toward passing a level.</p><h3>Call signs</h3><p>Copy made-up call signs in the formats used in the countries you pick, as you would hear them on the air. The buttons pick a whole region at once, and busier countries come up more often, so North America is mostly US calls with some Canadian and a few Mexican. Your answers count toward each character's results on the Progress page, but not toward passing a level. <b>Only characters I've learned</b> leaves out any prefix, number or letter you have not reached; every call sign needs a number, so it starts working once you have learned one.</p>`],
-  ['speed', 'Speeds: letters and spacing', () => `<p><b>Letters</b> (Character speed in Settings) is how fast each character is sent. <b>Spacing</b> (Effective speed) is the overall speed once the gaps are counted. Slower spacing gives you time to think without changing how a letter sounds. This is called Farnsworth spacing.</p><p><b>When you send</b>, the screen has its own two sliders, which are separate from the receiving ones. <b>Speed</b> (Sending speed in Settings) is how fast the paddles make dits and dahs. <b>Spacing</b> (Sending spacing) decides how long a pause ends a letter or a word. Set it lower than the speed if letters run together or get split while you think.</p>
+  ['speed', 'Speeds: letters and spacing', () => `<p><b>Letters</b> (Character speed in Settings) is how fast each character is sent. <b>Spacing</b> (Effective speed) is the overall speed once the gaps are counted. Slower spacing gives you time to think without changing how a letter sounds. This is called Farnsworth spacing. It also sets the pause between a right answer and the next group; press <kbd>Enter</kbd> to skip that pause.</p><p><b>When you send</b>, the screen has its own two sliders, which are separate from the receiving ones. <b>Speed</b> (Sending speed in Settings) is how fast the paddles make dits and dahs. <b>Spacing</b> (Sending spacing) decides how long a pause ends a letter or a word. Set it lower than the speed if letters run together or get split while you think.</p>
     <p>If it feels too fast, lower the spacing first. Slow letters tempt you to count dits and dahs, which gets in the way later.</p>`],
   ['tx', 'Sending and paddles', () => `<p>Use the on-screen paddles, a straight key, or a real paddle through a VBand-type USB adapter. Those adapters act as a keyboard: left Ctrl is dit and right Ctrl is dah. The <kbd>[</kbd> and <kbd>]</kbd> keys work too.</p>
     <p>A web page cannot tell when you plug one in. Use <b>Test a paddle</b> on the Send page to see what arrives from each side, change your speed, and switch between mode A, mode B and one at a time.</p>
@@ -1442,7 +1442,8 @@ function startWords() {
 function headShow() { const L = lesson; if (!L?.head || L.ending || !['playing', 'answer'].includes(L.phase)) return; Audio_.stop(); L.phase = 'review'; drawLesson(); }
 function headMark(good) {
   const L = lesson; if (!L?.head || L.ending || L.phase !== 'review') return; Audio_.stop();
-  L.marks[L.i] = good; L.total++; if (good) L.right++; else L.missed[L.items[L.i]] = (L.missed[L.items[L.i]] || 0) + 1; L.i++; nextGroup();
+  L.marks[L.i] = good; L.total++; if (good) L.right++; else L.missed[L.items[L.i]] = (L.missed[L.items[L.i]] || 0) + 1; L.i++; L.phase = 'wait'; const i = L.i; if (i < L.groups.length) drawLesson();
+  if (i >= L.groups.length) return nextGroup(); setTimeout(() => { if (lesson === L && L.i === i && L.phase === 'wait') nextGroup(); }, groupPause());
 }
 function startLesson(dir, kind) {
   if (kind === 'words') return startWords();
@@ -1457,6 +1458,8 @@ function startLesson(dir, kind) {
   lesson = {dir, kind, order: o, lv, groups, i: 0, marks: [], pool, right: 0, total: 0, missed: {}, intro: kind === 'new', phase: 'intro', typed: [], shown: new Set(), hinted: new Set(), id: Math.random()};
   stage.hidden = false; Audio_.noise(); if (dir === 'tx') openKey(txSink); if (lesson.intro) drawLesson(); else nextGroup();
 }
+// After a right answer, the next group starts one word gap later, so slow spacing slows the whole lesson. nextGroup adds .43 s before the sound.
+const groupPause = () => Math.max(650, rxTiming().wordGap * 1000 - 430);
 function nextGroup() {
   const L = lesson; L.typed = []; L.pats = []; L.shown = new Set(); L.hinted = new Set(); L.res = null; L.live = ''; L.reveal = 0; L.heard = null; L.tap = null; L.times = []; L.mark = keyLog.length;
   if (L.i >= L.groups.length) return finish();
@@ -1521,7 +1524,7 @@ function score() {
   });
   L.marks[L.i] = ok; L.phase = 'review'; save(); drawLesson();
   L.auto = null; if (!ok && S().missWait > 0) autoNext(L);
-  if (ok) { const i = L.i; setTimeout(() => { if (lesson === L && L.i === i && L.phase === 'review') { L.i++; nextGroup(); } }, 650); }
+  if (ok) { const i = L.i; setTimeout(() => { if (lesson === L && L.i === i && L.phase === 'review') { L.i++; nextGroup(); } }, L.dir === 'rx' ? groupPause() : 650); }
 }
 function finish() {
   const L = lesson, s = L.right / L.total; L.phase = 'end'; L.score = s;
@@ -1557,8 +1560,8 @@ function drawLesson() {
   const means = L.parts && L.phase === 'review' ? Core.wordMeans(L.set, L.items[L.i]) : '';
   if (L.head) {
     const rv = L.phase === 'review', again = `<button class="btn" data-act="replay">Play again</button>`;
-    paint(top + tape + `<div class="copy">${rv ? `<div class="chars${size}">${inWordsOf(g.map((c, i) => chrCode(c, '', S().rxShow !== 'off' && Core.MORSE[c])))}</div>${means ? `<p class="muted" style="margin:0">${esc(means)}</p>` : ''}` : `<div class="chars"><span class="muted">?</span></div>`}<div class="muted" role="status">${rv ? 'Did you have it?' : lost ? TAP : L.phase === 'playing' ? 'Listen' : 'Say it to yourself, then show the answer.'}</div></div>
-      <div class="row headbtns">${again}${rv ? `<button class="btn" data-act="headno">Missed it</button><button class="btn main" data-act="headok">Got it</button>` : `<button class="btn main" data-act="headshow">Show answer</button>`}</div>`);
+    paint(top + tape + `<div class="copy">${rv ? `<div class="chars${size}">${inWordsOf(g.map((c, i) => chrCode(c, '', S().rxShow !== 'off' && Core.MORSE[c])))}</div>${means ? `<p class="muted" style="margin:0">${esc(means)}</p>` : ''}` : `<div class="chars"><span class="muted">?</span></div>`}<div class="muted" role="status">${rv ? 'Did you have it?' : lost ? TAP : L.phase === 'playing' || L.phase === 'wait' ? 'Listen' : 'Say it to yourself, then show the answer.'}</div></div>
+      <div class="row headbtns">${again}${rv ? `<button class="btn" data-act="headno">Missed it</button><button class="btn main" data-act="headok">Got it</button>` : `<button class="btn main" data-act="headshow" ${L.phase === 'wait' ? 'disabled' : ''}>Show answer</button>`}</div>`);
     const cnt = $('#cnt'); if (cnt) cnt.textContent = `· ${L.i + 1} of ${L.groups.length}`; return;
   }
   const review = L.phase === 'review', bad = review && !L.marks[L.i];
