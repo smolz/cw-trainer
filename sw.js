@@ -1,6 +1,6 @@
 // Keeps the whole app on the device. Opens from the saved copy, then refreshes that copy when there is a network.
 const CACHE = 'cw-trainer-v2';
-const REST = ['manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'band-noise.m4a'], ROOT = new URL('./', location.href).pathname;
+const REST = ['manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'band-noise.m4a', 'qr-reader.js'], ROOT = new URL('./', location.href).pathname;
 // Always asks the server whether a file changed. Without this, a host such as GitHub Pages can answer with a copy up to 10 minutes old.
 const get = f => fetch(f, {cache: 'no-cache'});
 // A page that came through a redirect cannot be used to open the app later, so it is saved as an ordinary one

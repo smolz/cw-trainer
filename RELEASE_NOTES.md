@@ -8,6 +8,7 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 
 | Version | Date | Main change |
 |---|---|---|
+| [1.2.0](#120) | In progress | Scan to sync inside the app, signal-to-noise readout, Escape key |
 | [1.1.0](#110) | Dec 29, 2026 | Themes, band conditions, words, contest pileup and practice log |
 | [1.0.1](#101) | Dec 29, 2026 | Weak character lessons and lesson pace fixed |
 | [1.0.0](#100) | Dec 29, 2026 | First numbered version |
@@ -41,6 +42,17 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 | [0.2.0](#020) | Dec 20, 2026 | AI partner through the server |
 | [0.1.1](#011) | Dec 20, 2026 | Sync settings and tablet layout |
 | [0.1.0](#010) | Dec 20, 2026 | First version |
+
+## 1.2.0
+In progress on the `feature/1.2` branch; not released
+
+- **New:** when practice takes a character off your weak list, the score screen says so. It also says when the list is empty.
+- **New:** the Escape key stops a lesson or QSO, and closes free sending and the paddle test. It asks first when the Stop button would. Escape again keeps going, and the left and right arrows move between the two answers.
+- **New:** Scan QR code, under Settings, Sync between devices. The app reads the code with the device's camera, so an app on an iPhone or iPad Home Screen can be connected by scanning. If the code is for another server, the app asks before it connects.
+- **New:** the noise sliders show the signal-to-noise ratio (S/N) in dB, as heard through a 400 Hz filter. The recorded noise is spread wider than the generated hiss, so it reads higher at the same setting.
+- **Changed:** on tablets and computers, the lesson sliders are under their labels where there is no room beside them.
+- **Fixed:** a copy opened as a file in Chrome could look like a new app, with no progress, about 3 times in 100. Chrome sometimes gives such a page the wrong storage. The app now reloads itself until it finds your progress. The web version was never affected.
+- **For your own server:** `qr-reader.js` is a new file, and `server.py` has changed. Copy both. The reader is jsQR, under the Apache License 2.0; see `qr-reader.LICENSE.txt`.
 
 ## 1.1.0
 December 29, 2026

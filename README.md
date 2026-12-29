@@ -22,7 +22,7 @@ Learn Morse code in the browser: receiving, sending and practice contacts. It ru
 ## Documentation
 
 - **[User guide](USER_GUIDE.md):** how to use every part of the app, with screenshots.
-- **[Release notes](RELEASE_NOTES.md):** what changed in each version. The current version is 1.1.0; the app shows its version at the bottom of Settings.
+- **[Release notes](RELEASE_NOTES.md):** what changed in each version. The current version is 1.2.0; the app shows its version at the bottom of Settings.
 
 ## Using it
 
@@ -50,3 +50,5 @@ The `tests` folder has automatic checks of the lessons, contacts, sound, sync an
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+`qr-reader.js` is [jsQR](https://github.com/cozmo/jsQR), under the Apache License 2.0. See [qr-reader.LICENSE.txt](qr-reader.LICENSE.txt).
