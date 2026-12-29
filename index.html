@@ -1021,9 +1021,9 @@ const Audio_ = {
   vol() { const v = Math.pow(S().vol / 100, 1.6) * .8; return Math.min(v, .95 / (1 + Math.hypot(3.9 * this.ratio(), 3 * this.crashes(), [0, .35, .9, 1.9][this.band('qrm')]))); },
   // Noise strength next to the signal: 0 is none, 1 is as strong as the signal inside a 400 Hz filter
   // Band noise: the QSO setting in a contact, the receiving one in a receive lesson
-  ratio() { const n = qso ? S().noise : lesson?.dir === 'rx' && !stage.hidden ? S().rxNoise : 0; return Math.pow(n / 100, 1.5); },
+  ratio() { const n = qso || sample ? S().noise : lesson?.dir === 'rx' && !stage.hidden ? S().rxNoise : 0; return Math.pow(n / 100, 1.5); },
   // Band conditions from Settings: always in a contact, and in a receive lesson when that is turned on
-  band(k) { return qso || (S().bandRx && lesson?.dir === 'rx' && !stage.hidden) ? +S()[k] || 0 : 0; },
+  band(k) { return qso || sample || (S().bandRx && lesson?.dir === 'rx' && !stage.hidden) ? +S()[k] || 0 : 0; },
   crashes() { return Math.pow(this.band('qrn') / 100, 1.2); },
   rough() { return this.ratio() > 0 || ['qrn', 'qrm', 'qsb'].some(k => this.band(k) > 0); },
   hiss: null, crash: null, near: [], nearN: 0,
@@ -1280,7 +1280,7 @@ const setChars = cs => cs.map(c => Core.PROSIGNS.includes(c) ? `<span style="tex
 let tab = 'rx', custom = {rx: null, tx: null}, qsoSetup = {type: 'pota', youRun: false}, lesson = null, qso = null, note = '';
 
 /* ---------- help ---------- */
-const APP_VERSION = '1.1.0-beta.8';      // shown at the bottom of Settings; raise it for each release
+const APP_VERSION = '1.1.0-beta.9';      // shown at the bottom of Settings; raise it for each release
 if (APP_VERSION.includes('beta')) { document.title = 'CW Trainer beta'; document.querySelector('meta[name=apple-mobile-web-app-title]').content = document.title; }      // the name under the icon on an iPhone or iPad
 let backTo = 'rx', helpAt = '';
 // What the browser says about the sound, for finding out why there is none
@@ -1310,7 +1310,7 @@ const HELP = [
   ['progress', 'Progress and weak characters', () => `<p>The app remembers your last 20 tries of each character. After three tries, anything below 90% counts as weak. In receiving, a slow character counts as weak too, even if you get it right. Receiving and sending are tracked separately.</p><p><b>Response time</b> is under each receiving character on the Progress page once it has three timed answers. It runs from the end of the sound to your key press, and is the middle of your last 10. Only right answers to a character sent on its own are timed, so <b>Single letters only</b> fills it in fastest. If you need Play again, that time is included. Pauses over 10 seconds are left out. Wireless headphones can make the times longer.</p><p><b>Slow</b> means over a second and at least half as long again as your usual character. It needs times for three characters to compare. When the weak list has a slow character in it, the first half of that lesson is one character at a time, so new times can take it off the list.</p><p>Weak characters fill the third step of each level and are picked for you under <b>Build your own drill</b>, where you can add or remove any. If you quit a lesson early, the characters you answered still count.</p>`],
   ['pile', 'Contest pileup and the practice log', () => `<p><b>Contest pileup</b> is at the end of the kinds of contact on the QSO page. You call CQ, and two to six stations answer at once, each on its own pitch, speed and strength. You work ten of them.</p><ol><li>Send <b>CQ TEST DE</b> and your call.</li><li>Pick one station. Send its call and a report, such as <b>K7ABC 5NN OR</b>. If you caught only part, send that with a question mark, such as <b>K7?</b>, and only the stations that match come back.</li><li>Type what you copy in the boxes. <b>AGN</b>, <b>RST?</b> and <b>STATE?</b> ask for a repeat.</li><li>Send <b>TU</b>. That logs the station, shows what you got right, and the rest call again.</li></ol><p>If you get one character of a call wrong, that station sends its call again to correct you.</p>
     <p><b>Practice log</b>, on the QSO page, keeps your last 1,000 contacts and syncs with your progress. Its score is from the first time you checked, before the answers were shown. <b>Export ADIF</b> saves a file that logging programs can read. The stations are made up and every record says so: do not upload it to LoTW, eQSL, QRZ or POTA. It has no band or frequency, so some programs may ask for one.</p>`],
-  ['band', 'Band noise, QRM, QSB and QRN', () => `<p>Set these under Settings, Band conditions, or on the QSO page before you start.</p><dl class="hl"><dt>Band noise</dt><dd>What the noise sliders play: <b>Generated</b> hiss, or <b>Recorded on the air</b>, a loop of real noise from a quiet stretch of HF. The recording needs the app opened from a web address.</dd><dt>Other stations (QRM)</dt><dd>One, two or three made-up stations near your frequency. Learn to hold on to one pitch and ignore the rest.</dd><dt>Fading (QSB)</dt><dd>The other station fades down and back up over several seconds. Deep fading can drop below the noise, so ask for a repeat.</dd><dt>Static crashes (QRN)</dt><dd>Bursts of static, as from distant lightning. They can hide a dit.</dd></dl><p>QSOs always use QRM, QSB and QRN when they are set. Receiving lessons use them only if you turn on <b>Use in receiving lessons too</b>. Your answers still count, so expect lower accuracy.</p>`],
+  ['band', 'Band noise, QRM, QSB and QRN', () => `<p>Set these under Settings, Band conditions, or on the QSO page before you start. <b>Listen</b> plays a station calling CQ with your settings, and you can change them while it plays.</p><dl class="hl"><dt>Band noise</dt><dd>What the noise sliders play: <b>Generated</b> hiss, or <b>Recorded on the air</b>, a loop of real noise from a quiet stretch of HF. The recording needs the app opened from a web address.</dd><dt>Other stations (QRM)</dt><dd>One, two or three made-up stations near your frequency. Learn to hold on to one pitch and ignore the rest.</dd><dt>Fading (QSB)</dt><dd>The other station fades down and back up over several seconds. Deep fading can drop below the noise, so ask for a repeat.</dd><dt>Static crashes (QRN)</dt><dd>Bursts of static, as from distant lightning. They can hide a dit.</dd></dl><p>QSOs always use QRM, QSB and QRN when they are set. Receiving lessons use them only if you turn on <b>Use in receiving lessons too</b>. Your answers still count, so expect lower accuracy.</p>`],
   ['look', 'Themes and text size', () => `<p>Settings, Look has nine themes. <b>Auto</b> follows your device's light or dark setting. <b>Night red</b> keeps your night vision when you operate in the dark. <b>Terminal</b> is green on black and <b>Console</b> is amber on black.</p><p>Some themes let you pick an accent color; the others have their own. The theme and accent sync to your other devices. Text size stays on each device, so a phone and a tablet can differ.</p>`],
   ['sync', 'Sync, backup and privacy', () => `<p>Your progress and settings stay in this browser on this device. Nothing is sent anywhere unless you turn on sync or the AI partner.</p><ul><li><b>Sync</b> needs a server that you run. On the first device, tap <b>Set up sync</b> under Settings. To add another, tap <b>Add a device</b> on one that syncs, then scan the QR code or enter the number on the other. On an iPhone or iPad with the app on its Home Screen, use the number, because a scanned code opens in Safari, which keeps separate progress. Results from different devices are combined, so no device replaces another. For levels and settings, the latest change is used on all of them, even if it goes back a level. Lessons work without the server.</li><li><b>One code is one person.</b> Two people who use the same code share the same progress.</li><li><b>Backup:</b> Progress, then Save to a file. Loading a file adds to what is there.</li><li>Clearing the browser's data erases progress that is not synced or saved.</li></ul>`],
   ['trouble', 'Fixing problems', () => `<dl class="hl"><dt>No sound</dt><dd>Check Volume in the app and on the device. After you switch apps, tap the screen once. If an iPhone or iPad in Silent Mode stays quiet, close the app and open it again, or turn Silent Mode off.</dd><dt>Paddle timing</dt><dd><label class="one" style="margin:0"><input type="checkbox" data-set="padLog" ${S().padLog ? 'checked' : ''}><span>Send paddle timing to the sync server<span class="muted small">For finding why a character comes out wrong. Each character you send, with when each paddle went down and up, is added to data/paddle-log.jsonl on the server. Needs sync turned on. Turn it off when you are done.</span></span></label></dd><dt>Sound check</dt><dd><button class="btn" data-act="snd" data-v="byPlayer">Sound 1</button> <button class="btn" data-act="snd" data-v="byContext">Sound 2</button><br>Sound 1 uses the media player, which plays received code on an iPhone or iPad. Sound 2 is used for sending, band noise and other devices. If you hear only one, report which, with these details: <span id="sndinfo">${soundInfo()}</span></dd><dt>Sound is late</dt><dd>That is Bluetooth. It does no harm when receiving. For sending, use the speaker or wired headphones.</dd><dt>My paddle does nothing</dt><dd>Run Test a paddle. If nothing arrives, try the adapter on a computer. Some phones do not pass it to web apps.</dd><dt>I do not see a new feature</dt><dd>Close the app and open it twice. The first time downloads the update, the second shows it.</dd><dt>My progress is missing</dt><dd>The home screen app and the browser keep separate progress. Use sync, or save and load a file.</dd></dl>`],
@@ -1413,10 +1413,24 @@ const EYE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke=
 // Swatch colours: background, text, accent
 const THEME_SW = {auto: ['linear-gradient(90deg,#edf0f3 82%,#111820 82%)', '#16212c', '#d9a441'], light: ['#edf0f3', '#16212c', '#d9a441'], dark: ['#111820', '#e8edf1', '#d9a441'], night: ['#000', '#ff4a3d', '#a8170e'],
   terminal: ['#000', '#3dff6e', '#00d84a'], console: ['#0c0904', '#ffb52e', '#ffb000'], navy: ['#0a1330', '#e6ecff', '#4f9bff'], earth: ['#efe8db', '#2e2a1f', '#b88a3e'], bright: ['#f5f7ff', '#0a0f2c', '#7a4dff']};
+// Band conditions preview: a made-up station calls CQ over and over, mixed exactly as in a QSO, until it is stopped
+let sample = null;
+function drawSample() { const b = view.querySelector('[data-act=bandtest]'); if (b) { b.textContent = sample ? 'Stop' : 'Listen'; b.classList.toggle('main', !sample); } }
+function sampleStop() { if (!sample) return; sample = null; Audio_.stop(); Audio_.noise(); drawSample(); }
+async function sampleStart() {
+  const me = sample = {}, call = Core.makeCall(['us']).join('');
+  Audio_.on(); Audio_.noise(); drawSample();
+  while (sample === me) {
+    const {c, w} = theirs(), ended = await Audio_.play(Core.tokenize(`CQ CQ DE ${call} ${call} K`), Core.timing(c, w));
+    await new Promise(r => setTimeout(r, ended ? 1200 : 150));      // cut short by a new QSB setting: start again with it
+  }
+}
 // The same panel in Settings and on the QSO page
 const bandHtml = () => {
   const s = S(), seg = (k, label, opts, help) => `<div class="opt"><span class="muted small">${label}</span><div class="seg" role="group" aria-label="${label}">${opts.map((l, v) => `<button data-act="band" data-k="${k}" data-v="${v}" aria-pressed="${s[k] === v}">${l}</button>`).join('')}</div><span class="small muted">${help}</span></div>`;
-  return `<div class="panel bandp"><div class="opt" style="margin-top:0"><span class="muted small">Band noise</span><div class="seg" role="group" aria-label="Band noise">${[['gen', 'Generated'], ...Object.entries(RECORDINGS).map(([k, x]) => [k, x.name])].map(([v, l]) => `<button data-act="noisekind" data-v="${v}" aria-pressed="${s.noiseKind === v}">${l}</button>`).join('')}</div><span class="small muted">What the noise sliders in lessons and QSOs play.${location.protocol === 'file:' ? ' A recording needs the app opened from a web address; from a file, the generated noise plays instead.' : ''}</span></div>
+  return `<div class="panel bandp"><div class="row" style="margin-bottom:.875rem;flex-wrap:nowrap"><button class="btn ${sample ? '' : 'main'}" data-act="bandtest" style="flex:none;min-width:5.5rem">${sample ? 'Stop' : 'Listen'}</button><span class="small muted">Plays a station calling CQ, as it will sound in a QSO. Change the settings while it plays.</span></div>
+    <div class="opt" style="margin-top:0"><span class="muted small">Band noise</span><div class="seg" role="group" aria-label="Band noise">${[['gen', 'Generated'], ...Object.entries(RECORDINGS).map(([k, x]) => [k, x.name])].map(([v, l]) => `<button data-act="noisekind" data-v="${v}" aria-pressed="${s.noiseKind === v}">${l}</button>`).join('')}</div><span class="small muted">What the noise sliders in lessons and QSOs play.${location.protocol === 'file:' ? ' A recording needs the app opened from a web address; from a file, the generated noise plays instead.' : ''}</span></div>
+    <div class="field" style="margin-top:.75rem"><label for="s-qnoise">Noise level in QSOs</label><input type="range" id="s-qnoise" data-set="noise" min="0" max="100" step="5" value="${s.noise}"><output id="o-noise">${s.noise} %</output></div>
     ${seg('qrm', 'Other stations (QRM)', ['Off', 'Light', 'Medium', 'Heavy'], 'One, two or three stations on nearby frequencies. They get closer and stronger with each step.')}
     ${seg('qsb', 'Fading (QSB)', ['Off', 'Light', 'Deep'], 'The station you are copying slowly fades down and back up.')}
     <div class="field" style="margin-top:.75rem"><label for="s-qrn">Static crashes (QRN)</label><input type="range" id="s-qrn" data-set="qrn" min="0" max="100" step="5" value="${s.qrn}"><output id="o-qrn">${s.qrn} %</output></div>
@@ -1752,8 +1766,8 @@ function applySend() {
 
 /* ---------- practice QSOs ---------- */
 let bandOpen = false;
-const bandWords = () => { const s = S(), a = [s.qrm && ['', 'light', 'medium', 'heavy'][s.qrm] + ' QRM', s.qsb && ['', 'light', 'deep'][s.qsb] + ' QSB', s.qrn && `QRN ${s.qrn}%`].filter(Boolean); return a.length ? a.join(', ') : 'clear'; };
-document.addEventListener('toggle', e => { if (e.target.matches?.('.bandd')) bandOpen = e.target.open; }, true);
+const bandWords = () => { const s = S(), a = [s.qrm && ['', 'light', 'medium', 'heavy'][s.qrm] + ' QRM', s.qsb && ['', 'light', 'deep'][s.qsb] + ' QSB', s.qrn && `QRN ${s.qrn}%`, s.noise && `noise ${s.noise}%`].filter(Boolean); return a.length ? a.join(', ') : 'clear'; };
+document.addEventListener('toggle', e => { if (e.target.matches?.('.bandd') && e.target.isConnected) { bandOpen = e.target.open; if (!bandOpen) sampleStop(); } }, true);
 const typeOf = k => k === 'pile' ? Core.PILE : Core.TYPES[k];
 function qsoHome() {
   const t = typeOf(qsoSetup.type), pile = qsoSetup.type === 'pile';
@@ -1952,7 +1966,8 @@ const ACT = {
   theme: d => { db.set.theme = d.v; touch('set.theme'); save(); syncSoon(); applyLook(); const y = scrollY; render(); scrollTo(0, y); },
   accent: d => { db.set.accent = d.v; touch('set.accent'); save(); syncSoon(); applyLook(); const y = scrollY; render(); scrollTo(0, y); },
   textsize: d => { db.set.textSize = +d.v; save(); applyLook(); const y = scrollY; render(); scrollTo(0, y); },
-  band: d => { db.set[d.k] = +d.v; touch('set.' + d.k); save(); syncSoon(); Audio_.noise(); const y = scrollY; render(); scrollTo(0, y); view.querySelector(`[data-act=band][data-k=${d.k}][data-v="${d.v}"]`)?.focus({preventScroll: true}); },
+  bandtest: () => sample ? sampleStop() : void sampleStart(),
+  band: d => { if (d.k === 'qsb' && sample) Audio_.stop(); db.set[d.k] = +d.v; touch('set.' + d.k); save(); syncSoon(); Audio_.noise(); const y = scrollY; render(); scrollTo(0, y); view.querySelector(`[data-act=band][data-k=${d.k}][data-v="${d.v}"]`)?.focus({preventScroll: true}); },
   noisekind: d => { db.set.noiseKind = d.v; touch('set.noiseKind'); save(); syncSoon(); Audio_.noise(); const y = scrollY; render(); scrollTo(0, y); },
   rxshow: d => { db.set.rxShow = d.v; touch('set.rxShow'); save(); syncSoon(); const y = scrollY; render(); scrollTo(0, y); },
   wordkind: d => { db.set.wordKind = d.v; touch('set.wordKind'); save(); syncSoon(); const y = scrollY; render(); scrollTo(0, y); },
@@ -2003,7 +2018,7 @@ const ACT = {
   import: () => $('#file').click(),
   reset: () => { if (note !== 'reset') { note = 'reset'; return render(); } const d = JSON.parse(JSON.stringify(DEFAULTS)); db.stats = d.stats; db.level = d.level; db.best = d.best; db.epoch = stamp(); for (const x in d.level) for (const o in d.level[x]) touch(`level.${x}.${o}`); syncSoon(200); custom = {rx: null, tx: null}; note = 'Progress erased.'; save(); render(); }
 };
-document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) ACT[b.dataset.act](b.dataset, b); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) { if (!['bandtest', 'band', 'noisekind', 'qcw', 'qwpm', 'qwpmsame'].includes(b.dataset.act)) sampleStop(); ACT[b.dataset.act](b.dataset, b); } });
 addEventListener('pointerup', e => { if (e.target.type === 'range' && stage.contains(e.target)) e.target.blur(); });
 document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id !== 'qform' || !qso || qso.busy) return; const i = $('#qtype'); if (!i.value.trim()) return; Audio_.stop(); qso.buf = i.value.toUpperCase(); i.value = ''; over(); });
 document.addEventListener('input', e => {
@@ -2021,7 +2036,7 @@ document.addEventListener('input', e => {
   }
   if (!stage.hidden && (k === 'cw' || k === 'eff')) drawRxSpeed();
   if (['callExtras', 'callLearned', 'wordHead', 'wordLearned', 'qsoMatch'].includes(k)) { touch('set.' + k); save(); syncSoon(); const y = scrollY; render(); scrollTo(0, y); return; }
-  if (['noise', 'rxNoise', 'qrn', 'bandRx'].includes(k)) Audio_.noise(); if (k === 'qrn') { const w = $('.bandd summary'); if (w) w.textContent = 'Band conditions: ' + bandWords(); } if (k === 'rxNoise') stageIn.querySelectorAll('[data-noise]').forEach(o => o.textContent = S().rxNoise ? S().rxNoise + '%' : 'off'); if (k === 'vol') { Audio_.level(); drawVol(); }
+  if (['noise', 'rxNoise', 'qrn', 'bandRx'].includes(k)) Audio_.noise(); if (k === 'qrn' || k === 'noise') { const w = $('.bandd summary'); if (w) w.textContent = 'Band conditions: ' + bandWords(); } if (k === 'rxNoise') stageIn.querySelectorAll('[data-noise]').forEach(o => o.textContent = S().rxNoise ? S().rxNoise + '%' : 'off'); if (k === 'vol') { Audio_.level(); drawVol(); }
   if (SHARED.includes(k)) touch('set.' + k);
   save(); syncSoon();
 });
@@ -2057,6 +2072,7 @@ document.addEventListener('keyup', e => { if (test) testKey(e, false); const sid
 const TAP = 'Tap the screen to turn the sound back on';
 let lost = null;
 function soundLost() {
+  sampleStop();
   noTime(); if (!Audio_.ctx || Audio_.stale) return; const cut = !!Audio_.cur; Audio_.stop(); Audio_.quiet(); Audio_.stale = true; lost = {cut};
   if (qso) { clearTimeout(qso.idleT); statusQ(); } else if (lesson) drawLesson();
 }
@@ -2072,7 +2088,7 @@ function soundBack(e) {
 }
 for (const ev of ['touchend', 'click', 'keydown']) document.addEventListener(ev, soundBack);
 document.addEventListener('visibilitychange', () => {
-  Audio_.noise(); if (document.hidden) { noTime(); Mute.pause(); return allUp(); } Mute.ask(); Mute.backs++; syncSoon(300); const c = Audio_.ctx; if (!c) return;
+  if (document.hidden) sampleStop(); Audio_.noise(); if (document.hidden) { noTime(); Mute.pause(); return allUp(); } Mute.ask(); Mute.backs++; syncSoon(300); const c = Audio_.ctx; if (!c) return;
   if (APPLE_TOUCH || c.state !== 'running') return soundLost();
   const t = c.currentTime; setTimeout(() => { if (c === Audio_.ctx && c.currentTime === t) soundLost(); }, 400);
 });

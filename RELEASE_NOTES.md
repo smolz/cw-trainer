@@ -47,7 +47,7 @@ In progress on the `feature/1.1` branch; not released
 
 - **New:** nine themes under Settings, Look: Auto, Light, Dark, Night red, Terminal (green on black), Console (amber on black), Midnight navy, Earth and Bright.
 - **New:** a choice of accent colors, and a text size setting for each device.
-- **New:** Band conditions, under Settings and on the QSO page: other stations nearby (QRM), fading (QSB) and static crashes (QRN). They are used in QSOs, and in receiving lessons if you turn that on.
+- **New:** Band conditions, under Settings and on the QSO page: other stations nearby (QRM), fading (QSB) and static crashes (QRN). They are used in QSOs, and in receiving lessons if you turn that on. Listen plays a station with your settings while you change them.
 - **New:** Words and exchanges, on the Receive page: CW abbreviations with their meanings, common words, and short phrases from contacts. They can keep to the characters you have learned.
 - **New:** Head copy for words and exchanges: listen without typing, show the answer, and say whether you had it.
 - **New:** Contest pileup, a practice QSO in which two to six stations call you at once, each on its own pitch, speed and strength. You work ten of them.
