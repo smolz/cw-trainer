@@ -50,7 +50,7 @@
 .swatch[aria-pressed=true]{border-color:var(--brass);box-shadow:0 0 0 2px var(--brass)} .swatch b{font-size:.9375rem} .swatch i{display:block;width:2.25rem;height:.375rem;border-radius:.2rem}
 .dots{display:flex;gap:.625rem;flex-wrap:wrap} .dot{width:2.25rem;height:2.25rem;border-radius:50%;border:2px solid var(--line);cursor:pointer} .dot[aria-pressed=true]{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink)} .dot:disabled{opacity:.35;cursor:default}
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;scroll-padding-bottom:6rem}
 body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.45 var(--sans);
   padding-bottom:calc(4.75rem + env(safe-area-inset-bottom));padding-top:env(safe-area-inset-top)}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -70,6 +70,7 @@ p{margin:0 0 .75rem} .muted{color:var(--muted)} .small{font-size:.88rem}
 .btn[disabled]{opacity:.5;cursor:default}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:.5rem;overflow:hidden;background:var(--panel)}
 .seg button{border:0;background:none;padding:.5625rem 1rem;min-height:2.75rem;white-space:nowrap}
+.plog>div{display:grid;grid-template-columns:6.5rem 1fr auto auto;gap:.25rem .75rem;padding:.4rem 0;border-top:1px solid var(--line);align-items:baseline} .plog>div:first-child{border-top:0} .plog b{font-family:var(--mono)} @media (max-width:480px){.plog>div{grid-template-columns:1fr auto}}
 .bandd{margin-top:1.25rem} .bandd summary{cursor:pointer;font-weight:650;padding:.625rem 0;min-height:2.75rem}
 .opt{display:flex;flex-direction:column;align-items:flex-start;gap:.375rem;margin-top:.75rem} .opt .seg{max-width:100%} @media (max-width:359px){.opt .seg button{padding:.5rem .5rem;font-size:.9375rem}}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
@@ -212,6 +213,7 @@ input[type=checkbox]{width:1.375rem;height:1.375rem;accent-color:var(--brass-fil
 @media (prefers-reduced-motion:no-preference){.pad,.key{transition:background .06s}}
 .lesson .chars.sm{font-size:clamp(1.15rem,min(5vw,5.5vh),1.8rem)} .copy:has(.sm){gap:.4rem}
 @media (max-height:500px){.lesson .chars.sm{font-size:1.15rem} .means:not(:nth-last-child(1)){display:none}}      /* short screens: room for what you typed comes first */
+@media (max-width:350px){.both{flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -364,8 +366,9 @@ const Core = (() => {
   function mergeBest(a, b) { const o = clone(a); for (const k in b) o[k] = typeof b[k] === 'object' ? mergeBest(o[k] || {}, b[k]) : Math.max(o[k] ?? 0, b[k]); return o; }
   function mergeDoc(a, b) {
     const latest = {...a.latest}; for (const k in b.latest) { const x = latest[k], y = b.latest[k]; if (!x || y[1] > x[1] || (y[1] === x[1] && JSON.stringify(y[0]) > JSON.stringify(x[0]))) latest[k] = y; }
-    if (a.epoch !== b.epoch) { const w = clone(a.epoch > b.epoch ? a : b); return {epoch: w.epoch, stats: w.stats, best: w.best, latest}; }   // progress was erased on one device
-    return {epoch: a.epoch, latest, stats: {rx: mergeStats(a.stats.rx, b.stats.rx), tx: mergeStats(a.stats.tx, b.stats.tx)}, best: mergeBest(a.best, b.best)};
+    const log = a.log || b.log ? {log: mergeLog(a.log, b.log)} : {};
+    if (a.epoch !== b.epoch) { const w = clone(a.epoch > b.epoch ? a : b); return {epoch: w.epoch, stats: w.stats, best: w.best, latest, ...log}; }   // progress was erased on one device
+    return {epoch: a.epoch, latest, ...log, stats: {rx: mergeStats(a.stats.rx, b.stats.rx), tx: mergeStats(a.stats.tx, b.stats.tx)}, best: mergeBest(a.best, b.best)};
   }
   const canon = o => o && typeof o === 'object' ? Array.isArray(o) ? '[' + o.map(canon) + ']' : '{' + Object.keys(o).sort().map(k => k + ':' + canon(o[k])) + '}' : JSON.stringify(o);
 
@@ -493,6 +496,7 @@ const Core = (() => {
     }
     return best;
   }
+  const noCalls = (t, ...calls) => calls.reduce((a, c) => c ? a.split(c).join(' ') : a, t);      // so a call such as W1QRS is not read as QRS
   const stem = t => t.replace(/HW(CPY|COPY|CPI)?\?/g, '');
   const hasRst = (t, a, b) => /[345][1-9N][1-9N]/.test(t.split(a).join(' ').split(b).join(' '));
 
@@ -534,7 +538,7 @@ const Core = (() => {
       if (!/AGN|RPT/.test(t) && !(t.includes('?') && t.length <= 14)) return null;
       const p = this.p, has = r => r.test(t);
       if (has(/NAME|OP/)) return `${p.name} ${p.name}`;
-      if (has(/STATE|QTH|ST\?/)) return this.type === 'rag' ? `${p.qth} ${p.state}` : `${p.state} ${p.state}`;
+      if (has(/STATE|QTH|(^|[^R])ST\?/)) return this.type === 'rag' ? `${p.qth} ${p.state}` : `${p.state} ${p.state}`;
       if (has(/RST/)) return `${p.rst} ${p.rst}`;
       if (has(/CALL|CL\?/)) return this.type === 'fd' && !has(/CALL/) ? `${p.class} ${p.class}` : `${p.call} ${p.call}`;
       if (has(/REF|SUMMIT/)) return `${p.ref} ${p.ref}`;
@@ -556,7 +560,7 @@ const Core = (() => {
     }
     step(t) {
       const p = this.p, m = this.me, bye = /73|EE|TU|TNX|SK/.test(t);
-      if (/QRS/.test(t)) return {say: this.last || this.idle() || p.call, slower: true};
+      if (/QRS/.test(noCalls(t, p.call, m.call))) return {say: this.last || this.idle() || p.call, slower: true};
       if (this.phase === 'bye') return {say: this.youRun ? null : (bye ? 'E E' : null), done: true};
       if (!this.youRun && this.phase === 'cq') {
         if (/^(\?|AGN\??|RPT)+$/.test(t)) return {say: this.cq};
@@ -614,10 +618,83 @@ const Core = (() => {
       return this.youRun ? `<BK> ${this.type === 'bkg' ? 'EN EN ' : ''}TU 73 ${m.call}` : this.type === 'sst' || this.type === 'fd' ? mine : `<BK> ${this.rgr} ${mine} <BK>`;
     }
     check(log) {
-      const norm = (f, v) => { v = compact(v || '').replace(/[-/]/g, ''); return f === 'rst' ? v.replace(/N/g, '9').replace(/T/g, '0') : v; };
-      return this.fields.map(f => ({f, truth: this.p[f], got: log[f] || '', ok: norm(f, log[f]) === norm(f, this.p[f]) ||
-        (f === 'qth' && norm(f, log[f]) === norm(f, this.p.qth + this.p.state))}));
+      return this.fields.map(f => ({f, truth: this.p[f], got: log[f] || '', ok: logOk(f, log[f], this.p)}));
     }
+  }
+  // Contest pileup: you call CQ, several stations answer at once, and you work them one at a time.
+  // Replies are lists of transmissions, [{t: text, off: Hz from your tone, spd: times their usual speed, gain, at: delay in s}], sent together.
+  const PILE = {name: 'Contest pileup', about: 'Several stations call you at once: report and state', fields: ['call', 'rst', 'state'], you: 'Run'};
+  class Pileup {
+    constructor(me, size = 3, total = 10, rng = Math.random) {
+      this.type = 'pile'; this.youRun = true; this.me = {call: 'N0CALL', state: '', ...me}; this.size = size; this.total = total; this.rng = rng;
+      this.phase = 'cq'; this.done = false; this.callers = []; this.came = 0; this.worked = 0; this.cur = null;
+    }
+    get fields() { return PILE.fields; }
+    get p() { return this.cur || this.callers.slice().sort((a, b) => b.gain - a.gain)[0] || {call: ''}; }      // for hints: the one being worked, or the strongest
+    start() { return null; }
+    join() {      // each caller gets its own pitch, speed and strength; no two share a pitch
+      while (this.callers.length < this.size && this.came < this.total) {
+        const free = [-240, -160, -80, 0, 80, 160, 240].filter(o => !this.callers.some(c => Math.abs(c.off - o) < 60)), c = makePartner('pota', this.me, this.rng);
+        if (this.callers.some(x => x.call === c.call)) continue;
+        this.callers.push({call: c.call, rst: c.rst, state: c.state, off: pick(free, this.rng) + Math.round(this.rng() * 30 - 15), spd: .85 + this.rng() * .3, gain: .45 + this.rng() * .55}); this.came++;
+      }
+    }
+    one(c, t) { return [{t, off: c.off, spd: c.spd, gain: Math.max(.7, c.gain), at: 0}]; }
+    all(list = this.callers) { return list.map((c, i) => ({t: c.call, off: c.off, spd: c.spd, gain: c.gain, at: i ? this.rng() * .9 : 0})); }
+    idle() { return this.done || this.phase === 'cq' ? null : this.phase === 'ex' ? this.one(this.cur, '?') : this.all(); }
+    receive(raw) {
+      const t = compact(raw), again = /^(\?|AGN|PSE|RPT)+$/.test(t);
+      if (/QRS/.test(noCalls(t, this.me.call, ...this.callers.map(c => c.call)))) return {say: this.phase === 'cq' ? null : this.phase === 'ex' ? this.one(this.cur, this.last) : this.all(), slower: true};
+      if (this.phase === 'cq') {
+        if (!/CQ|QRZ|TEST/.test(t)) return {say: null, note: 'No answer. Call CQ with your call sign.'};
+        if (find(this.me.call, t).d) return {say: null, note: `No answer. Your call did not come through as ${this.me.call}.`};
+        this.join(); this.phase = 'call'; return {say: this.all()};
+      }
+      if (this.phase === 'ex') {
+        const c = this.cur, x = noCalls(t, this.me.call, c.call);
+        if (/(RST|NR)\?/.test(x)) return {say: this.one(c, `${c.rst} ${c.rst}`)};
+        if (/(STATE|ST|QTH)\?/.test(x)) return {say: this.one(c, `${c.state} ${c.state}`)};
+        if (again || /AGN|\?$/.test(x) && !/QRZ/.test(x)) return {say: this.one(c, `${c.rst} ${c.state} ${c.state}`)};
+        if (!/TU|73|QRZ|CQ|TEST|EE|^R/.test(x)) return {say: this.one(c, '?')};
+        this.callers = this.callers.filter(x => x !== c); this.cur = null; this.worked++; const worked = {call: c.call, rst: c.rst, state: c.state};
+        if (!this.callers.length || this.rng() < .8) this.join();
+        if (!this.callers.length) { this.done = true; return {say: null, worked, done: true}; }
+        this.phase = 'call'; return {say: this.all(), worked};
+      }
+      if (again || (/CQ|QRZ|TEST/.test(t) && !this.callers.some(c => t.includes(c.call)))) return {say: this.all()};
+      const mine = t.split(this.me.call).join(' '), hit = this.callers.filter(c => mine.includes(c.call)).sort((a, b) => mine.indexOf(a.call) - mine.indexOf(b.call) || b.call.length - a.call.length)[0];      // the first call sent: K1FTW 5NN also contains W5NN
+      if (hit) {
+        if (!/[1-5][1-9N][1-9N]/.test(mine.split(hit.call).join(' '))) return {say: this.one(hit, `DE ${hit.call}`)};      // your call for them, but no report yet
+        this.cur = hit; this.phase = 'ex'; this.last = `${hit.rst} ${hit.state}`; return {say: this.one(hit, `R UR ${this.last}`)};
+      }
+      const part = mine.replace(/(UR)?([1-5][1-9N][1-9N])+[A-Z]*\??$/, '').replace(/[^A-Z0-9]/g, ''), some = part ? this.callers.filter(c => c.call.includes(part)) : [];
+      if (some.length) return {say: some.length > 1 ? this.all(some) : this.one(some[0], `${some[0].call} ${some[0].call}`)};
+      const near = part.length > 2 ? this.callers.map(c => [find(c.call, part).d + Math.max(0, c.call.length - part.length - 1), c]).sort((a, b) => a[0] - b[0])[0] : null;
+      if (near && near[0] <= 1) return {say: this.one(near[1], `DE ${near[1].call} ${near[1].call}`)};      // one character off: they correct you
+      return {say: null, note: 'No one answered to that. Send part of a call with ?, or AGN to hear them all.'};
+    }
+    suggest() { return this.phase === 'cq' ? `CQ TEST DE ${this.me.call} ${this.me.call}` : this.phase === 'ex' ? `TU ${this.me.call}` : `${this.p.call} 5NN ${this.me.state}`; }
+  }
+
+  /* ---------- Speed of what you sent, and the practice log ---------- */
+  // Overall speed in wpm that makes `tokens` take `secs` when the letters are sent at `cw`. null when there is too little to judge.
+  function sentSpeed(words, secs, cw) {
+    if (words.flat().length < 4 || !(secs > 0)) return null; let best = cw, d = Infinity;
+    for (let w = 5; w <= cw; w += .5) { const x = Math.abs(schedule(words, timing(cw, w)).total - secs); if (x < d) { d = x; best = w; } }
+    return Math.round(best);
+  }
+  const logNorm = (f, v) => { v = compact(v || '').replace(/[-/]/g, ''); return f === 'rst' ? v.replace(/N/g, '9').replace(/T/g, '0') : v; };
+  const logOk = (f, got, p) => logNorm(f, got) === logNorm(f, p[f]) || (f === 'qth' && logNorm(f, got) === logNorm(f, p.qth + p.state));
+  const LOG_MAX = 1000;
+  const mergeLog = (a = [], b = []) => { const m = new Map(); for (const e of [...a, ...b]) if (e && e.id && !m.has(e.id)) m.set(e.id, e); return [...m.values()].sort((x, y) => x.t - y.t || (x.id < y.id ? -1 : 1)).slice(-LOG_MAX); };
+  // ADIF, the file format logging programs share. Every record says it is practice, because the stations do not exist.
+  function adif(log, version) {
+    const clean = v => String(v ?? '').toUpperCase().replace(/[^\x20-\x7E]|[<>]/g, '').trim(), tag = (n, v) => (v = n === 'COMMENT' || /^PROG|^ADIF/.test(n) ? String(v) : clean(v)) ? `<${n}:${v.length}>${v} ` : '';
+    const day = t => new Date(t).toISOString().slice(0, 10).replace(/-/g, ''), time = t => new Date(t).toISOString().slice(11, 19).replace(/:/g, ''), rst = v => logNorm('rst', v);
+    return `CW Trainer practice log. The stations are made up. Do not upload this to LoTW, eQSL, QRZ, POTA or a contest.\n${tag('ADIF_VER', '3.1.4')}${tag('PROGRAMID', 'CW Trainer')}${tag('PROGRAMVERSION', version)}<EOH>\n\n` + log.map(e => {
+      const f = e.f || {}; return tag('CALL', e.c) + tag('QSO_DATE', day(e.t)) + tag('TIME_ON', time(e.t)) + tag('QSO_DATE_OFF', day(e.e)) + tag('TIME_OFF', time(e.e)) + tag('MODE', 'CW') + tag('RST_SENT', rst(e.s)) + tag('RST_RCVD', rst(f.rst)) + tag('STATE', f.state) + tag('NAME', f.name) + tag('QTH', f.qth)
+        + tag('CLASS', f.class) + tag('ARRL_SECT', f.section) + tag('SKCC', f.number) + tag('SOTA_REF', clean(f.ref).replace(/\s+/g, '-')) + tag('STATION_CALLSIGN', e.me) + tag('COMMENT', `PRACTICE, made-up station. ${(TYPES[e.k] || PILE).name}${f.bkg ? ', BKG ' + clean(f.bkg) : ''}. Copied ${e.n} of ${e.of}.`) + '<EOR>\n';
+    }).join('');
   }
   // Cut numbers are written out for the model (5NN -> 599): same meaning, and Google's filter wrongly blocks "5NN 5NN".
   const aiIn = t => t.replace(/\b([1-5])([1-9N])([1-9N])\b/g, (m, a, b, c) => a + b.replace('N', '9') + c.replace('N', '9'));
@@ -783,7 +860,7 @@ ${rag ? '- After the first two turns, chat like a real operator: answer what the
   const wordTokens = w => tokenize(PROSIGNS.includes(w) ? `<${w}>` : w);
   const wordMeans = (kind, w) => kind === 'abbr' ? ABBR[w] : kind === 'exch' ? plain(w) : '';
 
-  return {WORDSETS, makeWords, wordTokens, wordMeans, MORSE, DECODE, PROSIGNS, ORDERS, ALL, TYPES, learned, tokenize, timing, schedule, rampPlan, makeGroups, align, record, acc, pace, slow, missed, tries, weak, topConf, mergeDoc, canon, lessonBags, Keyer, gapLimits, Qso, aiPrompt, aiIn, aiOk, CODES, codesIn, plain, cleanAi, compact, CALLS, CALL_GROUPS, makeCall};
+  return {PILE, Pileup, sentSpeed, logOk, mergeLog, adif, WORDSETS, makeWords, wordTokens, wordMeans, MORSE, DECODE, PROSIGNS, ORDERS, ALL, TYPES, learned, tokenize, timing, schedule, rampPlan, makeGroups, align, record, acc, pace, slow, missed, tries, weak, topConf, mergeDoc, canon, lessonBags, Keyer, gapLimits, Qso, aiPrompt, aiIn, aiOk, CODES, codesIn, plain, cleanAi, compact, CALLS, CALL_GROUPS, makeCall};
 })();
 if (typeof module !== 'undefined') module.exports = Core;
 </script>
@@ -798,7 +875,7 @@ const pct = x => x === null || x === undefined ? '' : Math.round(x * 100) + '%';
 const KEY = 'cwtrainer.v1';
 const DEFAULTS = {
   set: {order:'koch', cw:20, eff:10, tone:600, vol:60, groups:25, maxLen:5, rxOne:false, missWait:2, callCountries:['us'], callExtras:false, callLearned:false, wordKind:'abbr', wordHead:false, wordLearned:true, rxNoise:0, rxShow:'off', noiseKind:'gen', qrn:0, qrm:0, qsb:0, bandRx:false, theme:'auto', accent:'gold', textSize:100, random:true, pass:90, key:'iambicA', swap:false, sendWpm:15, sendEff:10, padLog:false,
-    call:'', name:'', state:'', qth:'', class:'1D', section:'', number:'', bkg:'', qsoWpm:0, qsoCw:0, noise:0, ai:false, aiUrl:'', aiModel:'', aiKey:'', syncUrl:'', syncCode:''},
+    call:'', name:'', state:'', qth:'', class:'1D', section:'', number:'', bkg:'', qsoWpm:0, qsoCw:0, qsoMatch:false, pileSize:3, logFrom:0, noise:0, ai:false, aiUrl:'', aiModel:'', aiKey:'', syncUrl:'', syncCode:''},
   dev: '', epoch: 0, ts: {},
   stats: {rx:{}, tx:{}}, level: {rx:{koch:0, licw:0}, tx:{koch:0, licw:0}}, best: {rx:{}, tx:{}}
 };
@@ -816,11 +893,11 @@ queueMicrotask(() => { let n = 0; for (const k of ['call', 'name', 'state', 'qth
 let lastT = 0; const stamp = () => lastT = Math.max(Date.now(), lastT + 1);      // never repeats, so two tries never look like one
 
 /* ---------- sync ---------- */
-const SHARED = ['order', 'cw', 'eff', 'tone', 'groups', 'maxLen', 'rxOne', 'missWait', 'callCountries', 'callExtras', 'callLearned', 'wordKind', 'wordHead', 'wordLearned', 'rxNoise', 'rxShow', 'noiseKind', 'qrn', 'qrm', 'qsb', 'bandRx', 'theme', 'accent', 'random', 'pass', 'sendWpm', 'sendEff', 'call', 'name', 'state', 'qth', 'class', 'section', 'number', 'bkg', 'qsoWpm', 'qsoCw', 'noise'];
+const SHARED = ['order', 'cw', 'eff', 'tone', 'groups', 'maxLen', 'rxOne', 'missWait', 'callCountries', 'callExtras', 'callLearned', 'wordKind', 'wordHead', 'wordLearned', 'rxNoise', 'rxShow', 'noiseKind', 'qrn', 'qrm', 'qsb', 'bandRx', 'theme', 'accent', 'random', 'pass', 'sendWpm', 'sendEff', 'call', 'name', 'state', 'qth', 'class', 'section', 'number', 'bkg', 'qsoWpm', 'qsoCw', 'qsoMatch', 'pileSize', 'logFrom', 'noise'];
 function toDoc() {
   const latest = {};
   for (const k in db.ts) { const [a, b, c] = k.split('.'); latest[k] = [a === 'set' ? db.set[b] : db.level[b][c], db.ts[k]]; }
-  return {epoch: db.epoch, stats: db.stats, best: db.best, latest};
+  return {epoch: db.epoch, stats: db.stats, best: db.best, latest, ...(db.log?.length ? {log: db.log} : {})};
 }
 function fromDoc(d) {
   db.epoch = d.epoch; db.stats = d.stats; db.best = d.best;
@@ -829,6 +906,7 @@ function fromDoc(d) {
     if (a === 'set' && SHARED.includes(b) && typeof v === typeof DEFAULTS.set[b]) db.set[b] = v; else if (a === 'level' && db.level[b]?.[c] !== undefined && Number.isInteger(v)) db.level[b][c] = v; else continue;
     db.ts[k] = t;
   }
+  db.log = Core.mergeLog(db.log, Array.isArray(d.log) ? d.log : []).filter(e => e.t > db.set.logFrom);      // logFrom: when the log was last cleared
   save();
 }
 const goodDoc = d => d && typeof d === 'object' && Number.isFinite(d.epoch) && d.stats?.rx && d.stats?.tx && d.best?.rx && d.best?.tx && d.latest && typeof d.latest === 'object';
@@ -1019,6 +1097,21 @@ const Audio_ = {
     o.onended = () => { if (this.cur === h) this.cur = null; fin(!h.stopped); };
     this.cur = h; return h.done;
   },
+  // Several stations at once, each with its own pitch, speed and strength: [{t, off, spd, gain, at}]. c and w are their usual speeds.
+  pile(list, c, w) {
+    this.stop(); const ctx = this.on(), t0 = ctx.currentTime + .08, tone = S().tone, out = ctx.createGain(), r = .005, os = []; let end = 0, left = list.length; out.connect(this.out);
+    let fin; const h = {ctx, t0, now: () => ctx.currentTime - (ctx.outputLatency || 0), starts: [], done: new Promise(res => fin = res)};
+    for (const x of list) {
+      const cw = Math.max(5, c * x.spd), {events, total} = Core.schedule(Core.tokenize(x.t), Core.timing(cw, Math.min(cw, w * x.spd))), o = ctx.createOscillator(), g = ctx.createGain(), v = x.gain / Math.max(1, Math.sqrt(list.length) * .8), a = t0 + x.at;
+      o.frequency.value = tone + x.off * (x.off < 0 ? Math.min(1, (tone - 220) / 260) : 1); g.gain.value = 0; let to = g;      // a low tone leaves less room below it
+      if (this.band('qsb')) { const q = ctx.createGain(), n = Math.max(2, Math.ceil((total + .1) * 20)), cv = new Float32Array(n); for (let i = 0; i < n; i++) cv[i] = this.fade(a + x.off + i / (n - 1) * (total + .1)); q.gain.setValueCurveAtTime(cv, a, total + .1); g.connect(q); to = q; }
+      o.connect(g); to.connect(out);
+      for (const e of events) { g.gain.setValueAtTime(0, a + e.t); g.gain.linearRampToValueAtTime(v, a + e.t + r); g.gain.setValueAtTime(v, a + e.t + e.d - r); g.gain.linearRampToValueAtTime(0, a + e.t + e.d); }
+      o.start(a); o.stop(a + total + .02); end = Math.max(end, a + total); os.push(o); o.onended = () => { if (--left || h.stopped) return; if (this.cur === h) this.cur = null; out.disconnect(); fin(true); };
+    }
+    h.end = end; h.halt = () => { out.disconnect(); for (const o of os) try { o.stop(); } catch (e) {} fin(false); };
+    this.cur = h; return h.done;
+  },
   // Everything plays through one level control, so moving the slider changes sound that is already playing
   level() { if (this.ctx && !this.stale) this.out.gain.setTargetAtTime(this.vol(), this.ctx.currentTime, .015); },
   // Index of the character being heard now, allowing for the delay the browser reports for headphones. -1: none yet
@@ -1152,7 +1245,7 @@ const setChars = cs => cs.map(c => Core.PROSIGNS.includes(c) ? `<span style="tex
 let tab = 'rx', custom = {rx: null, tx: null}, qsoSetup = {type: 'pota', youRun: false}, lesson = null, qso = null, note = '';
 
 /* ---------- help ---------- */
-const APP_VERSION = '1.1.0-beta.3';      // shown at the bottom of Settings; raise it for each release
+const APP_VERSION = '1.1.0-beta.4';      // shown at the bottom of Settings; raise it for each release
 let backTo = 'rx', helpAt = '';
 // What the browser says about the sound, for finding out why there is none
 function soundInfo() {
@@ -1175,10 +1268,12 @@ const HELP = [
     <p>A web page cannot tell when you plug one in. Use <b>Test a paddle</b> on the Send page to see what arrives from each side, change your speed, and switch between mode A, mode B and one at a time.</p>
     <h3>If you get extra dits or dahs</h3><ul><li><b>Bluetooth headphones</b> play the tone late, so you hold the paddle too long. Use the speaker or wired headphones for sending.</li><li><b>Mode B</b> adds one more element after you let go of a squeeze. If you were not expecting it, choose mode A.</li><li><b>An extra element at the end</b>, such as G coming out as Q or P as .--.-, means the first paddle was still held when the last element finished. In modes A and B that counts as a squeeze. <b>One at a time</b> ignores a paddle that was already held when you pressed the other one, until you let go of it. It suits touch screens and anyone who does not squeeze. Squeezing does nothing in that mode.</li><li><b>Timing</b> appears under a wrong character and in the paddle test: when each paddle went down (↓) and up (↑), in milliseconds from the first press. It shows which paddle was still down when the extra element started.</li><li>Lower your sending speed until each character comes out clean.</li></ul>`],
   ['qso', 'Practice QSOs', () => `<p>Choose a kind of contact and whether you call CQ or answer one. The stations are made up.</p>
-    <dl class="hl"><dt>Your turn</dt><dd>Key it or type it. Your turn ends after a pause, which is shorter after K, BK or SK.</dd><dt>Show their text</dt><dd>Shows what they send, highlights the current letter, and puts it in plain English. On smaller screens the plain English is below the paddles.</dd><dt>What do I send?</dt><dd>Suggests your next transmission and stays on until you hide it.</dd><dt>The log</dt><dd>Write down what you copy, then tap Check my log.</dd><dt>Band noise</dt><dd>Adds hiss. Start around a quarter.</dd></dl>
+    <dl class="hl"><dt>Your turn</dt><dd>Key it or type it. Your turn ends after a pause, which is shorter after K, BK or SK.</dd><dt>Show their text</dt><dd>Shows what they send, highlights the current letter, and puts it in plain English. On smaller screens the plain English is below the paddles.</dd><dt>What do I send?</dt><dd>Suggests your next transmission and stays on until you hide it.</dd><dt>Repeat (AGN)</dt><dd>Plays their last transmission again. It does not move the contact along.</dd><dt>Match my sending speed</dt><dd>On the QSO page. They answer at the speed you key, spacing included, as a considerate operator would. Typed answers do not change it.</dd><dt>The log</dt><dd>Write down what you copy, then tap Check my log. After the contact ends, that also saves it in your practice log.</dd><dt>Band noise</dt><dd>Adds hiss. Start around a quarter.</dd></dl>
     <p>Real procedure works: send <b>AGN</b> or <b>?</b> for a repeat, <b>STATE?</b> or <b>NAME?</b> for one item, and <b>QRS</b> to slow them down. If they send part of your call and a question mark, send your call again.</p>
     <h3>AI partner</h3><p>The built-in partner follows a script and needs no internet. If your copy came from a server with an AI key, you can turn on the AI partner in Settings for freer conversation. It sends your station details and what you send to the AI provider. If it cannot answer, the built-in partner takes over.</p>`],
   ['progress', 'Progress and weak characters', () => `<p>The app remembers your last 20 tries of each character. After three tries, anything below 90% counts as weak. In receiving, a slow character counts as weak too, even if you get it right. Receiving and sending are tracked separately.</p><p><b>Response time</b> is under each receiving character on the Progress page once it has three timed answers. It runs from the end of the sound to your key press, and is the middle of your last 10. Only right answers to a character sent on its own are timed, so <b>Single letters only</b> fills it in fastest. If you need Play again, that time is included. Pauses over 10 seconds are left out. Wireless headphones can make the times longer.</p><p><b>Slow</b> means over a second and at least half as long again as your usual character. It needs times for three characters to compare. When the weak list has a slow character in it, the first half of that lesson is one character at a time, so new times can take it off the list.</p><p>Weak characters fill the third step of each level and are picked for you under <b>Build your own drill</b>, where you can add or remove any. If you quit a lesson early, the characters you answered still count.</p>`],
+  ['pile', 'Contest pileup and the practice log', () => `<p><b>Contest pileup</b> is at the end of the kinds of contact on the QSO page. You call CQ, and two to six stations answer at once, each on its own pitch, speed and strength. You work ten of them.</p><ol><li>Send <b>CQ TEST DE</b> and your call.</li><li>Pick one station. Send its call and a report, such as <b>K7ABC 5NN OR</b>. If you caught only part, send that with a question mark, such as <b>K7?</b>, and only the stations that match come back.</li><li>Type what you copy in the boxes. <b>AGN</b>, <b>RST?</b> and <b>STATE?</b> ask for a repeat.</li><li>Send <b>TU</b>. That logs the station, shows what you got right, and the rest call again.</li></ol><p>If you get one character of a call wrong, that station sends its call again to correct you.</p>
+    <p><b>Practice log</b>, on the QSO page, keeps your last 1,000 contacts and syncs with your progress. Its score is from the first time you checked, before the answers were shown. <b>Export ADIF</b> saves a file that logging programs can read. The stations are made up and every record says so: do not upload it to LoTW, eQSL, QRZ or POTA. It has no band or frequency, so some programs may ask for one.</p>`],
   ['band', 'Band noise, QRM, QSB and QRN', () => `<p>Set these under Settings, Band conditions, or on the QSO page before you start.</p><dl class="hl"><dt>Band noise</dt><dd>What the noise sliders play: <b>Generated</b> hiss, or <b>Recorded on the air</b>, a loop of real noise from a quiet stretch of HF. The recording needs the app opened from a web address.</dd><dt>Other stations (QRM)</dt><dd>One, two or three made-up stations near your frequency. Learn to hold on to one pitch and ignore the rest.</dd><dt>Fading (QSB)</dt><dd>The other station fades down and back up over several seconds. Deep fading can drop below the noise, so ask for a repeat.</dd><dt>Static crashes (QRN)</dt><dd>Bursts of static, as from distant lightning. They can hide a dit.</dd></dl><p>QSOs always use QRM, QSB and QRN when they are set. Receiving lessons use them only if you turn on <b>Use in receiving lessons too</b>. Your answers still count, so expect lower accuracy.</p>`],
   ['look', 'Themes and text size', () => `<p>Settings, Look has nine themes. <b>Auto</b> follows your device's light or dark setting. <b>Night red</b> keeps your night vision when you operate in the dark. <b>Terminal</b> is green on black and <b>Console</b> is amber on black.</p><p>Some themes let you pick an accent color; the others have their own. The theme and accent sync to your other devices. Text size stays on each device, so a phone and a tablet can differ.</p>`],
   ['sync', 'Sync, backup and privacy', () => `<p>Your progress and settings stay in this browser on this device. Nothing is sent anywhere unless you turn on sync or the AI partner.</p><ul><li><b>Sync</b> needs a server that someone runs. Enter its code under Settings on each device. Results from different devices are combined, and lessons work without the server.</li><li><b>One code is one person.</b> Two people who use the same code share the same progress.</li><li><b>Backup:</b> Progress, then Save to a file. Loading a file adds to what is there.</li><li>Clearing the browser's data erases progress that is not synced or saved.</li></ul>`],
@@ -1276,7 +1371,7 @@ function progress() {
   return `${head('Progress', 'progress')}<p class="muted"><b class="pc">Percent right</b> covers the last 20 tries of each character. <b class="tm">Seconds</b> are your usual time to answer a character sent on its own, from the end of the sound. Tries are in gray. <b class="red">Red</b> means weak: below 90%, or slow for you.</p>${block('rx', 'Receiving')}${block('tx', 'Sending')}
   <h2>Back up or reset</h2><p class="muted small">${S().syncCode ? 'This device syncs. ' + esc(syncMsg) : 'Progress is stored on this device only. Turn on sync in Settings to share it between devices.'} Loading a file adds its results to what is here.</p>
   <div class="row"><button class="btn" data-act="export">Save to a file</button><button class="btn" data-act="import">Load from a file</button><button class="btn" data-act="reset">${note === 'reset' ? (S().syncCode ? 'Tap again to erase it on every device' : 'Tap again to erase all progress') : 'Erase progress'}</button></div>
-  <input type="file" id="file" accept=".json,application/json" hidden>${note && note !== 'reset' ? `<p role="status">${esc(note)}</p>` : ''}`;
+  <input type="file" id="file" accept=".json,application/json" hidden>${note && !['reset', 'logclear'].includes(note) ? `<p role="status">${esc(note)}</p>` : ''}`;
 }
 const EYE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 20 20 4"/></svg>';
 // Swatch colours: background, text, accent
@@ -1553,49 +1648,74 @@ function applySend() {
 let bandOpen = false;
 const bandWords = () => { const s = S(), a = [s.qrm && ['', 'light', 'medium', 'heavy'][s.qrm] + ' QRM', s.qsb && ['', 'light', 'deep'][s.qsb] + ' QSB', s.qrn && `QRN ${s.qrn}%`].filter(Boolean); return a.length ? a.join(', ') : 'clear'; };
 document.addEventListener('toggle', e => { if (e.target.matches?.('.bandd')) bandOpen = e.target.open; }, true);
+const typeOf = k => k === 'pile' ? Core.PILE : Core.TYPES[k];
 function qsoHome() {
-  const t = Core.TYPES[qsoSetup.type];
-  return `${head('Practice QSO', 'qso')}<p class="muted">${S().call.trim() ? `You are ${esc(S().call)}. ` : ''}${S().ai ? 'Your partner is an AI. If it cannot be reached, the built-in partner answers.' : 'Your partner is built in and works offline.'} <button class="btn plain" data-act="tab" data-v="set">Change</button></p>
-  <div class="types">${Object.entries(Core.TYPES).map(([k, v]) => `<button data-act="qtype" data-v="${k}" aria-pressed="${k === qsoSetup.type}"><b>${v.name}</b><span class="muted small">${v.about}</span></button>`).join('')}</div>
-  <h2>Your part</h2><div class="seg" role="group"><button data-act="qrole" data-v="0" aria-pressed="${!qsoSetup.youRun}">${t.they}</button><button data-act="qrole" data-v="1" aria-pressed="${qsoSetup.youRun}">${t.you}</button></div>
+  const t = typeOf(qsoSetup.type), pile = qsoSetup.type === 'pile';
+  return `${head('Practice QSO', 'qso')}<p class="muted">${S().call.trim() ? `You are ${esc(S().call)}. ` : ''}${pile ? 'The stations are built in and work offline.' : S().ai ? 'Your partner is an AI. If it cannot be reached, the built-in partner answers.' : 'Your partner is built in and works offline.'} <button class="btn plain" data-act="tab" data-v="set">Change</button></p>
+  <div class="types">${[...Object.entries(Core.TYPES), ['pile', Core.PILE]].map(([k, v]) => `<button data-act="qtype" data-v="${k}" aria-pressed="${k === qsoSetup.type}"><b>${v.name}</b><span class="muted small">${v.about}</span></button>`).join('')}</div>
+  ${pile ? `<h2>Stations calling at once</h2><div class="seg" role="group" aria-label="Stations calling at once">${[2, 3, 4, 6].map(n => `<button data-act="pilesize" data-v="${n}" aria-pressed="${S().pileSize === n}">${n}</button>`).join('')}</div><p class="muted small" style="margin-top:.5rem">You call CQ and work ten stations. Send a call you copied and a report, or part of a call with ? to hear just that one.</p>` : `<h2>Your part</h2><div class="seg" role="group"><button data-act="qrole" data-v="0" aria-pressed="${!qsoSetup.youRun}">${t.they}</button><button data-act="qrole" data-v="1" aria-pressed="${qsoSetup.youRun}">${t.you}</button></div>`}
   <h2>Their speed</h2>${speedHtml()}
-  <p class="muted small" style="margin-top:.5rem">Now: ${inWords(theirs().c, theirs().w)}. ${S().qsoWpm || S().qsoCw ? '' : 'This is your lesson speed. '}Slower spacing leaves more time between letters without changing how they sound.</p>
-  ${S().qsoWpm || S().qsoCw ? `<button class="btn" data-act="qwpmsame">Use my lesson speed (${inWords(S().cw, Math.min(S().eff, S().cw))})</button>` : ''}
+  <label class="one"><input type="checkbox" data-set="qsoMatch" ${S().qsoMatch ? 'checked' : ''}><span>Match my sending speed<span class="muted small">They send as fast as you do, measured each time you key. Changing their speed yourself turns this off.</span></span></label>
+  <p class="muted small" style="margin-top:.5rem">Now: ${inWords(theirs().c, theirs().w)}. ${S().qsoMatch ? 'This is your sending speed. ' : S().qsoWpm || S().qsoCw ? '' : 'This is your lesson speed. '}Slower spacing leaves more time between letters without changing how they sound.</p>
+  ${(S().qsoWpm || S().qsoCw) && !S().qsoMatch ? `<button class="btn" data-act="qwpmsame">Use my lesson speed (${inWords(S().cw, Math.min(S().eff, S().cw))})</button>` : ''}
   ${S().call.trim() && S().name.trim() && S().state.trim() ? '' : '<p class="panel" style="margin-top:1rem"><b>First, add your call sign, name and state.</b> Your partner needs them to answer you. <button class="btn" data-act="tab" data-v="set" data-to="station">Add them in Settings</button></p>'}
   <details class="bandd" ${bandOpen ? 'open' : ''}><summary>Band conditions: ${bandWords()}</summary>${bandHtml()}</details>
-  <p style="margin-top:1.125rem"><button class="btn main" data-act="qstart" ${S().call.trim() && S().name.trim() && S().state.trim() ? '' : 'disabled'}>Start</button></p><p class="muted small">Stations are made up. Any match with a real call sign is chance.</p>`;
+  <p style="margin-top:1.125rem"><button class="btn main" data-act="qstart" ${S().call.trim() && S().name.trim() && S().state.trim() ? '' : 'disabled'}>Start</button></p><p class="muted small">Stations are made up. Any match with a real call sign is chance.</p>${logHtml()}`;
+}
+// Practice log: finished contacts, newest first
+function logHtml() {
+  const L = db.log || [], n = L.length, when = t => new Date(t).toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
+  return `<h2>Practice log</h2>${n ? `<div class="panel"><div class="plog">${L.slice(-10).reverse().map(e => `<div><b>${esc(e.c)}</b><span>${typeOf(e.k)?.name || ''}</span><span class="muted small">${when(e.t)}</span><span class="${e.n === e.of ? 'pc' : 'muted'}">${e.n} of ${e.of} right</span></div>`).join('')}</div>${n > 10 ? `<p class="muted small" style="margin:.5rem 0 0">The last 10 of ${n}.</p>` : ''}
+    <div class="row" style="margin-top:.75rem"><button class="btn" data-act="adif">Export ADIF</button><button class="btn" data-act="logclear">${note === 'logclear' ? (S().syncCode ? 'Tap again to clear it on every device' : 'Tap again to clear the log') : 'Clear log'}</button></div>
+    <p class="muted small" style="margin:.5rem 0 0">These stations are made up. Do not upload the file to LoTW, eQSL, QRZ or POTA.</p></div>` : '<p class="muted small">Contacts you finish and log appear here, and can be exported as an ADIF file.</p>'}`;
+}
+function addLog(q, truth, got, first) {
+  const fs = q.e.fields, id = `${db.dev.slice(0, 6)}${stamp().toString(36)}`, sent = q.air.filter(x => x.who === 'me').map(x => x.t.match(/(^|\s)(?:UR\s*)?([1-5][1-9N][1-9N])(?=\s|$)/)?.[2]).filter(Boolean).pop() || '';
+  const f = {}; for (const k of fs) if (k !== 'call' && got[k]?.trim()) f[k] = got[k].toUpperCase().trim();
+  (db.log ||= []).push({id, t: q.t0, e: Date.now(), k: q.e.type, c: got.call.toUpperCase().replace(/\s/g, ''), f, s: sent, n: first ?? fs.filter(k => Core.logOk(k, got[k], truth)).length, of: fs.length, me: q.e.me.call}); db.log = db.log.slice(-1000); save(); syncSoon();
+}
+// A station worked in a pileup: log it and clear the boxes for the next one. The call you sent is logged if you did not type it.
+function pileWorked(q, w) {
+  saveLog(); const got = {rst: '', state: '', ...q.log, call: q.log.call?.trim() || w.call}; addLog(q, w, got);
+  q.res = Core.PILE.fields.map(f => ({f, truth: w[f], ok: Core.logOk(f, got[f], w), none: !got[f]?.trim()})); q.good = (q.good || 0) + (q.res.every(x => x.ok) ? 1 : 0); q.lastCall = w.call;
+  q.log = {}; document.querySelectorAll('[data-log]').forEach(i => i.value = ''); q.t0 = Date.now(); if (q.e.done) q.mins = (Date.now() - q.began) / 60000;
+}
+// How fast you just sent, from the first press to the last element. Kept when there is too little to judge.
+function measure(q, t) {
+  const k = q.key; q.key = null; if (!k?.b) return;
+  const c = Math.round(Math.min(40, Math.max(5, S().key === 'straight' && keyer ? 1200 / keyer.est : S().sendWpm))), w = Core.sentSpeed(Core.tokenize(t.replace(/#/g, '')), (k.b - k.a) / 1000, c); if (w) q.mine = {c, w};
 }
 function startQso() {
   Audio_.on(); const s = S(), me = {}; for (const k of ['call', 'name', 'state', 'qth', 'class', 'section', 'number', 'bkg']) me[k] = s[k].toUpperCase().trim();
   if (!me.call || !me.name || !me.state) return;
   if (qso) { clearTimeout(qso.timer); clearTimeout(qso.idleT); }
-  const e = new Core.Qso(qsoSetup.type, qsoSetup.youRun, me);
-  qso = {e, buf: '', air: [], show: false, status: '', log: {}, result: null, msgs: [], nudges: 0, slow: 0, busy: false, ai: s.ai, aiNote: ''};
+  const pile = qsoSetup.type === 'pile', e = pile ? new Core.Pileup(me, s.pileSize) : new Core.Qso(qsoSetup.type, qsoSetup.youRun, me);
+  qso = {e, buf: '', air: [], show: false, status: '', log: {}, result: null, msgs: [], nudges: 0, slow: 0, busy: false, ai: s.ai && !pile, aiNote: '', t0: Date.now(), began: Date.now(), mine: qso?.mine};
   stage.hidden = false; openKey(qsoSink); drawQso(); Audio_.noise();
   if (qso.ai) { qso.msgs = [{role: 'system', content: Core.aiPrompt(e)}]; if (!e.youRun) askAi('(Start now. Call CQ.)', e.start()); else yourTurn('Call CQ when you are ready.'); }
   else { const t = e.start(); t ? partnerSends(t) : yourTurn('Call CQ when you are ready.'); }
 }
 function yourTurn(msg) {
-  const q = qso; if (!q) return; const over_ = q.e.done && !q.closed; if (over_) q.closed = true; q.status = msg || (q.e.done ? 'QSO finished. Check your log.' : 'Your turn'); statusQ(); if (over_) drawQso();
+  const q = qso; if (!q) return; const over_ = q.e.done && !q.closed; if (over_) q.closed = true; q.status = msg || (q.e.done ? q.e.type === 'pile' ? 'Pileup finished.' : 'QSO finished. Check your log.' : 'Your turn'); statusQ(); if (over_) drawQso();
   clearTimeout(q.idleT); if (q.e.done) return;
   q.idleT = setTimeout(() => { if (qso !== q || q.buf || q.nudges >= 3) return; q.nudges++; const t = q.ai && q.e.phase !== 'bye' ? q.e.phase === 'cq' && q.e.youRun ? null : q.air.filter(x => x.who === 'them').pop()?.t : q.e.idle(); if (t) partnerSends(t); else if (q.e.done) yourTurn(); }, 15000);
 }
 // Their speeds: c for the letters, w overall once the spacing is counted. They follow your lessons until you change them.
 // QRS slows them by 3 wpm: the spacing if it is stretched, otherwise the letters too.
 function theirs() {
-  const s = S(), w0 = s.qsoWpm || Math.min(s.eff, s.cw), c0 = s.qsoCw || Math.max(s.cw, w0), w1 = Math.min(w0, c0), w = Math.max(3, w1 - (qso?.slow || 0));
+  const s = S(), me = s.qsoMatch ? qso?.mine || {c: s.sendWpm, w: Math.min(s.sendEff, s.sendWpm)} : null, w0 = me?.w || s.qsoWpm || Math.min(s.eff, s.cw), c0 = me?.c || s.qsoCw || Math.max(s.cw, w0), w1 = Math.min(w0, c0), w = Math.max(3, w1 - (qso?.slow || 0));
   return {c: w1 === c0 ? Math.max(5, w) : c0, w: Math.min(w, c0)};
 }
-function setTheirs(c, w) { db.set.qsoCw = c; db.set.qsoWpm = w; if (qso) qso.slow = 0; touch('set.qsoCw'); touch('set.qsoWpm'); save(); syncSoon(); }
+function setTheirs(c, w) { if (S().qsoMatch) { db.set.qsoMatch = false; touch('set.qsoMatch'); } db.set.qsoCw = c; db.set.qsoWpm = w; if (qso) qso.slow = 0; touch('set.qsoCw'); touch('set.qsoWpm'); save(); syncSoon(); }
 const theirsHtml = (label, act) => `<div class="theirs" role="group" aria-label="${label}"><button class="btn" data-act="${act}" data-v="-1" aria-label="Slower">−</button><div><span class="muted small">${label}</span><output class="${act}" aria-live="polite"></output></div><button class="btn" data-act="${act}" data-v="1" aria-label="Faster">+</button></div>`;
 const speedHtml = () => `<div class="both">${theirsHtml('Their letters', 'qcw')}${theirsHtml('Their spacing', 'qwpm')}</div>`;
 // Your dits and dahs the moment they are sent, so late headphones do not matter
 function drawLive() { const o = $('#live'), q = qso; if (o && q) o.innerHTML = q.live ? codeHtml(q.live) : q.lastSent ? `<b>${q.lastSent[0] === '#' ? '■' : setChars([q.lastSent[0]])}</b>${codeHtml(q.lastSent[1])}` : '<span class="muted small">Your dits and dahs show here</span>'; }
 const inWords = (c, w) => w < c ? `letters at ${c} wpm, spaced out to ${w} wpm` : `${w} wpm, normal spacing`;
 function drawSpeed() { const {c, w} = theirs(); document.querySelectorAll('.qcw').forEach(o => o.textContent = `${c} wpm`); document.querySelectorAll('.qwpm').forEach(o => o.textContent = w === c ? 'normal' : `${w} wpm`); document.querySelectorAll('.mwpm').forEach(o => o.textContent = `${S().sendWpm} wpm`); }
-async function partnerSends(t, again = false) {
-  const q = qso; clearTimeout(q.idleT); q.status = 'They are sending'; if (!again) q.air.push({who: 'them', t}); q.sending = true; q.words = 0; q.line = q.air.length - 1; drawAir(); statusQ();
-  const {c, w} = theirs(), done = Audio_.play(Core.tokenize(t), Core.timing(c, w)); drawSpeed();
+async function partnerSends(say, again = false) {
+  const q = qso, many = Array.isArray(say), t = many ? say.map(x => x.t).join(' ') : say; q.lastSay = say; clearTimeout(q.idleT); q.status = 'They are sending'; if (!again) q.air.push({who: 'them', t}); q.sending = true; q.words = 0; q.line = q.air.length - 1; drawAir(); statusQ();
+  const {c, w} = theirs(), done = many ? Audio_.pile(say, c, w) : Audio_.play(Core.tokenize(t), Core.timing(c, w)); drawSpeed();
   q.line = q.air.length - 1; q.sound = Audio_.cur; q.words = 0; followText(q, q.sound); const whole = await done; if (!q.sound || q.sound !== Audio_.cur && !Audio_.cur) { q.sending = false; if (qso === q) drawCodes(); }
   if (q.sound && q.sound !== Audio_.cur) { q.line = -1; markChar(-1); }
   if (whole && qso === q && !Audio_.cur) yourTurn();
@@ -1612,18 +1732,20 @@ function markChar(i) {
 const theirText = t => { let i = 0; return Core.tokenize(t).map(w => w.map(c => `<span data-i="${i++}">${esc(Core.PROSIGNS.includes(c) ? `<${c}>` : c)}</span>`).join('')).join(' '); };
 const qsoSink = {
   down() { const q = qso; if (q) { clearTimeout(q.timer); clearTimeout(q.idleT); if (q.status !== 'Sending') { q.status = 'Sending'; statusQ(); } } },
-  element(e) { const q = qso; if (q) { q.live = (q.live || '') + e; drawLive(); } },
+  element(e) { const q = qso; if (q) { const n = performance.now(), dit = 1200 / S().sendWpm; if (S().key === 'straight') { q.key ||= {a: n}; q.key.b = n; } else { q.key ||= {a: n}; q.key.b = n + (e === '-' ? 3 : 1) * dit; } q.live = (q.live || '') + e; drawLive(); } },
   char(c, p) { const q = qso; if (!q) return; q.live = ''; q.lastSent = [c, p]; drawLive(); q.buf += Core.PROSIGNS.includes(c) ? `<${c}>` : c; drawAir(); armOver(); },
   word() { if (qso?.buf) { qso.buf += ' '; armOver(); } }
 };
 function armOver() {      // your turn ends after a pause: short after K, BK, KN, SK or AR, longer otherwise
   const q = qso, last = q.buf.trim().split(/\s+/).pop(), tm = rxTiming(); clearTimeout(q.timer);
+  if (q.e.type === 'pile') return void (q.timer = setTimeout(over, Math.max(1500, sendTiming().wordGap * 1500)));      // a contest moves faster
   q.timer = setTimeout(over, /^(K|<?(BK|KN|SK|AR)>?)$/.test(last) || /<(BK|KN|SK|AR)>$/.test(last) ? 1800 : Math.max(3000, tm.wordGap * 2500));
 }
 function over() {
-  const q = qso; if (!q || !q.buf.trim() || q.busy) return; clearTimeout(q.timer); const t = q.buf.trim(); q.buf = ''; q.nudges = 0; q.air.push({who: 'me', t}); drawQso();
+  const q = qso; if (!q || !q.buf.trim() || q.busy) return; clearTimeout(q.timer); const t = q.buf.trim(); q.buf = ''; q.nudges = 0; measure(q, t); q.air.push({who: 'me', t});
+  const pile = q.e.type === 'pile' && !q.e.done ? q.e.receive(t.replace(/#/g, '')) : null; if (pile?.worked) pileWorked(q, pile.worked); drawQso();
   if (q.e.done) return yourTurn();
-  const heard = t.replace(/#/g, ''), step = q.e.phase, r = q.ai ? planned(q.e, heard) : q.e.receive(heard); if (r.slower) q.slow += 3;
+  const heard = t.replace(/#/g, ''), step = q.e.phase, r = pile || (q.ai ? planned(q.e, heard) : q.e.receive(heard)); if (r.slower) q.slow += 3;
   // Whether your call and report were copied is decided here, not by the AI, so the hints and the contact never drift apart
   const stuck = r.say && ((/\?$/.test(r.say) && !/HW( CPY)?\?$/.test(r.say)) || (step === q.e.phase && (step === 'cq' || step === 'call')));
   if (q.ai && r.say && !stuck) return askAi(heard || '?', r.say);
@@ -1666,14 +1788,19 @@ function planned(e, t) {
 const LABEL = {call: 'Call', rst: 'Report', state: 'State', ref: 'Summit', name: 'Name', class: 'Class', section: 'Section', number: 'Number', bkg: 'BKG number', qth: 'QTH'};
 function drawQso() {
   const q = qso, e = q.e; saveLog();
-  paint(`<div class="row between"><b>${Core.TYPES[e.type].name}: ${e.youRun ? Core.TYPES[e.type].you : Core.TYPES[e.type].they}</b>${q.ending ? '' : '<button class="btn" data-act="qend">End</button>'}</div>
-  ${q.ending ? `<div class="panel row between" role="alertdialog" aria-label="End this QSO?"><b>End this QSO?</b><div class="row"><button class="btn" data-act="quit">Quit</button><button class="btn main" data-act="qstay">Keep going</button></div></div>` : ''}
-  <div class="row between" style="margin:.625rem 0"><p id="qstat" role="status" style="font-size:1.15rem;font-weight:650;margin:0"></p>${speedHtml()}</div>${q.aiNote ? `<p class="small muted">${esc(q.aiNote)}</p>` : ''}${q.closed ? `<div class="row" style="margin-bottom:.625rem"><button class="btn main" data-act="qstart">Next QSO</button><span class="muted small">Same kind of contact, new station. To check your copy, fill in the log and tap Check my log.</span></div>` : ''}<div class="panel air" id="air"></div>
-  <div class="row" style="margin-bottom:.75rem"><button class="btn" data-act="qshow">${q.show ? 'Hide their text' : 'Show their text'}</button><button class="btn" data-act="qtip" aria-pressed="${showTip}">${showTip ? 'Hide what I send' : 'What do I send?'}</button>${volHtml()}<label class="nz"><span class="muted small">Band noise</span><input type="range" id="s-noise" data-set="noise" min="0" max="100" step="5" aria-label="Band noise"></label></div>
+  const pile = e.type === 'pile';
+  // In a pileup the log boxes come right after what is on the air, because you fill them in as you go
+  const logP = `  <div class="panel"><div class="logf">${e.fields.map(f => `<label>${LABEL[f]}<input type="text" data-log="${f}" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>`).join('')}</div>
+    ${pile ? `<p class="small" style="margin:.75rem 0 0">${q.res ? `<b>${esc(q.lastCall)}</b> logged: ${q.res.map(x => `${LABEL[x.f].toLowerCase()} ${x.ok ? 'right' : `${x.none ? 'not written down, ' : ''}was ${esc(x.truth)}`}`).join(', ')}.` : '<span class="muted">Type what you copy. Sending TU logs the station and clears the boxes.</span>'}</p>` : ''}
+    ${q.saved ? `<p class="small" style="margin:.75rem 0 0">${esc(q.saved)}</p>` : ''}${q.result ? `<p style="margin:.75rem 0 0">${q.result.map(r => `<b>${LABEL[r.f]}</b> ${r.ok ? 'right' : `was ${esc(r.truth)}`}`).join(', ')}.</p>` : ''}
+    ${pile ? '' : `<div class="row" style="margin-top:.75rem"><button class="btn" data-act="qcheck">Check my log</button>${q.closed ? '' : '<button class="btn" data-act="qstart">New QSO</button>'}</div>`}</div>`;
+  paint(`<div class="row between"><b>${pile ? `${Core.PILE.name} <span class="muted small">· ${e.worked} of ${e.total} worked</span>` : `${Core.TYPES[e.type].name}: ${e.youRun ? Core.TYPES[e.type].you : Core.TYPES[e.type].they}`}</b>${q.ending ? '' : '<button class="btn" data-act="qend">End</button>'}</div>
+  ${q.ending ? `<div class="panel row between" role="alertdialog" aria-label="End this QSO?"><b>End this ${pile ? 'pileup' : 'QSO'}?</b><div class="row"><button class="btn" data-act="quit">Quit</button><button class="btn main" data-act="qstay">Keep going</button></div></div>` : ''}
+  <div class="row between" style="margin:.625rem 0"><p id="qstat" role="status" style="font-size:1.15rem;font-weight:650;margin:0"></p>${speedHtml()}</div>${q.aiNote ? `<p class="small muted">${esc(q.aiNote)}</p>` : ''}${q.closed ? `<div class="row" style="margin-bottom:.625rem"><button class="btn main" data-act="qstart">${pile ? 'New pileup' : 'Next QSO'}</button><span class="${pile ? '' : 'muted small'}">${pile ? `${e.worked} worked, ${q.good || 0} with everything right, ${Math.round(e.worked * 60 / Math.max(.2, q.mins || 1))} an hour` : 'Same kind of contact, new station. To check your copy, fill in the log and tap Check my log.'}</span></div>` : ''}<div class="panel air" id="air"></div>
+${pile ? logP : ''}
+  <div class="row" style="margin-bottom:.75rem"><button class="btn" data-act="qshow">${q.show ? 'Hide their text' : 'Show their text'}</button><button class="btn" data-act="qtip" aria-pressed="${showTip}">${showTip ? 'Hide what I send' : 'What do I send?'}</button><button class="btn" data-act="qagn">Repeat (AGN)</button>${volHtml()}<label class="nz"><span class="muted small">Band noise</span><input type="range" id="s-noise" data-set="noise" min="0" max="100" step="5" aria-label="Band noise"></label></div>
   ${showTip ? '<div class="panel"><p id="qhint" style="font-family:var(--mono);margin:0"></p><p id="qmean" class="small muted" style="margin:.25rem 0 0"></p></div>' : ''}
-  <div class="panel"><div class="logf">${e.fields.map(f => `<label>${LABEL[f]}<input type="text" data-log="${f}" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>`).join('')}</div>
-    ${q.result ? `<p style="margin:.75rem 0 0">${q.result.map(r => `<b>${LABEL[r.f]}</b> ${r.ok ? 'right' : `was ${esc(r.truth)}`}`).join(', ')}.</p>` : ''}
-    <div class="row" style="margin-top:.75rem"><button class="btn" data-act="qcheck">Check my log</button>${q.closed ? '' : '<button class="btn" data-act="qstart">New QSO</button>'}</div></div>
+${pile ? '' : logP}
   <form class="row" id="qform" style="flex-wrap:nowrap"><input type="text" id="qtype" aria-label="Type instead of keying" placeholder="Or type it" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn">Send</button></form>
   <div class="dock side"><div class="row between mine"><div id="live" aria-hidden="true"></div>${theirsHtml('My speed', 'mwpm')}</div>${padsHtml().replace('pads side', 'pads')}</div>`);
   drawLive(); $('#s-noise').value = S().noise;
@@ -1750,7 +1877,16 @@ const ACT = {
   qwpm: d => { const {c, w} = theirs(); setTheirs(c, Math.min(c, Math.max(3, w + +d.v))); qso ? drawSpeed() : render(); }, qwpmsame: () => { setTheirs(0, 0); render(); },
   qtype: d => { qsoSetup.type = d.v; render(); }, qrole: d => { qsoSetup.youRun = d.v === '1'; render(); }, qstart: () => { document.querySelectorAll('[data-log]').forEach(i => i.value = ''); Audio_.stop(); startQso(); },
   qend: () => { if (qso.e.done || !qso.air.some(x => x.who === 'me')) return closeStage(); qso.ending = true; drawQso(); $('[data-act=qstay]').focus({preventScroll: true}); }, qstay: () => { qso.ending = false; drawQso(); },
-  qshow: () => { qso.show = !qso.show; drawQso(); }, qtip: () => { showTip = !showTip; drawQso(); }, qcheck: () => { saveLog(); qso.result = qso.e.check(qso.log); drawQso(); },
+  qshow: () => { qso.show = !qso.show; drawQso(); }, qtip: () => { showTip = !showTip; drawQso(); }, qcheck: () => {
+    saveLog(); const q = qso; q.result = q.e.check(q.log); q.first ??= q.result.filter(x => x.ok).length;      // the score is from the first check, before the answers were shown
+    if (q.closed && !q.logged) { if (q.log.call?.trim()) { q.logged = true; addLog(q, q.e.p, q.log, q.first); q.saved = 'Saved in your practice log.'; } else q.saved = 'Not saved. Enter their call first.'; }
+    drawQso();
+  },
+  // Hear their last transmission again, as if you had sent AGN. It does not move the contact along.
+  qagn: () => { const q = qso; if (!q || q.busy || !q.lastSay) return; clearTimeout(q.timer); q.buf = ''; q.live = ''; q.key = null; keyer?.reset(); const again = q.sending && !!Audio_.cur; if (!again) q.air.push({who: 'me', t: 'AGN'}); partnerSends(q.lastSay, again); },
+  pilesize: d => { db.set.pileSize = +d.v; touch('set.pileSize'); save(); syncSoon(); const y = scrollY; render(); scrollTo(0, y); },
+  adif: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([Core.adif(db.log, APP_VERSION)], {type: 'text/plain'})); a.download = 'cw-trainer-practice-log.adi'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
+  logclear: () => { const y = scrollY; if (note !== 'logclear') note = 'logclear'; else { note = ''; db.log = []; db.set.logFrom = stamp(); touch('set.logFrom'); save(); syncSoon(200); } render(); scrollTo(0, y); },
   aitest: async () => { const o = $('#aistat'); o.textContent = 'Trying…'; try { const t = await aiCall([{role: 'user', content: 'Reply with only this word: QSL'}]); o.textContent = `Working. It replied: ${t.slice(0, 40)}`; } catch (e) { o.textContent = e.message; } },
   export: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(toDoc(), null, 1)], {type: 'application/json'})); a.download = 'cw-trainer-progress.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
   peek: (d, b) => { const i = $('#' + d.v), show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.setAttribute('aria-pressed', show); b.setAttribute('aria-label', b.getAttribute('aria-label').replace(/^\w+/, show ? 'Hide' : 'Show')); },
@@ -1775,7 +1911,7 @@ document.addEventListener('input', e => {
     applySend();
   }
   if (!stage.hidden && (k === 'cw' || k === 'eff')) drawRxSpeed();
-  if (['callExtras', 'callLearned', 'wordHead', 'wordLearned'].includes(k)) { touch('set.' + k); save(); syncSoon(); const y = scrollY; render(); scrollTo(0, y); return; }
+  if (['callExtras', 'callLearned', 'wordHead', 'wordLearned', 'qsoMatch'].includes(k)) { touch('set.' + k); save(); syncSoon(); const y = scrollY; render(); scrollTo(0, y); return; }
   if (['noise', 'rxNoise', 'qrn', 'bandRx'].includes(k)) Audio_.noise(); if (k === 'qrn') { const w = $('.bandd summary'); if (w) w.textContent = 'Band conditions: ' + bandWords(); } if (k === 'rxNoise') stageIn.querySelectorAll('[data-noise]').forEach(o => o.textContent = S().rxNoise ? S().rxNoise + '%' : 'off'); if (k === 'vol') { Audio_.level(); drawVol(); }
   if (SHARED.includes(k)) touch('set.' + k);
   save(); syncSoon();
@@ -1821,7 +1957,7 @@ function soundBack(e) {
   const ctx = Audio_.on(); if (!lost) return; const pad = !!e.target.closest?.('.pad, input, [data-act]');
   ctx.resume().then(() => {
     if (!lost || ctx !== Audio_.ctx || ctx.state !== 'running') return; const {cut} = lost; lost = null; Audio_.noise();
-    if (qso) { const t = qso.air.filter(x => x.who === 'them').pop()?.t; if (cut && t && !pad && !qso.buf && !qso.busy) partnerSends(t, true); else if (!qso.busy && !Audio_.cur) yourTurn(); }
+    if (qso) { const t = qso.air.filter(x => x.who === 'them').pop()?.t; if (cut && t && !pad && !qso.buf && !qso.busy) partnerSends(qso.lastSay || t, true); else if (!qso.busy && !Audio_.cur) yourTurn(); }
     else if (lesson?.dir === 'rx' && lesson.phase === 'playing') { drawLesson(); if (!Audio_.cur) playGroup(); } else if (lesson) drawLesson();
   }).catch(() => {});
 }

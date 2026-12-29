@@ -8,7 +8,7 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 
 | Version | Date | Main change |
 |---|---|---|
-| [1.1.0](#110) | In progress | Themes, band conditions, words, and more to come |
+| [1.1.0](#110) | In progress | Themes, band conditions, words, contest pileup and practice log |
 | [1.0.0](#100) | Dec 29, 2026 | First numbered version |
 | [0.20.2](#0202) | Dec 26, 2026 | Call signs moved on the Receive page |
 | [0.20.1](#0201) | Dec 26, 2026 | Squeezed buttons fixed |
@@ -49,7 +49,12 @@ In progress on the `feature/1.1` branch; not released
 - **New:** Band conditions, under Settings and on the QSO page: other stations nearby (QRM), fading (QSB) and static crashes (QRN). They are used in QSOs, and in receiving lessons if you turn that on.
 - **New:** Words and exchanges, on the Receive page: CW abbreviations with their meanings, common words, and short phrases from contacts. They can keep to the characters you have learned.
 - **New:** Head copy for words and exchanges: listen without typing, show the answer, and say whether you had it.
+- **New:** Contest pileup, a practice QSO in which two to six stations call you at once, each on its own pitch, speed and strength. You work ten of them.
+- **New:** a practice log of finished contacts on the QSO page, which syncs with your progress and exports as an ADIF file. The stations are made up, so do not upload the file to LoTW, eQSL, QRZ or POTA.
+- **New:** Repeat (AGN) in a QSO plays the other station's last transmission again.
+- **New:** Match my sending speed, on the QSO page: the other station sends as fast as you do.
 - **Changed:** the generated band noise is now steady hiss. Its static crashes moved to the QRN setting, which starts at 0.
+- **Fixed:** in a practice QSO, `RST?` got the state instead of the signal report.
 
 ## 1.0.0
 December 29, 2026
