@@ -347,9 +347,12 @@ const Core = (() => {
     if (kind === 'all') return [{chars: pool.concat(L[level]), p: 1}];
     const w = kind === 'custom' ? custom : weak(stats, pool);
     if (kind === 'custom') return [{chars: w, p: 1}];
-    // 70% weak characters, 15% what they get mistaken for, 15% everything else learned
+    // Weak characters: 35% of the lesson when there is one, 55% for two, 70% for three or more, so one alone does not take over and give itself away.
+    // With few characters learned it is more, so that a weak one always comes up at least twice as often as the others.
+    // Up to 15% is what they get mistaken for, and the rest is everything else learned.
     const conf = [...new Set(w.map(c => topConf(stats[c])).filter(c => c && !w.includes(c) && pool.includes(c)))];
-    return [{chars: w, p: .7}, {chars: conf, p: .15}, {chars: pool.filter(c => !w.includes(c) && !conf.includes(c)), p: .15}];
+    const share = Math.max([0, .35, .55][w.length] ?? .7, 2 * w.length / (w.length + pool.length)), mix = conf.length ? Math.min(.15, 1 - share) : 0, rest = pool.filter(c => !w.includes(c) && !conf.includes(c));
+    return [{chars: w, p: share}, {chars: conf, p: mix}, {chars: rest, p: 1 - share - mix}];
   }
 
   /* ---------- Keyer: iambic A, iambic B, single (one paddle at a time), straight. Times in ms. io supplies the clock, timers and tone. ---------- */
@@ -1035,7 +1038,7 @@ const setChars = cs => cs.map(c => Core.PROSIGNS.includes(c) ? `<span style="tex
 let tab = 'rx', custom = {rx: null, tx: null}, qsoSetup = {type: 'pota', youRun: false}, lesson = null, qso = null, note = '';
 
 /* ---------- help ---------- */
-const APP_VERSION = '1.0.0';      // shown at the bottom of Settings; raise it for each release
+const APP_VERSION = '1.0.1';      // shown at the bottom of Settings; raise it for each release
 let backTo = 'rx', helpAt = '';
 // What the browser says about the sound, for finding out why there is none
 function soundInfo() {
@@ -1052,7 +1055,7 @@ const HELP = [
     <p><b>Single letters only</b> sends one character at a time instead of groups. To work on one letter or a few, turn it on, pick them under Build your own drill, and start the drill.</p>
     <h3>During a lesson</h3><dl class="hl"><dt>Play again</dt><dd>Repeats the group. It does not count against you.</dd><dt>Show code</dt><dd>Shows the dits and dahs of the character you are stuck on. That character counts as missed, so you get more practice on it.</dd><dt>Missed one</dt><dd>Holds the place of a character you did not catch, so you can type the rest.</dd><dt>Done</dt><dd>Checks your answer early, when you typed fewer characters than were sent.</dd><dt>Next</dt><dd>After a mistake, the right answer stays up, and the lesson goes on by itself after 2 seconds, counting down on the button. Tap Next to go sooner. Play again or Show code stops the countdown so you can study it. Settings, Lessons sets the time; 0 always waits for Next.</dd><dt>Bars at the top</dt><dd>One per group. Taller means longer. Green was right, red had a mistake.</dd></dl>
     <h3>With a keyboard</h3><p><kbd>Space</kbd> missed one, <kbd>Enter</kbd> done or next, <kbd>←</kbd> play again, <kbd>↓</kbd> show code. For prosigns: <kbd>=</kbd> BT, <kbd>+</kbd> AR, <kbd>*</kbd> SK, <kbd>&amp;</kbd> BK.</p><p><b>Show dits and dahs</b> (Receive page) is off by default, so you learn each character by its sound. <b>After I answer</b> shows the code of every character once you have answered, without counting against you. <b>While it plays</b> shows each one as it sounds; it helps at first, but you are reading rather than listening, so your response times are not recorded and your accuracy will look better than by ear alone. <b>Band noise</b> (Settings, Sound) chooses what the Noise sliders in lessons and QSOs play: <b>Generated</b> hiss with the odd static crash, or <b>Recorded on the air</b>, a loop of real band noise from a quiet stretch of HF. The recording needs the app opened from a web address. When you send, your dits and dahs appear as you key, and after a mistake the right code is shown with what you keyed below it.</p><h3>Call signs</h3><p>Copy made-up call signs in the formats used in the countries you pick, as you would hear them on the air. The buttons pick a whole region at once, and busier countries come up more often, so North America is mostly US calls with some Canadian and a few Mexican. Your answers count toward each character's results on the Progress page, but not toward passing a level. <b>Only characters I've learned</b> leaves out any prefix, number or letter you have not reached; every call sign needs a number, so it starts working once you have learned one.</p>`],
-  ['speed', 'Speeds: letters and spacing', () => `<p><b>Letters</b> (Character speed in Settings) is how fast each character is sent. <b>Spacing</b> (Effective speed) is the overall speed once the gaps are counted. Slower spacing gives you time to think without changing how a letter sounds. This is called Farnsworth spacing.</p><p><b>When you send</b>, the screen has its own two sliders, which are separate from the receiving ones. <b>Speed</b> (Sending speed in Settings) is how fast the paddles make dits and dahs. <b>Spacing</b> (Sending spacing) decides how long a pause ends a letter or a word. Set it lower than the speed if letters run together or get split while you think.</p>
+  ['speed', 'Speeds: letters and spacing', () => `<p><b>Letters</b> (Character speed in Settings) is how fast each character is sent. <b>Spacing</b> (Effective speed) is the overall speed once the gaps are counted. Slower spacing gives you time to think without changing how a letter sounds. This is called Farnsworth spacing. It also sets the pause between a right answer and the next group; press <kbd>Enter</kbd> to skip that pause.</p><p><b>When you send</b>, the screen has its own two sliders, which are separate from the receiving ones. <b>Speed</b> (Sending speed in Settings) is how fast the paddles make dits and dahs. <b>Spacing</b> (Sending spacing) decides how long a pause ends a letter or a word. Set it lower than the speed if letters run together or get split while you think.</p>
     <p>If it feels too fast, lower the spacing first. Slow letters tempt you to count dits and dahs, which gets in the way later.</p>`],
   ['tx', 'Sending and paddles', () => `<p>Use the on-screen paddles, a straight key, or a real paddle through a VBand-type USB adapter. Those adapters act as a keyboard: left Ctrl is dit and right Ctrl is dah. The <kbd>[</kbd> and <kbd>]</kbd> keys work too.</p>
     <p>A web page cannot tell when you plug one in. Use <b>Test a paddle</b> on the Send page to see what arrives from each side, change your speed, and switch between mode A, mode B and one at a time.</p>
@@ -1200,6 +1203,8 @@ function startLesson(dir, kind) {
   lesson = {dir, kind, order: o, lv, groups, i: 0, marks: [], pool, right: 0, total: 0, missed: {}, intro: kind === 'new', phase: 'intro', typed: [], shown: new Set(), hinted: new Set(), id: Math.random()};
   stage.hidden = false; Audio_.noise(); if (dir === 'tx') openKey(txSink); if (lesson.intro) drawLesson(); else nextGroup();
 }
+// After a right answer, the next group starts one word gap later, so slow spacing slows the whole lesson. nextGroup adds .43 s before the sound.
+const groupPause = () => Math.max(650, rxTiming().wordGap * 1000 - 430);
 function nextGroup() {
   const L = lesson; L.typed = []; L.pats = []; L.shown = new Set(); L.hinted = new Set(); L.res = null; L.live = ''; L.reveal = 0; L.heard = null; L.tap = null; L.times = []; L.mark = keyLog.length;
   if (L.i >= L.groups.length) return finish();
@@ -1263,7 +1268,7 @@ function score() {
   });
   L.marks[L.i] = ok; L.phase = 'review'; save(); drawLesson();
   L.auto = null; if (!ok && S().missWait > 0) autoNext(L);
-  if (ok) { const i = L.i; setTimeout(() => { if (lesson === L && L.i === i && L.phase === 'review') { L.i++; nextGroup(); } }, 650); }
+  if (ok) { const i = L.i; setTimeout(() => { if (lesson === L && L.i === i && L.phase === 'review') { L.i++; nextGroup(); } }, L.dir === 'rx' ? groupPause() : 650); }
 }
 function finish() {
   const L = lesson, s = L.right / L.total; L.phase = 'end'; L.score = s;

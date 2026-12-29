@@ -8,6 +8,7 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 
 | Version | Date | Main change |
 |---|---|---|
+| [1.0.1](#101) | Dec 29, 2026 | Weak character lessons and lesson pace fixed |
 | [1.0.0](#100) | Dec 29, 2026 | First numbered version |
 | [0.20.2](#0202) | Dec 26, 2026 | Call signs moved on the Receive page |
 | [0.20.1](#0201) | Dec 26, 2026 | Squeezed buttons fixed |
@@ -39,6 +40,12 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 | [0.2.0](#020) | Dec 20, 2026 | AI partner through the server |
 | [0.1.1](#011) | Dec 20, 2026 | Sync settings and tablet layout |
 | [0.1.0](#010) | Dec 20, 2026 | First version |
+
+## 1.0.1
+December 29, 2026
+
+- **Fixed:** a weak character lesson with only one weak character sent almost nothing else. One weak character is now about a third of the lesson, and two are about half.
+- **Fixed:** in receiving lessons, the pause between a right answer and the next group now follows the spacing setting. It was always about 1.1 seconds. At 18 wpm with spacing at 8, it is now 2 seconds.
 
 ## 1.0.0
 December 29, 2026
