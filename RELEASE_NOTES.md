@@ -56,6 +56,8 @@ In progress on the `feature/1.1` branch; not released
 - **New:** Match my sending speed, on the QSO page: the other station sends as fast as you do.
 - **New:** sync is set up in the app. The first device taps Set up sync. To add another, tap Add a device, then scan the QR code or enter a six-digit number on the other one. The number works once, for 10 minutes.
 - **Changed:** `server.py` no longer makes a sync code when it first starts. Open the app soon after starting it and tap Set up sync, because the first device to do so owns the code. A server that already has a code keeps it.
+- **New:** Update ready appears when a newer version has been downloaded, with a Reload button. Opening the app twice is no longer needed, except to get this version.
+- **Changed:** the station you are copying stays at the same level when you add noise, static or other stations. It used to get quieter.
 - **Changed:** the generated band noise is now steady hiss. Its static crashes moved to the QRN setting, which starts at 0.
 - **Fixed:** in a practice QSO, `RST?` got the state instead of the signal report.
 - **Fixed:** in a practice QSO that you run, words such as KEENE or TULSA could end the contact, because they contain EE or TU. Only whole words now count as a goodbye.
