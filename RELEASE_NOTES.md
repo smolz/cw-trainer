@@ -9,6 +9,7 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 | Version | Date | Main change |
 |---|---|---|
 | [1.1.0](#110) | In progress | Themes, band conditions, words, contest pileup and practice log |
+| [1.0.1](#101) | Dec 29, 2026 | Weak character lessons and lesson pace fixed |
 | [1.0.0](#100) | Dec 29, 2026 | First numbered version |
 | [0.20.2](#0202) | Dec 26, 2026 | Call signs moved on the Receive page |
 | [0.20.1](#0201) | Dec 26, 2026 | Squeezed buttons fixed |
@@ -55,10 +56,14 @@ In progress on the `feature/1.1` branch; not released
 - **New:** Match my sending speed, on the QSO page: the other station sends as fast as you do.
 - **New:** sync is set up in the app. The first device taps Set up sync. To add another, tap Add a device, then scan the QR code or enter a six-digit number on the other one. The number works once, for 10 minutes.
 - **Changed:** `server.py` no longer makes a sync code when it first starts. Open the app soon after starting it and tap Set up sync, because the first device to do so owns the code. A server that already has a code keeps it.
-- **Changed:** in receiving lessons, the pause between a right answer and the next group now follows the spacing setting. It was always about 1.1 seconds. At 18 wpm with spacing at 8, it is now 2 seconds.
 - **Changed:** the generated band noise is now steady hiss. Its static crashes moved to the QRN setting, which starts at 0.
-- **Fixed:** a weak character lesson with only one weak character sent almost nothing else. One weak character is now about a third of the lesson, and two are about half.
 - **Fixed:** in a practice QSO, `RST?` got the state instead of the signal report.
+
+## 1.0.1
+December 29, 2026
+
+- **Fixed:** a weak character lesson with only one weak character sent almost nothing else. One weak character is now about a third of the lesson, and two are about half.
+- **Fixed:** in receiving lessons, the pause between a right answer and the next group now follows the spacing setting. It was always about 1.1 seconds. At 18 wpm with spacing at 8, it is now 2 seconds.
 
 ## 1.0.0
 December 29, 2026
