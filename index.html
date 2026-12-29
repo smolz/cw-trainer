@@ -20,11 +20,35 @@
   --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
   --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
-@media (prefers-color-scheme:dark){:root{
+@media (prefers-color-scheme:dark){:root:not([data-theme]){color-scheme:dark;
   --bg:#111820; --panel:#1a232d; --ink:#e8edf1; --muted:#9aa8b5; --line:#334250;
   --brass:#e3b04e; --brass-fill:#d9a441; --on-brass:#1d1503;
   --good:#63c493; --time:#7db8f0; --bad:#f08a76; --soft:#25313d;
 }}
+/* Themes (Settings, Look). Auto, above, follows the device. Light and Dark take an accent; the others have their own. */
+:root{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark;--bg:#111820;--panel:#1a232d;--ink:#e8edf1;--muted:#9aa8b5;--line:#334250;--brass:#e3b04e;--brass-fill:#d9a441;--on-brass:#1d1503;--good:#63c493;--time:#7db8f0;--bad:#f08a76;--soft:#25313d}
+:root[data-theme=night]{color-scheme:dark;--bg:#000;--panel:#140202;--ink:#ff4a3d;--muted:#e03a2e;--line:#4a0c08;--brass:#ff6a5c;--brass-fill:#5e0c06;--on-brass:#ff7d70;--good:#ff8a7e;--time:#ff6a5c;--bad:#ffb4ab;--soft:#260504}
+:root[data-theme=terminal]{color-scheme:dark;--bg:#000;--panel:#041006;--ink:#3dff6e;--muted:#27b84f;--line:#0f4a1f;--brass:#7dff9e;--brass-fill:#00d84a;--on-brass:#001a08;--good:#a5ffbd;--time:#6ee8ff;--bad:#ff6b5e;--soft:#08200d;--sans:var(--mono)}
+:root[data-theme=console]{color-scheme:dark;--bg:#0c0904;--panel:#17110a;--ink:#ffb52e;--muted:#c48a1c;--line:#43300d;--brass:#ffd27a;--brass-fill:#ffb000;--on-brass:#1a1000;--good:#e9f27a;--time:#ffe3a8;--bad:#ff7a52;--soft:#241a0c;--sans:var(--mono)}
+:root[data-theme=navy]{color-scheme:dark;--bg:#0a1330;--panel:#122049;--ink:#e6ecff;--muted:#a3b3e0;--line:#2b3e75;--brass:#7cc0ff;--brass-fill:#4f9bff;--on-brass:#03112c;--good:#62e2ad;--time:#a7ceff;--bad:#ff958a;--soft:#1a2b5c}
+:root[data-theme=earth]{--bg:#efe8db;--panel:#faf6ee;--ink:#2e2a1f;--muted:#675c49;--line:#d3c7b0;--brass:#6b4d17;--brass-fill:#b88a3e;--on-brass:#1f1503;--good:#3b6b26;--time:#28677a;--bad:#a63e1c;--soft:#e4dccb}
+:root[data-theme=bright]{--bg:#f5f7ff;--panel:#fff;--ink:#0a0f2c;--muted:#4a5578;--line:#c6cff0;--brass:#5b22e6;--brass-fill:#7a4dff;--on-brass:#fff;--good:#00804f;--time:#0060d0;--bad:#cf0030;--soft:#e8ecfb}
+/* Accents for Auto, Light and Dark */
+:root[data-accent=blue]{--brass:#1f5fa8;--brass-fill:#4a8fe0;--on-brass:#04172b} :root[data-accent=green]{--brass:#1d6f4a;--brass-fill:#3fae78;--on-brass:#032013}
+:root[data-accent=red]{--brass:#a12d1b;--brass-fill:#e6705b;--on-brass:#220804} :root[data-accent=purple]{--brass:#6a3fb8;--brass-fill:#a68ae6;--on-brass:#16092b}
+:root[data-theme=dark][data-accent=blue]{--brass:#7db8f0} :root[data-theme=dark][data-accent=green]{--brass:#63c493} :root[data-theme=dark][data-accent=red]{--brass:#f08a76} :root[data-theme=dark][data-accent=purple]{--brass:#c2a8f5}
+@media (prefers-color-scheme:dark){:root:not([data-theme])[data-accent=blue]{--brass:#7db8f0} :root:not([data-theme])[data-accent=green]{--brass:#63c493} :root:not([data-theme])[data-accent=red]{--brass:#f08a76} :root:not([data-theme])[data-accent=purple]{--brass:#c2a8f5}}
+:root[data-theme=earth] input[type=range]{accent-color:var(--brass)}
+/* Night red: drawn sliders, because the browser's own have a white track */
+:root[data-theme=night] input[type=range]{appearance:none;-webkit-appearance:none;background:linear-gradient(var(--line),var(--line)) center/100% .375rem no-repeat;height:1.75rem}
+:root[data-theme=night] input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:1.25rem;height:1.25rem;border-radius:50%;background:var(--brass)}
+:root[data-theme=night] input[type=range]::-moz-range-thumb{width:1.25rem;height:1.25rem;border:0;border-radius:50%;background:var(--brass)}
+:root[data-theme=night] input[type=checkbox]{accent-color:var(--brass)}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.5rem,1fr));gap:.5rem;margin:.25rem 0 .5rem}
+.swatch{display:flex;flex-direction:column;align-items:flex-start;gap:.25rem;padding:.5rem .625rem;border-radius:.5rem;border:2px solid var(--line);min-height:3.25rem;text-align:left;cursor:pointer;font:inherit}
+.swatch[aria-pressed=true]{border-color:var(--brass);box-shadow:0 0 0 2px var(--brass)} .swatch b{font-size:.9375rem} .swatch i{display:block;width:2.25rem;height:.375rem;border-radius:.2rem}
+.dots{display:flex;gap:.625rem;flex-wrap:wrap} .dot{width:2.25rem;height:2.25rem;border-radius:50%;border:2px solid var(--line);cursor:pointer} .dot[aria-pressed=true]{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink)} .dot:disabled{opacity:.35;cursor:default}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.45 var(--sans);
@@ -744,7 +768,7 @@ const pct = x => x === null || x === undefined ? '' : Math.round(x * 100) + '%';
 /* ---------- saved data ---------- */
 const KEY = 'cwtrainer.v1';
 const DEFAULTS = {
-  set: {order:'koch', cw:20, eff:10, tone:600, vol:60, groups:25, maxLen:5, rxOne:false, missWait:2, callCountries:['us'], callExtras:false, callLearned:false, rxNoise:0, rxShow:'off', noiseKind:'gen', random:true, pass:90, key:'iambicA', swap:false, sendWpm:15, sendEff:10, padLog:false,
+  set: {order:'koch', cw:20, eff:10, tone:600, vol:60, groups:25, maxLen:5, rxOne:false, missWait:2, callCountries:['us'], callExtras:false, callLearned:false, rxNoise:0, rxShow:'off', noiseKind:'gen', theme:'auto', accent:'gold', textSize:100, random:true, pass:90, key:'iambicA', swap:false, sendWpm:15, sendEff:10, padLog:false,
     call:'', name:'', state:'', qth:'', class:'1D', section:'', number:'', bkg:'', qsoWpm:0, qsoCw:0, noise:0, ai:false, aiUrl:'', aiModel:'', aiKey:'', syncUrl:'', syncCode:''},
   dev: '', epoch: 0, ts: {},
   stats: {rx:{}, tx:{}}, level: {rx:{koch:0, licw:0}, tx:{koch:0, licw:0}}, best: {rx:{}, tx:{}}
@@ -763,7 +787,7 @@ queueMicrotask(() => { let n = 0; for (const k of ['call', 'name', 'state', 'qth
 let lastT = 0; const stamp = () => lastT = Math.max(Date.now(), lastT + 1);      // never repeats, so two tries never look like one
 
 /* ---------- sync ---------- */
-const SHARED = ['order', 'cw', 'eff', 'tone', 'groups', 'maxLen', 'rxOne', 'missWait', 'callCountries', 'callExtras', 'callLearned', 'rxNoise', 'rxShow', 'noiseKind', 'random', 'pass', 'sendWpm', 'sendEff', 'call', 'name', 'state', 'qth', 'class', 'section', 'number', 'bkg', 'qsoWpm', 'qsoCw', 'noise'];
+const SHARED = ['order', 'cw', 'eff', 'tone', 'groups', 'maxLen', 'rxOne', 'missWait', 'callCountries', 'callExtras', 'callLearned', 'rxNoise', 'rxShow', 'noiseKind', 'theme', 'accent', 'random', 'pass', 'sendWpm', 'sendEff', 'call', 'name', 'state', 'qth', 'class', 'section', 'number', 'bkg', 'qsoWpm', 'qsoCw', 'noise'];
 function toDoc() {
   const latest = {};
   for (const k in db.ts) { const [a, b, c] = k.split('.'); latest[k] = [a === 'set' ? db.set[b] : db.level[b][c], db.ts[k]]; }
@@ -1005,6 +1029,19 @@ const padsHtml = () => {
 
 /* ---------- small html helpers ---------- */
 // Makes everything as large as the screen has room for. 1 is the normal size, which phones keep.
+// Theme and accent on the page, and the browser bar colour to match
+const THEMES = [['auto', 'Auto', 'Follows the device'], ['light', 'Light'], ['dark', 'Dark'], ['night', 'Night red', 'Keeps night vision'], ['terminal', 'Terminal', 'Green on black'],
+  ['console', 'Console', 'Amber on black'], ['navy', 'Midnight navy'], ['earth', 'Earth'], ['bright', 'Bright']];
+const ACCENTS = [['gold', '#d9a441'], ['blue', '#4a8fe0'], ['green', '#3fae78'], ['red', '#e6705b'], ['purple', '#a68ae6']];
+const ownAccent = t => !['auto', 'light', 'dark'].includes(t);
+function applyLook() {
+  const s = S(), el = document.documentElement, t = s.theme || 'auto';
+  t === 'auto' ? el.removeAttribute('data-theme') : el.setAttribute('data-theme', t);
+  !ownAccent(t) && s.accent && s.accent !== 'gold' ? el.setAttribute('data-accent', s.accent) : el.removeAttribute('data-accent');
+  const bg = getComputedStyle(el).getPropertyValue('--bg').trim();
+  document.querySelectorAll('meta[name=theme-color]').forEach(m => { if (t === 'auto') m.content = m.media.includes('dark') ? '#111820' : '#edf0f3'; else m.content = bg; });
+  fit();
+}
 function fit() {
   if (document.activeElement?.matches?.('input[type=text],input[type=password]')) return;      // a pop-up keyboard shrinks the window: do not jump about
   const W = innerWidth, H = innerHeight, side = W > H && H <= 800, touch = matchMedia('(pointer:coarse)').matches;
@@ -1012,7 +1049,8 @@ function fit() {
   if (stage.hidden) { if (touch) z = Math.min(W / 1000, H / 640); max = 1.4; }                  // the main pages scroll, so height matters less
   else if (qso) z = side ? Math.min(W / 1280, H / 700) : Math.min(W / (W >= 1000 ? 1130 : 800), H / 880);
   else z = side ? Math.min(W / 1180, H / 640) : Math.min(W / 800, H / 720);
-  document.documentElement.style.fontSize = Math.round(Math.min(max, Math.max(1, z)) * 100) + '%';
+  const k = (S().textSize || 100) / 100;      // text size setting, on top of the size that fits the screen
+  document.documentElement.style.fontSize = Math.round(Math.min(max * k, Math.max(1, z) * k) * 100) + '%';
 }
 addEventListener('resize', fit);
 let pageY = 0;
@@ -1035,7 +1073,7 @@ const setChars = cs => cs.map(c => Core.PROSIGNS.includes(c) ? `<span style="tex
 let tab = 'rx', custom = {rx: null, tx: null}, qsoSetup = {type: 'pota', youRun: false}, lesson = null, qso = null, note = '';
 
 /* ---------- help ---------- */
-const APP_VERSION = '1.0.0';      // shown at the bottom of Settings; raise it for each release
+const APP_VERSION = '1.1.0-beta.1';      // shown at the bottom of Settings; raise it for each release
 let backTo = 'rx', helpAt = '';
 // What the browser says about the sound, for finding out why there is none
 function soundInfo() {
@@ -1062,6 +1100,7 @@ const HELP = [
     <p>Real procedure works: send <b>AGN</b> or <b>?</b> for a repeat, <b>STATE?</b> or <b>NAME?</b> for one item, and <b>QRS</b> to slow them down. If they send part of your call and a question mark, send your call again.</p>
     <h3>AI partner</h3><p>The built-in partner follows a script and needs no internet. If your copy came from a server with an AI key, you can turn on the AI partner in Settings for freer conversation. It sends your station details and what you send to the AI provider. If it cannot answer, the built-in partner takes over.</p>`],
   ['progress', 'Progress and weak characters', () => `<p>The app remembers your last 20 tries of each character. After three tries, anything below 90% counts as weak. In receiving, a slow character counts as weak too, even if you get it right. Receiving and sending are tracked separately.</p><p><b>Response time</b> is under each receiving character on the Progress page once it has three timed answers. It runs from the end of the sound to your key press, and is the middle of your last 10. Only right answers to a character sent on its own are timed, so <b>Single letters only</b> fills it in fastest. If you need Play again, that time is included. Pauses over 10 seconds are left out. Wireless headphones can make the times longer.</p><p><b>Slow</b> means over a second and at least half as long again as your usual character. It needs times for three characters to compare. When the weak list has a slow character in it, the first half of that lesson is one character at a time, so new times can take it off the list.</p><p>Weak characters fill the third step of each level and are picked for you under <b>Build your own drill</b>, where you can add or remove any. If you quit a lesson early, the characters you answered still count.</p>`],
+  ['look', 'Themes and text size', () => `<p>Settings, Look has nine themes. <b>Auto</b> follows your device's light or dark setting. <b>Night red</b> keeps your night vision when you operate in the dark. <b>Terminal</b> is green on black and <b>Console</b> is amber on black.</p><p>Some themes let you pick an accent color; the others have their own. The theme and accent sync to your other devices. Text size stays on each device, so a phone and a tablet can differ.</p>`],
   ['sync', 'Sync, backup and privacy', () => `<p>Your progress and settings stay in this browser on this device. Nothing is sent anywhere unless you turn on sync or the AI partner.</p><ul><li><b>Sync</b> needs a server that someone runs. Enter its code under Settings on each device. Results from different devices are combined, and lessons work without the server.</li><li><b>One code is one person.</b> Two people who use the same code share the same progress.</li><li><b>Backup:</b> Progress, then Save to a file. Loading a file adds to what is there.</li><li>Clearing the browser's data erases progress that is not synced or saved.</li></ul>`],
   ['trouble', 'Fixing problems', () => `<dl class="hl"><dt>No sound</dt><dd>Check Volume in the app and on the device. After you switch apps, tap the screen once. If an iPhone or iPad in Silent Mode stays quiet, close the app and open it again, or turn Silent Mode off.</dd><dt>Paddle timing</dt><dd><label class="one" style="margin:0"><input type="checkbox" data-set="padLog" ${S().padLog ? 'checked' : ''}><span>Send paddle timing to the sync server<span class="muted small">For finding why a character comes out wrong. Each character you send, with when each paddle went down and up, is added to data/paddle-log.jsonl on the server. Needs sync turned on. Turn it off when you are done.</span></span></label></dd><dt>Sound check</dt><dd><button class="btn" data-act="snd" data-v="byPlayer">Sound 1</button> <button class="btn" data-act="snd" data-v="byContext">Sound 2</button><br>Sound 1 uses the media player, which plays received code on an iPhone or iPad. Sound 2 is used for sending, band noise and other devices. If you hear only one, report which, with these details: <span id="sndinfo">${soundInfo()}</span></dd><dt>Sound is late</dt><dd>That is Bluetooth. It does no harm when receiving. For sending, use the speaker or wired headphones.</dd><dt>My paddle does nothing</dt><dd>Run Test a paddle. If nothing arrives, try the adapter on a computer. Some phones do not pass it to web apps.</dd><dt>I do not see a new feature</dt><dd>Close the app and open it twice. The first time downloads the update, the second shows it.</dd><dt>My progress is missing</dt><dd>The home screen app and the browser keep separate progress. Use sync, or save and load a file.</dd></dl>`],
   ['codes', 'What the codes mean', () => Core.CODES.map(([n, cs]) => `<h3>${n}</h3><dl class="hl">${cs.map(([c, m]) => `<dt>${esc(c)}</dt><dd>${esc(m)}</dd>`).join('')}</dl>`).join('') + '<p>A line over letters, or &lt; &gt; around them, means they are sent as one character with no gap.</p>'],
@@ -1076,7 +1115,7 @@ function helpPage() {
 
 /* ---------- main screens ---------- */
 function render() {
-  fit();
+  applyLook();      // also fits the text to the screen
   document.querySelectorAll('nav button').forEach(b => b.dataset.v === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   view.innerHTML = (saveFailed ? `<p class="panel">This browser is not letting the app save. Progress will be lost when you close it.</p>` : '') +
     {rx: () => trainer('rx'), tx: () => trainer('tx'), qso: qsoHome, prog: progress, set: settings, help: helpPage}[tab]();
@@ -1149,13 +1188,21 @@ function progress() {
   <input type="file" id="file" accept=".json,application/json" hidden>${note && note !== 'reset' ? `<p role="status">${esc(note)}</p>` : ''}`;
 }
 const EYE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 20 20 4"/></svg>';
+// Swatch colours: background, text, accent
+const THEME_SW = {auto: ['linear-gradient(90deg,#edf0f3 82%,#111820 82%)', '#16212c', '#d9a441'], light: ['#edf0f3', '#16212c', '#d9a441'], dark: ['#111820', '#e8edf1', '#d9a441'], night: ['#000', '#ff4a3d', '#a8170e'],
+  terminal: ['#000', '#3dff6e', '#00d84a'], console: ['#0c0904', '#ffb52e', '#ffb000'], navy: ['#0a1330', '#e6ecff', '#4f9bff'], earth: ['#efe8db', '#2e2a1f', '#b88a3e'], bright: ['#f5f7ff', '#0a0f2c', '#7a4dff']};
 function settings() {
   const s = S(), range = (k, label, min, max, step, unit, help) => `<div class="field"><label for="s-${k}">${label}</label><input type="range" id="s-${k}" data-set="${k}" min="${min}" max="${max}" step="${step}" value="${s[k]}"><output id="o-${k}">${s[k]} ${unit}</output>${help ? `<span class="small muted">${help}</span>` : ''}</div>`;
   const chk = (k, label, help) => `<div class="field chk"><label for="s-${k}">${label}</label><input type="checkbox" id="s-${k}" data-set="${k}" ${s[k] ? 'checked' : ''}>${help ? `<span class="small muted">${help}</span>` : ''}</div>`;
   const text = (k, label, type = 'text', ph = '') => { const box = `<input type="${type}" id="s-${k}" data-set="${k}" value="${esc(s[k])}" placeholder="${esc(ph)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">`;
     return `<div class="field"><label for="s-${k}">${label}</label>${type === 'password' ? `<div class="secret">${box}<button type="button" class="btn eye" data-act="peek" data-v="s-${k}" aria-pressed="false" aria-label="Show ${esc(label.toLowerCase())}">${EYE}</button></div>` : box}</div>`; };
   const hosted = ownServer();
-  return `${head('Settings', 'start')}
+  const look = `<h2>Look</h2><div class="panel">
+    <span class="muted small">Theme</span>
+    <div class="swatches" role="group" aria-label="Theme">${THEMES.map(([v, l, n]) => { const sw = THEME_SW[v]; return `<button class="swatch" data-act="theme" data-v="${v}" aria-pressed="${(s.theme || 'auto') === v}" style="background:${sw[0]};color:${sw[1]}"><b>${l}</b><i style="background:${sw[2]}"></i>${n ? `<span style="font-size:.75rem;opacity:.85">${n}</span>` : ''}</button>`; }).join('')}</div>
+    <div class="opt"><span class="muted small">Accent${ownAccent(s.theme || 'auto') ? ' (this theme has its own)' : ''}</span><div class="dots" role="group" aria-label="Accent colour">${ACCENTS.map(([v, c]) => `<button class="dot" data-act="accent" data-v="${v}" aria-pressed="${(s.accent || 'gold') === v}" aria-label="${v}" style="background:${c}" ${ownAccent(s.theme || 'auto') ? 'disabled' : ''}></button>`).join('')}</div></div>
+    <div class="opt"><span class="muted small">Text size (this device)</span><div class="seg" role="group" aria-label="Text size">${[[90, 'Smaller'], [100, 'Normal'], [115, 'Larger'], [130, 'Largest']].map(([v, l]) => `<button data-act="textsize" data-v="${v}" aria-pressed="${(s.textSize || 100) === v}">${l}</button>`).join('')}</div></div></div>`;
+  return `${head('Settings', 'start')}${look}
   <h2>Sound</h2><div class="panel">${range('cw', 'Character speed', 5, 40, 1, 'wpm')}${range('eff', 'Effective speed', 3, 40, 1, 'wpm', 'Lower than the character speed adds space between characters (Farnsworth spacing).')}
     ${range('tone', 'Tone', 300, 1000, 10, 'Hz')}${range('vol', 'Volume', 0, 100, 5, '%')}<button class="btn" data-act="testtone">Hear it</button>
     <div class="opt"><span class="muted small">Band noise</span><div class="seg" role="group" aria-label="Band noise">${[['gen', 'Generated'], ['rec', 'Recorded on the air']].map(([v, l]) => `<button data-act="noisekind" data-v="${v}" aria-pressed="${S().noiseKind === v}">${l}</button>`).join('')}</div><p class="small muted" style="margin:.375rem 0 0">For the Noise sliders in lessons and QSOs. Recorded is real band noise from a quiet stretch of HF. ${location.protocol === 'file:' ? 'It needs the app opened from a web address; from a file, the generated noise plays instead.' : ''}</p></div></div>
@@ -1538,6 +1585,9 @@ const ACT = {
   savecopy: async () => { const o = $('#copystat'); try { const t = await (await fetch('index.html')).text(); if (!t.includes('CW Trainer')) throw 0; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], {type: 'text/html'})); a.download = 'CW Trainer.html'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); o.textContent = 'Saved as CW Trainer.html.'; } catch (e) { o.textContent = 'This copy cannot save itself. Share the file you opened instead.'; } },
   order: d => { db.set.order = d.v; touch('set.order'); syncSoon(); custom = {rx: null, tx: null}; save(); render(); },
   level: d => { db.level[d.dir][S().order] = +d.v; touch(`level.${d.dir}.${S().order}`); syncSoon(); save(); render(); },
+  theme: d => { db.set.theme = d.v; touch('set.theme'); save(); syncSoon(); applyLook(); const y = scrollY; render(); scrollTo(0, y); },
+  accent: d => { db.set.accent = d.v; touch('set.accent'); save(); syncSoon(); applyLook(); const y = scrollY; render(); scrollTo(0, y); },
+  textsize: d => { db.set.textSize = +d.v; save(); applyLook(); const y = scrollY; render(); scrollTo(0, y); },
   noisekind: d => { db.set.noiseKind = d.v; touch('set.noiseKind'); save(); syncSoon(); Audio_.noise(); const y = scrollY; render(); scrollTo(0, y); },
   rxshow: d => { db.set.rxShow = d.v; touch('set.rxShow'); save(); syncSoon(); const y = scrollY; render(); scrollTo(0, y); },
   callg: d => { db.set.callCountries = Core.CALL_GROUPS[d.v] || Object.keys(Core.CALLS); touch('set.callCountries'); save(); syncSoon(); const y = scrollY; render(); scrollTo(0, y); },
