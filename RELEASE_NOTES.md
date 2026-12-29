@@ -8,7 +8,7 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 
 | Version | Date | Main change |
 |---|---|---|
-| [1.1.0](#110) | In progress | Themes, band conditions, words, contest pileup and practice log |
+| [1.1.0](#110) | Dec 29, 2026 | Themes, band conditions, words, contest pileup and practice log |
 | [1.0.1](#101) | Dec 29, 2026 | Weak character lessons and lesson pace fixed |
 | [1.0.0](#100) | Dec 29, 2026 | First numbered version |
 | [0.20.2](#0202) | Dec 26, 2026 | Call signs moved on the Receive page |
@@ -43,7 +43,7 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 | [0.1.0](#010) | Dec 20, 2026 | First version |
 
 ## 1.1.0
-In progress on the `feature/1.1` branch; not released
+December 29, 2026
 
 - **New:** nine themes under Settings, Look: Auto, Light, Dark, Night red, Terminal (green on black), Console (amber on black), Midnight navy, Earth and Bright.
 - **New:** a choice of accent colors, and a text size setting for each device.

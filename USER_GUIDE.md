@@ -1,6 +1,6 @@
 # CW Trainer user guide
 
-For version 1.0.0. The same subjects are covered more briefly under **Help** in the app.
+For version 1.1.0. The same subjects are covered more briefly under **Help** in the app.
 
 **Contents**
 
@@ -8,14 +8,15 @@ For version 1.0.0. The same subjects are covered more briefly under **Help** in 
 2. [Open or install the app](#2-open-or-install-the-app)
 3. [Your first lesson](#3-your-first-lesson)
 4. [Receiving](#4-receiving)
-5. [Call signs](#5-call-signs)
-6. [Sending](#6-sending)
-7. [Practice QSOs](#7-practice-qsos)
-8. [Progress and weak characters](#8-progress-and-weak-characters)
-9. [Settings](#9-settings)
-10. [Sync, backup and privacy](#10-sync-backup-and-privacy)
-11. [Your own server and the AI partner](#11-your-own-server-and-the-ai-partner)
-12. [Fixing problems](#12-fixing-problems)
+5. [Words and exchanges](#5-words-and-exchanges)
+6. [Call signs](#6-call-signs)
+7. [Sending](#7-sending)
+8. [Practice QSOs](#8-practice-qsos)
+9. [Progress and weak characters](#9-progress-and-weak-characters)
+10. [Settings](#10-settings)
+11. [Sync, backup and privacy](#11-sync-backup-and-privacy)
+12. [Your own server and the AI partner](#12-your-own-server-and-the-ai-partner)
+13. [Fixing problems](#13-fixing-problems)
 
 ## 1. Terms used here
 
@@ -27,6 +28,10 @@ For version 1.0.0. The same subjects are covered more briefly under **Help** in 
 | **Prosign** | Letters sent as one character with no gap, such as AR or SK. Shown with a line over them, or inside < >. |
 | **Iambic** | A paddle that alternates dits and dahs while both sides are squeezed. |
 | **QSO** | A contact between two stations. |
+| **Pileup** | Several stations calling one station at the same time. |
+| **QRM** | Interference from other stations. |
+| **QRN** | Static, such as from lightning. |
+| **QSB** | Fading. |
 | **QRS** | Please send slower. |
 
 ## 2. Open or install the app
@@ -41,7 +46,9 @@ Open https://smolz.github.io/cw-trainer/ in a browser. After the first visit it 
 
 You can also download the repository and open `index.html` on a computer. That copy works offline but cannot be installed, and it has no recorded band noise.
 
-**Updates:** close the app and open it twice. The first time downloads the update, and the second shows it.
+**Updates:** when a newer version has been downloaded, **Update ready** appears. Tap **Reload** to use it now, or **Later** to get it the next time you open the app.
+
+If you are coming from 1.0.1 or older, close the app and open it twice. That one time, it cannot tell you that an update is ready.
 
 ## 3. Your first lesson
 
@@ -100,7 +107,25 @@ The sliders change volume, noise, letter speed and spacing. A speed change start
 
 If it feels too fast, lower the spacing first and keep the letters fast. Slow letters tempt you to count dits and dahs, which gets in the way later.
 
-## 5. Call signs
+## 5. Words and exchanges
+
+![Words and exchanges on the Receive page](docs/images/words.png)
+
+On the Receive page, below the levels, pick one of three sets:
+
+| Set | What you copy |
+|---|---|
+| **CW abbreviations** | Such as TNX or WX. The meaning is shown after you answer. |
+| **Common words** | Everyday English. |
+| **Exchanges** | Short phrases from contacts, such as a report and state. Typing the spaces is optional. |
+
+**Head copy** asks for no typing. Listen, say it to yourself, show the answer, and mark it **Got it** or **Missed it**. With a keyboard, Enter shows the answer and then means got it, and Space means missed it.
+
+**Only characters I've learned** is on to begin with, so there may be few words at the first levels.
+
+Typed answers count toward each character's results. Head copy keeps a score for the lesson only. Neither one passes a level.
+
+## 6. Call signs
 
 ![Call sign practice on the Receive page, with country buttons](docs/images/call-signs.png)
 
@@ -112,7 +137,7 @@ Scroll down the Receive page to **Call signs**. Pick one or more countries, or u
 
 The calls are made up; any match with a real station is chance. Your answers count toward each character's results, but not toward passing a level.
 
-## 6. Sending
+## 7. Sending
 
 ![A sending lesson with on-screen paddles](docs/images/send-lesson.png)
 
@@ -148,7 +173,7 @@ A web page cannot tell when you plug in an adapter. Use **Test a paddle** on the
 3. **Read the timing** under the wrong character. It shows when each paddle went down (↓) and up (↑), in milliseconds.
 4. **Lower the sending speed** until each character comes out clean.
 
-## 7. Practice QSOs
+## 8. Practice QSOs
 
 ![A POTA contact, with the plain English meaning and the code list at the right](docs/images/qso.png)
 
@@ -163,13 +188,16 @@ Add your call sign, name and state in Settings first. Then choose a kind of cont
 | **SKCC** | Report, state, name and number |
 | **Brass Knuckle Gang** | Report, state, BKG number and a proper roger (EN EN) |
 | **Ragchew** | Report, name, QTH, rig, antenna and weather |
+| **Contest pileup** | Report and state, from several stations at once. See [Contest pileup](#contest-pileup) |
 
 **On your turn,** key it or type it. Your turn ends after a pause, which is shorter after K, BK or SK.
 
 - **Show their text** shows what they send, highlights the current letter, and puts it in plain English.
 - **What do I send?** suggests your next transmission and stays on until you hide it.
 - **The log** is for what you copy. Tap **Check my log** to see how you did.
-- **Band noise** adds hiss and static. Start around a quarter.
+- **Repeat (AGN)** plays their last transmission again. It does not move the contact along.
+- **Match my sending speed**, on the QSO page, makes them answer at the speed and spacing you key. Typed answers do not change it.
+- **Band noise** adds hiss. Start around a quarter. [Band conditions](#band-conditions) adds the rest.
 
 **Real procedure works.** For example:
 
@@ -179,7 +207,41 @@ Add your call sign, name and state in Settings first. Then choose a kind of cont
 
 If they send part of your call and a question mark, send your call again. The stations are made up.
 
-## 8. Progress and weak characters
+### Contest pileup
+
+![A contest pileup, with several stations calling](docs/images/pileup.png)
+
+You call CQ, and two to six stations answer at once, each on its own pitch, speed and strength. You work ten of them.
+
+1. Send `CQ TEST DE` and your call.
+2. Pick one station. Send its call and a report, such as `K7ABC 5NN OR`. If you caught only part, send that part with a question mark, such as `K7?`, and only the stations that match come back.
+3. Type what you copy in the boxes. `AGN`, `RST?` and `STATE?` ask for a repeat.
+4. Send `TU`. That logs the station and shows what you got right. The rest call again.
+
+If one character of a call is wrong, that station sends its call again to correct you.
+
+### Practice log
+
+The QSO page keeps your last 1,000 finished contacts. The score is from the first time you checked, before the answers were shown.
+
+**Export ADIF** saves a file that logging programs can read. **The stations are made up, so do not upload the file to LoTW, eQSL, QRZ or POTA.** It has no band or frequency, so some programs may ask for one.
+
+### Band conditions
+
+![Band conditions on the QSO page](docs/images/band-conditions.png)
+
+Set these on the QSO page before you start, or in Settings. **Listen** plays a station calling CQ, and you can change the settings while it plays.
+
+| Setting | What it does |
+|---|---|
+| **Band noise** | Generated hiss, or Recorded on the air, a loop of real HF noise. |
+| **Other stations (QRM)** | One, two or three stations near your frequency. |
+| **Fading (QSB)** | The other station fades down and back up. Deep fading can drop below the noise. |
+| **Static crashes (QRN)** | Bursts of static that can hide a dit. |
+
+QSOs always use what you set here. Receiving lessons use QRM, QSB and QRN only if you turn on **Use in receiving lessons too**. Your answers still count, so expect lower accuracy.
+
+## 9. Progress and weak characters
 
 ![The Progress page, with weak characters outlined in red](docs/images/progress.png)
 
@@ -193,15 +255,23 @@ Each character shows three figures, with receiving and sending tracked separatel
 
 **How times are measured:** from the end of the sound to your key press, for right answers to a character sent on its own. Single letters only fills them in fastest. Wireless headphones can make the times longer.
 
-## 9. Settings
+## 10. Settings
 
 | Setting | Range | Default |
 |---|---|---|
+| Theme | Nine; see below | Auto |
+| Accent | Five colors, in the Auto, Light and Dark themes | Gold |
+| Text size | Smaller to Largest, for this device only | Normal |
 | Character speed | 5 to 40 wpm | 20 |
 | Effective speed | 3 to 40 wpm | 10 |
 | Tone | 300 to 1000 Hz | 600 |
 | Volume | 0 to 100% | 60 |
 | Band noise | Generated, or Recorded on the air | Generated |
+| Noise level in QSOs | 0 to 100% | 0 |
+| Other stations (QRM) | Off, Light, Medium, Heavy | Off |
+| Fading (QSB) | Off, Light, Deep | Off |
+| Static crashes (QRN) | 0 to 100% | 0 |
+| Use in receiving lessons too | On or off | Off |
 | Groups per lesson | 10 to 60 | 25 |
 | Longest group | 1 to 5 | 5 |
 | Random lengths | On or off | On |
@@ -212,19 +282,37 @@ Each character shows three figures, with receiving and sending tracked separatel
 | Sending spacing | 3 to 40 wpm | 10 |
 | Swap paddles | On or off | Off |
 
+**Themes:** Auto follows your device's light or dark setting. The others are Light, Dark, Night red (keeps your night vision), Terminal (green on black), Console (amber on black), Midnight navy, Earth and Bright.
+
+![The Terminal theme](docs/images/theme-terminal.png)
+
 **Your station** holds the details used in practice QSOs. The app's version is at the bottom of the page.
 
-## 10. Sync, backup and privacy
+## 11. Sync, backup and privacy
 
 Your progress and settings stay in your browser on your device. Nothing is sent anywhere unless you turn on sync or the AI partner.
 
 - **Backup:** on Progress, use Save to a file. Loading a file adds to what is there.
-- **Sync** needs a server that someone runs (next section). Enter its code on each device under Settings. Results from different devices are combined, and lessons never need the server.
+- **Sync** needs a server that you run (next section). Lessons never need the server.
 - **One sync code is one person.** Do not share yours: it gives access to your progress and lets others use your AI key.
 - **Clearing the browser's data** erases progress that is not synced or saved.
 - **To share the app,** send the web address, or use Save a copy to share in Help. Neither includes your details.
 
-## 11. Your own server and the AI partner
+### Set up sync
+
+1. On the first device, open the app from your server's address. Go to Settings, **Sync between devices**, and tap **Set up sync**.
+2. To add another device, tap **Add a device** on one that syncs. It shows a QR code and a six-digit number.
+3. On the other device, scan the QR code, or enter the number in the same place in Settings. The number works once, for 10 minutes.
+
+**On an iPhone or iPad with the app on its Home Screen,** enter the number in the app. A scanned code may open in Safari, which keeps separate progress.
+
+### How devices are combined
+
+- **Results** from all your devices are added together. No device replaces another.
+- **Levels and settings** follow the latest change, even if it goes back a level.
+- **Erasing progress** erases it on every device.
+
+## 12. Your own server and the AI partner
 
 `server.py` serves the app and adds sync. It needs Python 3.8 or later:
 
@@ -232,13 +320,14 @@ Your progress and settings stay in your browser on your device. Nothing is sent 
 python3 server.py
 ```
 
-1. It prints a sync code. Enter it under Settings on each device.
-2. It listens on 127.0.0.1 port 8075. Put an HTTPS proxy such as Caddy, nginx or Apache in front of it, so that phones can install the app.
-3. Keep the `data` folder private, and back it up. One server keeps one person's progress.
+1. It listens on 127.0.0.1 port 8075. Put an HTTPS proxy such as Caddy, nginx or Apache in front of it, so that phones can install the app.
+2. Open the app from that address and [set up sync](#set-up-sync). Do that soon after starting the server, because the first device to do so owns the sync code.
+3. The code is kept in `data/sync-code.txt`. To start over, delete that file and restart the server. Your devices keep their progress.
+4. Keep the `data` folder private, and back it up. One server keeps one person's progress.
 
 **AI partner (optional).** The built-in partner follows a script and needs no internet. For freer conversation, put an API key in `data/ai-key.txt` on the server and turn on **Use an AI for QSOs** in Settings. The default is Google Gemini; the notes at the top of `server.py` cover other providers. Your station details and what you send go to that provider. If it cannot answer, the built-in partner takes over.
 
-## 12. Fixing problems
+## 13. Fixing problems
 
 | Problem | What to do |
 |---|---|
@@ -246,5 +335,6 @@ python3 server.py
 | **Still no sound** | Help, Fixing problems has a **Sound check** with two sounds. Which one you hear shows which part is failing. |
 | **Sound is late** | That is Bluetooth. It does no harm when receiving. For sending, use the speaker or wired headphones. |
 | **The paddle does nothing** | Run Test a paddle. If nothing arrives, try the adapter on a computer. Some phones do not pass it to web apps. |
-| **A new feature is missing** | Close the app and open it twice. |
+| **A new feature is missing** | Tap Reload when Update ready appears. If it does not, close the app and open it twice. |
+| **"The server did not accept the sync code"** | Tap **Connect again** in Settings. Your progress is still on the device. |
 | **Progress is missing** | The installed app and the browser keep separate progress. Use sync, or save and load a file. |
