@@ -8,7 +8,7 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 
 | Version | Date | Main change |
 |---|---|---|
-| [1.1.0](#110) | In progress | Themes, and more to come |
+| [1.1.0](#110) | In progress | Themes, band conditions, and more to come |
 | [1.0.0](#100) | Dec 29, 2026 | First numbered version |
 | [0.20.2](#0202) | Dec 26, 2026 | Call signs moved on the Receive page |
 | [0.20.1](#0201) | Dec 26, 2026 | Squeezed buttons fixed |
@@ -46,6 +46,8 @@ In progress on the `feature/1.1` branch; not released
 
 - **New:** nine themes under Settings, Look: Auto, Light, Dark, Night red, Terminal (green on black), Console (amber on black), Midnight navy, Earth and Bright.
 - **New:** a choice of accent colors, and a text size setting for each device.
+- **New:** Band conditions, under Settings and on the QSO page: other stations nearby (QRM), fading (QSB) and static crashes (QRN). They are used in QSOs, and in receiving lessons if you turn that on.
+- **Changed:** the generated band noise is now steady hiss. Its static crashes moved to the QRN setting, which starts at 0.
 
 ## 1.0.0
 December 29, 2026

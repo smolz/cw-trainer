@@ -70,6 +70,7 @@ p{margin:0 0 .75rem} .muted{color:var(--muted)} .small{font-size:.88rem}
 .btn[disabled]{opacity:.5;cursor:default}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:.5rem;overflow:hidden;background:var(--panel)}
 .seg button{border:0;background:none;padding:.5625rem 1rem;min-height:2.75rem;white-space:nowrap}
+.bandd{margin-top:1.25rem} .bandd summary{cursor:pointer;font-weight:650;padding:.625rem 0;min-height:2.75rem}
 .opt{display:flex;flex-direction:column;align-items:flex-start;gap:.375rem;margin-top:.75rem} .opt .seg{max-width:100%} @media (max-width:359px){.opt .seg button{padding:.5rem .5rem;font-size:.9375rem}}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
 .seg.wrap{display:flex;flex-wrap:wrap;gap:.375rem;border:0;background:none;overflow:visible} .seg.wrap button{border:1px solid var(--line);border-radius:.5rem;background:var(--panel);min-height:2.25rem;padding:.3125rem .625rem;font-size:.9375rem} .callg .btn{min-height:2.25rem;padding:.3125rem .75rem} .seg.wrap button[aria-pressed=true]{background:var(--ink)}
@@ -768,7 +769,7 @@ const pct = x => x === null || x === undefined ? '' : Math.round(x * 100) + '%';
 /* ---------- saved data ---------- */
 const KEY = 'cwtrainer.v1';
 const DEFAULTS = {
-  set: {order:'koch', cw:20, eff:10, tone:600, vol:60, groups:25, maxLen:5, rxOne:false, missWait:2, callCountries:['us'], callExtras:false, callLearned:false, rxNoise:0, rxShow:'off', noiseKind:'gen', theme:'auto', accent:'gold', textSize:100, random:true, pass:90, key:'iambicA', swap:false, sendWpm:15, sendEff:10, padLog:false,
+  set: {order:'koch', cw:20, eff:10, tone:600, vol:60, groups:25, maxLen:5, rxOne:false, missWait:2, callCountries:['us'], callExtras:false, callLearned:false, rxNoise:0, rxShow:'off', noiseKind:'gen', qrn:0, qrm:0, qsb:0, bandRx:false, theme:'auto', accent:'gold', textSize:100, random:true, pass:90, key:'iambicA', swap:false, sendWpm:15, sendEff:10, padLog:false,
     call:'', name:'', state:'', qth:'', class:'1D', section:'', number:'', bkg:'', qsoWpm:0, qsoCw:0, noise:0, ai:false, aiUrl:'', aiModel:'', aiKey:'', syncUrl:'', syncCode:''},
   dev: '', epoch: 0, ts: {},
   stats: {rx:{}, tx:{}}, level: {rx:{koch:0, licw:0}, tx:{koch:0, licw:0}}, best: {rx:{}, tx:{}}
@@ -787,7 +788,7 @@ queueMicrotask(() => { let n = 0; for (const k of ['call', 'name', 'state', 'qth
 let lastT = 0; const stamp = () => lastT = Math.max(Date.now(), lastT + 1);      // never repeats, so two tries never look like one
 
 /* ---------- sync ---------- */
-const SHARED = ['order', 'cw', 'eff', 'tone', 'groups', 'maxLen', 'rxOne', 'missWait', 'callCountries', 'callExtras', 'callLearned', 'rxNoise', 'rxShow', 'noiseKind', 'theme', 'accent', 'random', 'pass', 'sendWpm', 'sendEff', 'call', 'name', 'state', 'qth', 'class', 'section', 'number', 'bkg', 'qsoWpm', 'qsoCw', 'noise'];
+const SHARED = ['order', 'cw', 'eff', 'tone', 'groups', 'maxLen', 'rxOne', 'missWait', 'callCountries', 'callExtras', 'callLearned', 'rxNoise', 'rxShow', 'noiseKind', 'qrn', 'qrm', 'qsb', 'bandRx', 'theme', 'accent', 'random', 'pass', 'sendWpm', 'sendEff', 'call', 'name', 'state', 'qth', 'class', 'section', 'number', 'bkg', 'qsoWpm', 'qsoCw', 'noise'];
 function toDoc() {
   const latest = {};
   for (const k in db.ts) { const [a, b, c] = k.split('.'); latest[k] = [a === 'set' ? db.set[b] : db.level[b][c], db.ts[k]]; }
@@ -858,11 +859,13 @@ const Mute = {
   pause() { if (this.el) this.el.pause(); }
 };
 Mute.ask();
+// To add one: put the loop beside index.html, list it here, and add the file to sw.js and to PUBLIC in server.py. `level` matches its loudness to the generated noise.
+const RECORDINGS = {rec: {name: 'Recorded on the air', file: 'band-noise.m4a', level: 6.1}};
 const Audio_ = {
   ctx: null, side: null, cur: null, stale: false,
   on() {
     // iPhone and iPad shut a web app's sound down in the background, and the old connection can stay silent even when it says it is running
-    if (this.stale) { this.stop(); try { this.ctx.close(); } catch (e) {} this.ctx = this.side = this.hiss = null; this.stale = false; }
+    if (this.stale) { this.stop(); try { this.ctx.close(); } catch (e) {} this.others(0); this.ctx = this.side = this.hiss = this.crash = null; this.stale = false; }
     if (!this.ctx) {
       Mute.ask();
       this.ctx = new (window.AudioContext || window.webkitAudioContext)({latencyHint: 'interactive'});
@@ -874,34 +877,80 @@ const Audio_ = {
     return this.ctx;
   },
   // Tone level. With noise on, both are turned down together when they would otherwise distort.
-  vol() { const v = Math.pow(S().vol / 100, 1.6) * .8; return Math.min(v, .95 / (1 + 3.9 * this.ratio())); },
+  vol() { const v = Math.pow(S().vol / 100, 1.6) * .8; return Math.min(v, .95 / (1 + Math.hypot(3.9 * this.ratio(), 3 * this.crashes(), [0, .35, .9, 1.9][this.band('qrm')]))); },
   // Noise strength next to the signal: 0 is none, 1 is as strong as the signal inside a 400 Hz filter
   // Band noise: the QSO setting in a contact, the receiving one in a receive lesson
   ratio() { const n = qso ? S().noise : lesson?.dir === 'rx' && !stage.hidden ? S().rxNoise : 0; return Math.pow(n / 100, 1.5); },
-  hiss: null,
-  // Recorded band noise: band-noise.m4a, a 49-second loop from a quiet stretch of band, fetched once and decoded for each sound connection
-  rec: {bytes: null, buf: null, ctx: null, busy: false, failed: false},
+  // Band conditions from Settings: always in a contact, and in a receive lesson when that is turned on
+  band(k) { return qso || (S().bandRx && lesson?.dir === 'rx' && !stage.hidden) ? +S()[k] || 0 : 0; },
+  crashes() { return Math.pow(this.band('qrn') / 100, 1.2); },
+  rough() { return this.ratio() > 0 || ['qrn', 'qrm', 'qsb'].some(k => this.band(k) > 0); },
+  hiss: null, crash: null, near: [], nearN: 0,
+  // QRN: static crashes of different lengths and strengths, with quiet between them. Peaks reach 1 before the level is applied.
+  static_(ctx, q) {
+    if (this.crash && (!q || this.crash.ctx !== ctx)) { try { this.crash.n.stop(); this.crash.g.disconnect(); } catch (e) {} this.crash = null; }
+    if (!q) return;
+    if (!this.crash) {
+      const sr = ctx.sampleRate, buf = ctx.createBuffer(1, sr * 23, sr), d = buf.getChannelData(0); let t = .3;
+      while (t < 22) {
+        const hits = 1 + Math.floor(Math.random() * 4), loud = .25 + .75 * Math.pow(Math.random(), 2); let at = t;
+        for (let h = 0; h < hits; h++) {
+          const a = Math.floor(at * sr), fall = (.015 + Math.random() * .09) * sr, amp = loud * (h ? .4 + Math.random() * .6 : 1), n = Math.min(d.length - a, Math.floor(fall * 5));
+          for (let i = 0; i < n; i++) d[a + i] += (Math.random() * 2 - 1) * amp * Math.exp(-i / fall); at += .03 + Math.random() * .12;
+        }
+        t = at + .3 - Math.log(1 - Math.random()) * 1.1;
+      }
+      const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = buf; n.loop = true; f.type = 'bandpass'; f.frequency.value = S().tone; f.Q.value = S().tone / 500; g.gain.value = 0;
+      n.connect(f).connect(g).connect(this.out); n.start(0, Math.random() * 20); this.crash = {ctx, n, f, g};
+    }
+    this.crash.g.gain.setTargetAtTime(q * 8, ctx.currentTime, .05);
+  },
+  // QRM: other stations close by, each on its own pitch, speed and strength, sending made-up calls with pauses between
+  others(level) {
+    const want = document.hidden ? 0 : level; if (want === this.nearN && (!want || this.near[0]?.ctx === this.ctx)) return;
+    for (const x of this.near) { clearTimeout(x.timer); try { x.g.disconnect(); x.o?.stop(); } catch (e) {} } this.near = []; this.nearN = want; if (!want) return;
+    const ctx = this.ctx, side = Math.random() < .5 ? -1 : 1;
+    for (let i = 0; i < want; i++) {
+      const g = ctx.createGain(), x = {ctx, g, o: null, timer: 0}, tone = S().tone; g.connect(this.out);
+      // The nearest one gets closer and stronger with the setting, and none sits right on the tone being copied
+      const off = ([0, 320, 220, 140][want] + i * 130 + Math.random() * 60) * (i % 2 ? -side : side), f = Math.max(180, tone + off); g.gain.value = [0, .3, .45, .7][want] * (.6 + Math.random() * .4);
+      x.hz = Math.abs(f - tone) < 100 ? tone + Math.abs(off) : f; x.wpm = 15 + Math.random() * 14; const call = (Core.makeCall(['us', 'ca', 'uk', 'de', 'it', 'es', 'pl']) || ['T', 'E', 'S', 'T']).join('');
+      const lines = [`CQ CQ DE ${call} ${call} K`, `CQ TEST DE ${call} ${call}`, `R TU UR 599 599 <BK>`, `DE ${call} ${call} K`, `73 TU <SK> E E`, `QRZ? DE ${call}`];
+      const send = () => {
+        const {events, total} = Core.schedule(Core.tokenize(lines[Math.floor(Math.random() * lines.length)]), Core.timing(x.wpm, x.wpm)), o = x.o = ctx.createOscillator(), k = ctx.createGain(), t0 = ctx.currentTime + .1, r = .005;
+        o.frequency.value = x.hz; k.gain.value = 0; o.connect(k).connect(g);
+        for (const e of events) { k.gain.setValueAtTime(0, t0 + e.t); k.gain.linearRampToValueAtTime(1, t0 + e.t + r); k.gain.setValueAtTime(1, t0 + e.t + e.d - r); k.gain.linearRampToValueAtTime(0, t0 + e.t + e.d); }
+        o.start(t0); o.stop(t0 + total + .05); o.onended = () => k.disconnect(); x.timer = setTimeout(send, (total + 1.5 + Math.random() * 5) * 1000);
+      };
+      x.timer = setTimeout(send, i * 1500 + Math.random() * 1500); this.near.push(x);
+    }
+  },
+  // QSB: slow fading of the station being copied. Two uneven waves, so it does not sound regular. Light goes down 10 dB, deep 22 dB.
+  phase: Math.random() * 100,
+  fade(t) { const d = [0, 10, 22][this.band('qsb')], w = .6 * Math.sin((t + this.phase) * 2 * Math.PI / 9.1) + .4 * Math.sin((t + this.phase) * 2 * Math.PI / 23.7); return Math.pow(10, -d * (.5 + w / 2) / 20); },
+  // Recorded band noise: loops from RECORDINGS, each fetched once and decoded for each sound connection
+  recs: {},
   recorded(ctx) {
-    const R = this.rec; if (R.buf && R.ctx === ctx) return R.buf; if (R.busy || R.failed) return null; R.busy = true;
-    (R.bytes ? Promise.resolve(R.bytes) : fetch('band-noise.m4a').then(x => { if (!x.ok) throw Error(x.status); return x.arrayBuffer(); }))
+    const kind = S().noiseKind, R = this.recs[kind] ||= {bytes: null, buf: null, ctx: null, busy: false, failed: false}; if (R.buf && R.ctx === ctx) return R.buf; if (R.busy || R.failed) return null; R.busy = true;
+    (R.bytes ? Promise.resolve(R.bytes) : fetch(RECORDINGS[kind].file).then(x => { if (!x.ok) throw Error(x.status); return x.arrayBuffer(); }))
       .then(b => { R.bytes = b; return ctx.decodeAudioData(b.slice(0)); })
       .then(buf => { R.buf = buf; R.ctx = ctx; R.busy = false; this.noise(); }, () => { R.busy = false; R.failed = true; this.noise(); });
     return null;
   },
   noise() {
     const k = document.hidden ? 0 : this.ratio(), stop = () => { if (this.hiss) { try { this.hiss.n.stop(); this.hiss.g.disconnect(); } catch (e) {} this.hiss = null; } };
-    if (!this.ctx || this.stale) return; this.level(); if (!k) return stop();
-    const ctx = this.ctx, want = S().noiseKind === 'rec' ? this.recorded(ctx) : null;      // the generated noise plays until the recording is ready, or if it cannot load
+    if (!this.ctx || this.stale) return; this.level(); this.static_(this.ctx, document.hidden ? 0 : this.crashes()); this.others(this.band('qrm')); if (!k) return stop();
+    const ctx = this.ctx, want = RECORDINGS[S().noiseKind] ? this.recorded(ctx) : null;      // the generated noise plays until the recording is ready, or if it cannot load
     if (this.hiss && (this.hiss.ctx !== ctx || this.hiss.rec !== want)) stop();
     if (!this.hiss && want) {
       const n = ctx.createBufferSource(), g = ctx.createGain(); n.buffer = want; n.loop = true; g.gain.value = 0;
-      n.connect(g).connect(this.out); n.start(0, Math.random() * want.duration); this.hiss = {ctx, n, g, rec: want, lvl: 6.1};      // level matched to the generated noise
+      n.connect(g).connect(this.out); n.start(0, Math.random() * want.duration); this.hiss = {ctx, n, g, rec: want, lvl: RECORDINGS[S().noiseKind].level};
     }
     if (!this.hiss) {
-      const len = ctx.sampleRate * 7, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0); let slow = 1, aim = 1, crash = 0;
-      for (let i = 0; i < len; i++) {      // steady hiss that drifts in strength, with a static crash now and then
+      const len = ctx.sampleRate * 7, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0); let slow = 1, aim = 1;
+      for (let i = 0; i < len; i++) {      // steady hiss that drifts in strength
         if (i % 12000 === 0) aim = .75 + Math.random() * .5; slow += (aim - slow) / 9000;
-        if (Math.random() < .9 / ctx.sampleRate) crash = .7 + Math.random() * .8; crash *= .9994; d[i] = (Math.random() * 2 - 1) * (slow + crash);
+        d[i] = (Math.random() * 2 - 1) * slow;
       }
       const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = buf; n.loop = true; f.type = 'bandpass'; f.Q.value = S().tone / 400; f.frequency.value = S().tone; g.gain.value = 0;
       n.connect(f).connect(g).connect(this.out); n.start(); this.hiss = {ctx, n, f, g, rec: null, lvl: .707 / .087};
@@ -909,8 +958,8 @@ const Audio_ = {
     this.hiss.g.gain.setTargetAtTime(this.hiss.lvl * k, ctx.currentTime, .05);
   },
   // On an iPhone or iPad the sound connection used below can go dead while it still says it is running. Received code goes through the
-  // ordinary media player there, except with band noise on, because the two have to be mixed.
-  play(words, tm = rxTiming()) { this.stop(); this.on(); return APPLE_TOUCH && !(this.ratio() > 0) ? this.byPlayer(words, tm) : this.byContext(words, tm); },
+  // ordinary media player there, except with band noise or band conditions on, because they have to be mixed.
+  play(words, tm = rxTiming()) { this.stop(); this.on(); return APPLE_TOUCH && !this.rough() ? this.byPlayer(words, tm) : this.byContext(words, tm); },
   tone: null, note: '',
   byPlayer(words, tm) {
     const {events, total, starts} = Core.schedule(words, tm), rate = 22050, lead = .05, x = new Float32Array(Math.ceil((total + lead + .03) * rate)), w = 2 * Math.PI * S().tone / rate, v = this.vol(), r = .005 * rate;
@@ -930,7 +979,9 @@ const Audio_ = {
   byContext(words, tm) {
     this.stop(); const ctx = this.on(), {events, total, starts} = Core.schedule(words, tm);
     const o = ctx.createOscillator(), g = ctx.createGain(), v = 1, t0 = ctx.currentTime + .08, r = .005;
-    o.frequency.value = S().tone; g.gain.value = 0; o.connect(g).connect(this.out);
+    o.frequency.value = S().tone; g.gain.value = 0;
+    if (this.band('qsb')) { const q = ctx.createGain(), n = Math.max(2, Math.ceil((total + .1) * 20)), c = new Float32Array(n); for (let i = 0; i < n; i++) c[i] = this.fade(t0 + i / (n - 1) * (total + .1)); q.gain.value = c[0]; q.gain.setValueCurveAtTime(c, t0, total + .1); o.connect(g).connect(q).connect(this.out); }
+    else o.connect(g).connect(this.out);
     for (const e of events) {
       g.gain.setValueAtTime(0, t0 + e.t); g.gain.linearRampToValueAtTime(v, t0 + e.t + r);
       g.gain.setValueAtTime(v, t0 + e.t + e.d - r); g.gain.linearRampToValueAtTime(0, t0 + e.t + e.d);
@@ -1073,7 +1124,7 @@ const setChars = cs => cs.map(c => Core.PROSIGNS.includes(c) ? `<span style="tex
 let tab = 'rx', custom = {rx: null, tx: null}, qsoSetup = {type: 'pota', youRun: false}, lesson = null, qso = null, note = '';
 
 /* ---------- help ---------- */
-const APP_VERSION = '1.1.0-beta.1';      // shown at the bottom of Settings; raise it for each release
+const APP_VERSION = '1.1.0-beta.2';      // shown at the bottom of Settings; raise it for each release
 let backTo = 'rx', helpAt = '';
 // What the browser says about the sound, for finding out why there is none
 function soundInfo() {
@@ -1089,17 +1140,18 @@ const HELP = [
     <p>Each level has up to three steps: the new characters alone, everything so far, and your weak characters. Groups start at one character and climb to five, then vary at random. ${S().pass}% passes. You can jump to any level.</p>
     <p><b>Single letters only</b> sends one character at a time instead of groups. To work on one letter or a few, turn it on, pick them under Build your own drill, and start the drill.</p>
     <h3>During a lesson</h3><dl class="hl"><dt>Play again</dt><dd>Repeats the group. It does not count against you.</dd><dt>Show code</dt><dd>Shows the dits and dahs of the character you are stuck on. That character counts as missed, so you get more practice on it.</dd><dt>Missed one</dt><dd>Holds the place of a character you did not catch, so you can type the rest.</dd><dt>Done</dt><dd>Checks your answer early, when you typed fewer characters than were sent.</dd><dt>Next</dt><dd>After a mistake, the right answer stays up, and the lesson goes on by itself after 2 seconds, counting down on the button. Tap Next to go sooner. Play again or Show code stops the countdown so you can study it. Settings, Lessons sets the time; 0 always waits for Next.</dd><dt>Bars at the top</dt><dd>One per group. Taller means longer. Green was right, red had a mistake.</dd></dl>
-    <h3>With a keyboard</h3><p><kbd>Space</kbd> missed one, <kbd>Enter</kbd> done or next, <kbd>←</kbd> play again, <kbd>↓</kbd> show code. For prosigns: <kbd>=</kbd> BT, <kbd>+</kbd> AR, <kbd>*</kbd> SK, <kbd>&amp;</kbd> BK.</p><p><b>Show dits and dahs</b> (Receive page) is off by default, so you learn each character by its sound. <b>After I answer</b> shows the code of every character once you have answered, without counting against you. <b>While it plays</b> shows each one as it sounds; it helps at first, but you are reading rather than listening, so your response times are not recorded and your accuracy will look better than by ear alone. <b>Band noise</b> (Settings, Sound) chooses what the Noise sliders in lessons and QSOs play: <b>Generated</b> hiss with the odd static crash, or <b>Recorded on the air</b>, a loop of real band noise from a quiet stretch of HF. The recording needs the app opened from a web address. When you send, your dits and dahs appear as you key, and after a mistake the right code is shown with what you keyed below it.</p><h3>Call signs</h3><p>Copy made-up call signs in the formats used in the countries you pick, as you would hear them on the air. The buttons pick a whole region at once, and busier countries come up more often, so North America is mostly US calls with some Canadian and a few Mexican. Your answers count toward each character's results on the Progress page, but not toward passing a level. <b>Only characters I've learned</b> leaves out any prefix, number or letter you have not reached; every call sign needs a number, so it starts working once you have learned one.</p>`],
+    <h3>With a keyboard</h3><p><kbd>Space</kbd> missed one, <kbd>Enter</kbd> done or next, <kbd>←</kbd> play again, <kbd>↓</kbd> show code. For prosigns: <kbd>=</kbd> BT, <kbd>+</kbd> AR, <kbd>*</kbd> SK, <kbd>&amp;</kbd> BK.</p><p><b>Show dits and dahs</b> (Receive page) is off by default, so you learn each character by its sound. <b>After I answer</b> shows the code of every character once you have answered, without counting against you. <b>While it plays</b> shows each one as it sounds; it helps at first, but you are reading rather than listening, so your response times are not recorded and your accuracy will look better than by ear alone. When you send, your dits and dahs appear as you key, and after a mistake the right code is shown with what you keyed below it.</p><h3>Call signs</h3><p>Copy made-up call signs in the formats used in the countries you pick, as you would hear them on the air. The buttons pick a whole region at once, and busier countries come up more often, so North America is mostly US calls with some Canadian and a few Mexican. Your answers count toward each character's results on the Progress page, but not toward passing a level. <b>Only characters I've learned</b> leaves out any prefix, number or letter you have not reached; every call sign needs a number, so it starts working once you have learned one.</p>`],
   ['speed', 'Speeds: letters and spacing', () => `<p><b>Letters</b> (Character speed in Settings) is how fast each character is sent. <b>Spacing</b> (Effective speed) is the overall speed once the gaps are counted. Slower spacing gives you time to think without changing how a letter sounds. This is called Farnsworth spacing.</p><p><b>When you send</b>, the screen has its own two sliders, which are separate from the receiving ones. <b>Speed</b> (Sending speed in Settings) is how fast the paddles make dits and dahs. <b>Spacing</b> (Sending spacing) decides how long a pause ends a letter or a word. Set it lower than the speed if letters run together or get split while you think.</p>
     <p>If it feels too fast, lower the spacing first. Slow letters tempt you to count dits and dahs, which gets in the way later.</p>`],
   ['tx', 'Sending and paddles', () => `<p>Use the on-screen paddles, a straight key, or a real paddle through a VBand-type USB adapter. Those adapters act as a keyboard: left Ctrl is dit and right Ctrl is dah. The <kbd>[</kbd> and <kbd>]</kbd> keys work too.</p>
     <p>A web page cannot tell when you plug one in. Use <b>Test a paddle</b> on the Send page to see what arrives from each side, change your speed, and switch between mode A, mode B and one at a time.</p>
     <h3>If you get extra dits or dahs</h3><ul><li><b>Bluetooth headphones</b> play the tone late, so you hold the paddle too long. Use the speaker or wired headphones for sending.</li><li><b>Mode B</b> adds one more element after you let go of a squeeze. If you were not expecting it, choose mode A.</li><li><b>An extra element at the end</b>, such as G coming out as Q or P as .--.-, means the first paddle was still held when the last element finished. In modes A and B that counts as a squeeze. <b>One at a time</b> ignores a paddle that was already held when you pressed the other one, until you let go of it. It suits touch screens and anyone who does not squeeze. Squeezing does nothing in that mode.</li><li><b>Timing</b> appears under a wrong character and in the paddle test: when each paddle went down (↓) and up (↑), in milliseconds from the first press. It shows which paddle was still down when the extra element started.</li><li>Lower your sending speed until each character comes out clean.</li></ul>`],
   ['qso', 'Practice QSOs', () => `<p>Choose a kind of contact and whether you call CQ or answer one. The stations are made up.</p>
-    <dl class="hl"><dt>Your turn</dt><dd>Key it or type it. Your turn ends after a pause, which is shorter after K, BK or SK.</dd><dt>Show their text</dt><dd>Shows what they send, highlights the current letter, and puts it in plain English. On smaller screens the plain English is below the paddles.</dd><dt>What do I send?</dt><dd>Suggests your next transmission and stays on until you hide it.</dd><dt>The log</dt><dd>Write down what you copy, then tap Check my log.</dd><dt>Band noise</dt><dd>Adds hiss and static. Start around a quarter.</dd></dl>
+    <dl class="hl"><dt>Your turn</dt><dd>Key it or type it. Your turn ends after a pause, which is shorter after K, BK or SK.</dd><dt>Show their text</dt><dd>Shows what they send, highlights the current letter, and puts it in plain English. On smaller screens the plain English is below the paddles.</dd><dt>What do I send?</dt><dd>Suggests your next transmission and stays on until you hide it.</dd><dt>The log</dt><dd>Write down what you copy, then tap Check my log.</dd><dt>Band noise</dt><dd>Adds hiss. Start around a quarter.</dd></dl>
     <p>Real procedure works: send <b>AGN</b> or <b>?</b> for a repeat, <b>STATE?</b> or <b>NAME?</b> for one item, and <b>QRS</b> to slow them down. If they send part of your call and a question mark, send your call again.</p>
     <h3>AI partner</h3><p>The built-in partner follows a script and needs no internet. If your copy came from a server with an AI key, you can turn on the AI partner in Settings for freer conversation. It sends your station details and what you send to the AI provider. If it cannot answer, the built-in partner takes over.</p>`],
   ['progress', 'Progress and weak characters', () => `<p>The app remembers your last 20 tries of each character. After three tries, anything below 90% counts as weak. In receiving, a slow character counts as weak too, even if you get it right. Receiving and sending are tracked separately.</p><p><b>Response time</b> is under each receiving character on the Progress page once it has three timed answers. It runs from the end of the sound to your key press, and is the middle of your last 10. Only right answers to a character sent on its own are timed, so <b>Single letters only</b> fills it in fastest. If you need Play again, that time is included. Pauses over 10 seconds are left out. Wireless headphones can make the times longer.</p><p><b>Slow</b> means over a second and at least half as long again as your usual character. It needs times for three characters to compare. When the weak list has a slow character in it, the first half of that lesson is one character at a time, so new times can take it off the list.</p><p>Weak characters fill the third step of each level and are picked for you under <b>Build your own drill</b>, where you can add or remove any. If you quit a lesson early, the characters you answered still count.</p>`],
+  ['band', 'Band noise, QRM, QSB and QRN', () => `<p>Set these under Settings, Band conditions, or on the QSO page before you start.</p><dl class="hl"><dt>Band noise</dt><dd>What the noise sliders play: <b>Generated</b> hiss, or <b>Recorded on the air</b>, a loop of real noise from a quiet stretch of HF. The recording needs the app opened from a web address.</dd><dt>Other stations (QRM)</dt><dd>One, two or three made-up stations near your frequency. Learn to hold on to one pitch and ignore the rest.</dd><dt>Fading (QSB)</dt><dd>The other station fades down and back up over several seconds. Deep fading can drop below the noise, so ask for a repeat.</dd><dt>Static crashes (QRN)</dt><dd>Bursts of static, as from distant lightning. They can hide a dit.</dd></dl><p>QSOs always use QRM, QSB and QRN when they are set. Receiving lessons use them only if you turn on <b>Use in receiving lessons too</b>. Your answers still count, so expect lower accuracy.</p>`],
   ['look', 'Themes and text size', () => `<p>Settings, Look has nine themes. <b>Auto</b> follows your device's light or dark setting. <b>Night red</b> keeps your night vision when you operate in the dark. <b>Terminal</b> is green on black and <b>Console</b> is amber on black.</p><p>Some themes let you pick an accent color; the others have their own. The theme and accent sync to your other devices. Text size stays on each device, so a phone and a tablet can differ.</p>`],
   ['sync', 'Sync, backup and privacy', () => `<p>Your progress and settings stay in this browser on this device. Nothing is sent anywhere unless you turn on sync or the AI partner.</p><ul><li><b>Sync</b> needs a server that someone runs. Enter its code under Settings on each device. Results from different devices are combined, and lessons work without the server.</li><li><b>One code is one person.</b> Two people who use the same code share the same progress.</li><li><b>Backup:</b> Progress, then Save to a file. Loading a file adds to what is there.</li><li>Clearing the browser's data erases progress that is not synced or saved.</li></ul>`],
   ['trouble', 'Fixing problems', () => `<dl class="hl"><dt>No sound</dt><dd>Check Volume in the app and on the device. After you switch apps, tap the screen once. If an iPhone or iPad in Silent Mode stays quiet, close the app and open it again, or turn Silent Mode off.</dd><dt>Paddle timing</dt><dd><label class="one" style="margin:0"><input type="checkbox" data-set="padLog" ${S().padLog ? 'checked' : ''}><span>Send paddle timing to the sync server<span class="muted small">For finding why a character comes out wrong. Each character you send, with when each paddle went down and up, is added to data/paddle-log.jsonl on the server. Needs sync turned on. Turn it off when you are done.</span></span></label></dd><dt>Sound check</dt><dd><button class="btn" data-act="snd" data-v="byPlayer">Sound 1</button> <button class="btn" data-act="snd" data-v="byContext">Sound 2</button><br>Sound 1 uses the media player, which plays received code on an iPhone or iPad. Sound 2 is used for sending, band noise and other devices. If you hear only one, report which, with these details: <span id="sndinfo">${soundInfo()}</span></dd><dt>Sound is late</dt><dd>That is Bluetooth. It does no harm when receiving. For sending, use the speaker or wired headphones.</dd><dt>My paddle does nothing</dt><dd>Run Test a paddle. If nothing arrives, try the adapter on a computer. Some phones do not pass it to web apps.</dd><dt>I do not see a new feature</dt><dd>Close the app and open it twice. The first time downloads the update, the second shows it.</dd><dt>My progress is missing</dt><dd>The home screen app and the browser keep separate progress. Use sync, or save and load a file.</dd></dl>`],
@@ -1191,6 +1243,15 @@ const EYE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke=
 // Swatch colours: background, text, accent
 const THEME_SW = {auto: ['linear-gradient(90deg,#edf0f3 82%,#111820 82%)', '#16212c', '#d9a441'], light: ['#edf0f3', '#16212c', '#d9a441'], dark: ['#111820', '#e8edf1', '#d9a441'], night: ['#000', '#ff4a3d', '#a8170e'],
   terminal: ['#000', '#3dff6e', '#00d84a'], console: ['#0c0904', '#ffb52e', '#ffb000'], navy: ['#0a1330', '#e6ecff', '#4f9bff'], earth: ['#efe8db', '#2e2a1f', '#b88a3e'], bright: ['#f5f7ff', '#0a0f2c', '#7a4dff']};
+// The same panel in Settings and on the QSO page
+const bandHtml = () => {
+  const s = S(), seg = (k, label, opts, help) => `<div class="opt"><span class="muted small">${label}</span><div class="seg" role="group" aria-label="${label}">${opts.map((l, v) => `<button data-act="band" data-k="${k}" data-v="${v}" aria-pressed="${s[k] === v}">${l}</button>`).join('')}</div><span class="small muted">${help}</span></div>`;
+  return `<div class="panel bandp"><div class="opt" style="margin-top:0"><span class="muted small">Band noise</span><div class="seg" role="group" aria-label="Band noise">${[['gen', 'Generated'], ...Object.entries(RECORDINGS).map(([k, x]) => [k, x.name])].map(([v, l]) => `<button data-act="noisekind" data-v="${v}" aria-pressed="${s.noiseKind === v}">${l}</button>`).join('')}</div><span class="small muted">What the noise sliders in lessons and QSOs play.${location.protocol === 'file:' ? ' A recording needs the app opened from a web address; from a file, the generated noise plays instead.' : ''}</span></div>
+    ${seg('qrm', 'Other stations (QRM)', ['Off', 'Light', 'Medium', 'Heavy'], 'One, two or three stations on nearby frequencies. They get closer and stronger with each step.')}
+    ${seg('qsb', 'Fading (QSB)', ['Off', 'Light', 'Deep'], 'The station you are copying slowly fades down and back up.')}
+    <div class="field" style="margin-top:.75rem"><label for="s-qrn">Static crashes (QRN)</label><input type="range" id="s-qrn" data-set="qrn" min="0" max="100" step="5" value="${s.qrn}"><output id="o-qrn">${s.qrn} %</output></div>
+    <div class="field chk"><label for="s-bandRx">Use in receiving lessons too</label><input type="checkbox" id="s-bandRx" data-set="bandRx" ${s.bandRx ? 'checked' : ''}><span class="small muted">QRM, QSB and QRN are always used in QSOs.</span></div></div>`;
+};
 function settings() {
   const s = S(), range = (k, label, min, max, step, unit, help) => `<div class="field"><label for="s-${k}">${label}</label><input type="range" id="s-${k}" data-set="${k}" min="${min}" max="${max}" step="${step}" value="${s[k]}"><output id="o-${k}">${s[k]} ${unit}</output>${help ? `<span class="small muted">${help}</span>` : ''}</div>`;
   const chk = (k, label, help) => `<div class="field chk"><label for="s-${k}">${label}</label><input type="checkbox" id="s-${k}" data-set="${k}" ${s[k] ? 'checked' : ''}>${help ? `<span class="small muted">${help}</span>` : ''}</div>`;
@@ -1204,8 +1265,8 @@ function settings() {
     <div class="opt"><span class="muted small">Text size (this device)</span><div class="seg" role="group" aria-label="Text size">${[[90, 'Smaller'], [100, 'Normal'], [115, 'Larger'], [130, 'Largest']].map(([v, l]) => `<button data-act="textsize" data-v="${v}" aria-pressed="${(s.textSize || 100) === v}">${l}</button>`).join('')}</div></div></div>`;
   return `${head('Settings', 'start')}${look}
   <h2>Sound</h2><div class="panel">${range('cw', 'Character speed', 5, 40, 1, 'wpm')}${range('eff', 'Effective speed', 3, 40, 1, 'wpm', 'Lower than the character speed adds space between characters (Farnsworth spacing).')}
-    ${range('tone', 'Tone', 300, 1000, 10, 'Hz')}${range('vol', 'Volume', 0, 100, 5, '%')}<button class="btn" data-act="testtone">Hear it</button>
-    <div class="opt"><span class="muted small">Band noise</span><div class="seg" role="group" aria-label="Band noise">${[['gen', 'Generated'], ['rec', 'Recorded on the air']].map(([v, l]) => `<button data-act="noisekind" data-v="${v}" aria-pressed="${S().noiseKind === v}">${l}</button>`).join('')}</div><p class="small muted" style="margin:.375rem 0 0">For the Noise sliders in lessons and QSOs. Recorded is real band noise from a quiet stretch of HF. ${location.protocol === 'file:' ? 'It needs the app opened from a web address; from a file, the generated noise plays instead.' : ''}</p></div></div>
+    ${range('tone', 'Tone', 300, 1000, 10, 'Hz')}${range('vol', 'Volume', 0, 100, 5, '%')}<button class="btn" data-act="testtone">Hear it</button></div>
+  <h2 id="band">Band conditions</h2>${bandHtml()}
   <h2>Lessons</h2><div class="panel">${range('groups', 'Groups per lesson', 10, 60, 5, '')}${range('maxLen', 'Longest group', 1, 5, 1, '')}
     ${chk('random', 'Random lengths', 'After the climb from 1 to the longest group, mix the lengths at random.')}${range('pass', 'Passing score', 70, 100, 5, '%')}${range('missWait', 'After a mistake, go on after', 0, 15, 1, 's', '0 waits for you to tap Next. Play again, Show code or Stop ends the countdown.')}</div>
   <h2>Sending</h2><div class="panel"><div class="field"><label for="s-key">Key type</label><select id="s-key" data-set="key">${[['iambicA','Paddle, iambic A'],['iambicB','Paddle, iambic B'],['single','Paddle, one at a time (no squeeze)'],['straight','Straight key']].map(([v, l]) => `<option value="${v}" ${s.key === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
@@ -1423,6 +1484,9 @@ function applySend() {
 }
 
 /* ---------- practice QSOs ---------- */
+let bandOpen = false;
+const bandWords = () => { const s = S(), a = [s.qrm && ['', 'light', 'medium', 'heavy'][s.qrm] + ' QRM', s.qsb && ['', 'light', 'deep'][s.qsb] + ' QSB', s.qrn && `QRN ${s.qrn}%`].filter(Boolean); return a.length ? a.join(', ') : 'clear'; };
+document.addEventListener('toggle', e => { if (e.target.matches?.('.bandd')) bandOpen = e.target.open; }, true);
 function qsoHome() {
   const t = Core.TYPES[qsoSetup.type];
   return `${head('Practice QSO', 'qso')}<p class="muted">${S().call.trim() ? `You are ${esc(S().call)}. ` : ''}${S().ai ? 'Your partner is an AI. If it cannot be reached, the built-in partner answers.' : 'Your partner is built in and works offline.'} <button class="btn plain" data-act="tab" data-v="set">Change</button></p>
@@ -1432,6 +1496,7 @@ function qsoHome() {
   <p class="muted small" style="margin-top:.5rem">Now: ${inWords(theirs().c, theirs().w)}. ${S().qsoWpm || S().qsoCw ? '' : 'This is your lesson speed. '}Slower spacing leaves more time between letters without changing how they sound.</p>
   ${S().qsoWpm || S().qsoCw ? `<button class="btn" data-act="qwpmsame">Use my lesson speed (${inWords(S().cw, Math.min(S().eff, S().cw))})</button>` : ''}
   ${S().call.trim() && S().name.trim() && S().state.trim() ? '' : '<p class="panel" style="margin-top:1rem"><b>First, add your call sign, name and state.</b> Your partner needs them to answer you. <button class="btn" data-act="tab" data-v="set" data-to="station">Add them in Settings</button></p>'}
+  <details class="bandd" ${bandOpen ? 'open' : ''}><summary>Band conditions: ${bandWords()}</summary>${bandHtml()}</details>
   <p style="margin-top:1.125rem"><button class="btn main" data-act="qstart" ${S().call.trim() && S().name.trim() && S().state.trim() ? '' : 'disabled'}>Start</button></p><p class="muted small">Stations are made up. Any match with a real call sign is chance.</p>`;
 }
 function startQso() {
@@ -1588,6 +1653,7 @@ const ACT = {
   theme: d => { db.set.theme = d.v; touch('set.theme'); save(); syncSoon(); applyLook(); const y = scrollY; render(); scrollTo(0, y); },
   accent: d => { db.set.accent = d.v; touch('set.accent'); save(); syncSoon(); applyLook(); const y = scrollY; render(); scrollTo(0, y); },
   textsize: d => { db.set.textSize = +d.v; save(); applyLook(); const y = scrollY; render(); scrollTo(0, y); },
+  band: d => { db.set[d.k] = +d.v; touch('set.' + d.k); save(); syncSoon(); Audio_.noise(); const y = scrollY; render(); scrollTo(0, y); view.querySelector(`[data-act=band][data-k=${d.k}][data-v="${d.v}"]`)?.focus({preventScroll: true}); },
   noisekind: d => { db.set.noiseKind = d.v; touch('set.noiseKind'); save(); syncSoon(); Audio_.noise(); const y = scrollY; render(); scrollTo(0, y); },
   rxshow: d => { db.set.rxShow = d.v; touch('set.rxShow'); save(); syncSoon(); const y = scrollY; render(); scrollTo(0, y); },
   callg: d => { db.set.callCountries = Core.CALL_GROUPS[d.v] || Object.keys(Core.CALLS); touch('set.callCountries'); save(); syncSoon(); const y = scrollY; render(); scrollTo(0, y); },
@@ -1642,7 +1708,7 @@ document.addEventListener('input', e => {
   }
   if (!stage.hidden && (k === 'cw' || k === 'eff')) drawRxSpeed();
   if (k === 'callExtras' || k === 'callLearned') { touch('set.' + k); save(); syncSoon(); const y = scrollY; render(); scrollTo(0, y); return; }
-  if (k === 'noise' || k === 'rxNoise') Audio_.noise(); if (k === 'rxNoise') stageIn.querySelectorAll('[data-noise]').forEach(o => o.textContent = S().rxNoise ? S().rxNoise + '%' : 'off'); if (k === 'vol') { Audio_.level(); drawVol(); }
+  if (['noise', 'rxNoise', 'qrn', 'bandRx'].includes(k)) Audio_.noise(); if (k === 'qrn') { const w = $('.bandd summary'); if (w) w.textContent = 'Band conditions: ' + bandWords(); } if (k === 'rxNoise') stageIn.querySelectorAll('[data-noise]').forEach(o => o.textContent = S().rxNoise ? S().rxNoise + '%' : 'off'); if (k === 'vol') { Audio_.level(); drawVol(); }
   if (SHARED.includes(k)) touch('set.' + k);
   save(); syncSoon();
 });
