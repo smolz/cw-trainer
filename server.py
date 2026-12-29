@@ -107,6 +107,7 @@ class Handler(SimpleHTTPRequestHandler):
     store = Path("progress.json")
     pin = None                             # the number for adding a device: {"pin", "until", "wrong"}
     used = ""                              # the last number that was used, so the device showing it can say so
+    spoiled = ""                           # the last one cancelled after too many wrong tries
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(HERE), **kwargs)
@@ -238,7 +239,7 @@ class Handler(SimpleHTTPRequestHandler):
                 if not hmac.compare_digest(pin.encode(), now["pin"].encode()):
                     now["wrong"] += 1
                     if now["wrong"] >= PAIR_TRIES:
-                        Handler.pin = None
+                        Handler.pin, Handler.spoiled = None, now["pin"]
                     return self.reply(403, {"error": "That is not the number shown on the other device."})
                 Handler.pin, Handler.used = None, now["pin"]
             return self.reply(200, {"code": self.code})
@@ -246,14 +247,14 @@ class Handler(SimpleHTTPRequestHandler):
             return
         if do == "add":
             with LOCK:
-                Handler.used = ""
+                Handler.used = Handler.spoiled = ""
                 Handler.pin = {"pin": f"{secrets.randbelow(1_000_000):06d}", "until": time.monotonic() + PAIR_SECS, "wrong": 0}
                 pin = Handler.pin["pin"]
             return self.reply(200, {"pin": pin, "secs": PAIR_SECS})
         if do == "check":
             with LOCK:
-                now, used = Handler.pin, Handler.used
-            return self.reply(200, {"used": bool(pin) and used == pin, "open": bool(now and now["pin"] == pin and time.monotonic() < now["until"])})
+                now, used, spoiled = Handler.pin, Handler.used, Handler.spoiled
+            return self.reply(200, {"used": bool(pin) and used == pin, "wrong": bool(pin) and spoiled == pin, "open": bool(now and now["pin"] == pin and time.monotonic() < now["until"])})
         self.reply(400, {"error": "The server did not understand the request."})
 
     def paddle_log(self, body: bytes) -> None:

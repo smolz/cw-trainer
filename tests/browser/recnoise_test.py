@@ -11,7 +11,7 @@ with sync_playwright() as p:
         gen=g.evaluate(LVL); kind1=g.evaluate("Audio_.hiss&&(Audio_.hiss.rec?'recorded':'generated')")
         g.evaluate("closeStage();tab='set';render()"); g.click('[data-act=noisekind][data-v=rec]'); g.evaluate("startLesson('rx','all')"); g.wait_for_timeout(1500)
         rec=g.evaluate(LVL); kind2=g.evaluate("Audio_.hiss&&(Audio_.hiss.rec?'recorded':'generated')")
-        print(url[:22],'| generated level',gen,kind1,'| after choosing Recorded:',kind2,'level',rec,'| failed',g.evaluate("Audio_.recs.rec.failed"),'| synced',g.evaluate("!!db.ts['set.noiseKind']"))
+        print(url[:22],'| generated level',gen,kind1,'| after choosing Recorded:',kind2,'level',rec,'| failed',g.evaluate("Audio_.recs.rec.wait>0"),'| synced',g.evaluate("!!db.ts['set.noiseKind']"))
         g.evaluate("closeStage()"); g.wait_for_timeout(300); print('   lesson closed, noise stops:',g.evaluate("!Audio_.hiss"))
         g.evaluate("tab='set';render()"); print('   note on file:', 'from a file' in g.inner_text('main'))
         if url.startswith('http'):

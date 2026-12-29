@@ -664,7 +664,7 @@ const Core = (() => {
         this.join(); this.phase = 'call'; return {say: this.all()};
       }
       if (this.phase === 'ex') {
-        const c = this.cur, x = noCalls(t, this.me.call, c.call);
+        const c = this.cur, x = noCalls(t, this.me.call, c.call).trim();
         if (/(RST|NR)\?/.test(x)) return {say: this.one(c, `${c.rst} ${c.rst}`)};
         if (/(STATE|ST|QTH)\?/.test(x)) return {say: this.one(c, `${c.state} ${c.state}`)};
         if (again || /AGN|\?$/.test(x) && !/QRZ/.test(x)) return {say: this.one(c, `${c.rst} ${c.state} ${c.state}`)};
@@ -680,7 +680,9 @@ const Core = (() => {
         if (!/[1-5][1-9N][1-9N]/.test(mine.split(hit.call).join(' '))) return {say: this.one(hit, `DE ${hit.call}`)};      // your call for them, but no report yet
         this.cur = hit; this.phase = 'ex'; this.last = `${hit.rst} ${hit.state}`; return {say: this.one(hit, `R UR ${this.last}`)};
       }
-      const part = mine.replace(/(UR)?([1-5][1-9N][1-9N])+[A-Z]*\??$/, '').replace(/[^A-Z0-9]/g, ''), some = part ? this.callers.filter(c => c.call.includes(part)) : [];
+      // Part of a call, with or without a report after it. The whole text is tried first, because W5NN? is part of W5NNA and not W plus a report.
+      const whole = mine.replace(/[^A-Z0-9]/g, ''), short = mine.replace(/(UR)?([1-5][1-9N][1-9N])+[A-Z]*\??$/, '').replace(/[^A-Z0-9]/g, ''), full = !/^(UR)?[1-5][1-9N][1-9N]$/.test(whole) && this.callers.some(c => c.call.includes(whole));
+      const part = whole && full ? whole : short, some = part ? this.callers.filter(c => c.call.includes(part)) : [];
       if (some.length) return {say: some.length > 1 ? this.all(some) : this.one(some[0], `${some[0].call} ${some[0].call}`)};
       const near = part.length > 2 ? this.callers.map(c => [find(c.call, part).d + Math.max(0, c.call.length - part.length - 1), c]).sort((a, b) => a[0] - b[0])[0] : null;
       if (near && near[0] <= 1) return {say: this.one(near[1], `DE ${near[1].call} ${near[1].call}`)};      // one character off: they correct you
@@ -941,23 +943,28 @@ const SHARED = ['order', 'cw', 'eff', 'tone', 'groups', 'maxLen', 'rxOne', 'miss
 function toDoc() {
   const latest = {};
   for (const k in db.ts) { const [a, b, c] = k.split('.'); latest[k] = [a === 'set' ? db.set[b] : db.level[b][c], db.ts[k]]; }
+  for (const k in db.extra) if (!latest[k] || db.extra[k][1] > latest[k][1]) latest[k] = db.extra[k];
   return {epoch: db.epoch, stats: db.stats, best: db.best, latest, ...(db.log?.length ? {log: db.log} : {})};
 }
 const sameKind = (v, d) => typeof v === typeof d && v !== null && Array.isArray(v) === Array.isArray(d) && (!Array.isArray(v) || v.every(x => typeof x === 'string'));
 // Settings with a fixed set of values, so an unknown one from a damaged file or a newer version is ignored
 const CHOICES = {order: () => Object.keys(Core.ORDERS), wordKind: () => Object.keys(Core.WORDSETS), noiseKind: () => ['gen', ...Object.keys(RECORDINGS)], rxShow: () => ['off', 'after', 'during'], theme: () => THEMES.map(t => t[0]), accent: () => ACCENTS.map(a => a[0]), qrm: () => [0, 1, 2, 3], qsb: () => [0, 1, 2]};
 const usable = (k, v) => sameKind(v, DEFAULTS.set[k]) && (typeof v !== 'number' || v >= 0) && (!CHOICES[k] || CHOICES[k]().includes(v));
+// A setting or choice this version does not have, but which looks sound: a newer version made it. It is kept and passed on, not used.
+const foreign = (k, v) => { const [a, b, c] = k.split('.'); return a === 'set' ? /^\w+$/.test(b || '') && c === undefined && (SHARED.includes(b) ? !!CHOICES[b] && sameKind(v, DEFAULTS.set[b]) : !(b in DEFAULTS.set) && JSON.stringify(v)?.length < 2000) : a === 'level' && !!db.level[b] && /^\w+$/.test(c || '') && Number.isInteger(v) && v >= 0; };
 function fromDoc(d) {
-  db.epoch = d.epoch; db.stats = d.stats; db.best = d.best;
+  db.epoch = d.epoch; db.stats = d.stats; db.best = d.best; const extra = {};
   for (const k in d.latest) {
     const [a, b, c] = k.split('.'), [v, t] = d.latest[k]; if (t < (db.ts[k] || 0)) continue;
-    if (a === 'set' && SHARED.includes(b) && usable(b, v)) db.set[b] = v; else if (a === 'level' && db.level[b]?.[c] !== undefined && Number.isInteger(v) && Core.ORDERS[c]?.levels[v]) db.level[b][c] = v; else continue;
+    if (a === 'set' && SHARED.includes(b) && usable(b, v)) db.set[b] = v; else if (a === 'level' && db.level[b]?.[c] !== undefined && Number.isInteger(v) && Core.ORDERS[c]?.levels[v]) db.level[b][c] = v; else { if (t > (db.ts[k] || 0) && foreign(k, v)) extra[k] = [v, t]; continue; }
     db.ts[k] = t;
   }
-  db.log = Core.mergeLog(db.log, Array.isArray(d.log) ? d.log : []).filter(e => e.t > db.set.logFrom);      // logFrom: when the log was last cleared
+  db.log = Core.mergeLog(db.log, Array.isArray(d.log) ? d.log : []).filter(e => (e.e || e.t) > db.set.logFrom);      // logFrom: when the log was last cleared. A contact counts from its end, so one that was under way is kept.
+  if (Object.keys(extra).length) db.extra = extra; else delete db.extra;
   save();
 }
 const goodDoc = d => d && typeof d === 'object' && Number.isFinite(d.epoch) && d.stats?.rx && d.stats?.tx && d.best?.rx && d.best?.tx && d.latest && typeof d.latest === 'object';
+let joined = false;      // just connected, so Settings on screen have to be drawn again
 let syncMsg = '', syncing = false, syncAgain = false, syncT = 0;
 const syncSoon = (ms = 3000) => { clearTimeout(syncT); syncT = setTimeout(sync, ms); };
 async function sync() {
@@ -973,7 +980,9 @@ async function sync() {
       const {v, doc} = await r.json(); if (doc && !goodDoc(doc)) throw new Error('The data on the sync server is damaged. Nothing was changed.');
       const before = Core.canon(toDoc()), merged = doc ? Core.mergeDoc(toDoc(), doc) : JSON.parse(JSON.stringify(toDoc()));
       fromDoc(merged); const out = toDoc();
-      if (Core.canon(out) !== before && stage.hidden && tab !== 'set') { const y = scrollY; render(); scrollTo(0, y); }
+      const changed = Core.canon(out) !== before; if (changed) applyLook();
+      // Settings are left alone while you are in them, except right after connecting, when all of them may be new
+      if (stage.hidden && (tab === 'set' ? joined : changed)) { joined = false; const y = scrollY; render(); scrollTo(0, y); }
       if (doc && Core.canon(out) === Core.canon(doc)) break;
       const w = await call('PUT', JSON.stringify({v, doc: out})); if (w.ok) break;
       if (w.status !== 409 || n >= 4) throw new Error(`The sync server answered with error ${w.status}.`);      // 409: another device got in first, so merge again
@@ -1043,11 +1052,12 @@ const Audio_ = {
   // Level of the station being copied. With any band condition on, loud settings are eased back once to leave room, and then it stays the
   // same however much noise or how many stations are added.
   vol() { const v = Math.pow(S().vol / 100, 1.6) * .8; return this.rough() && v > .3 ? .3 + (v - .3) * .2 : v; },
+  lessonOn() { return lesson?.dir === 'rx' && !stage.hidden && lesson.phase !== 'end'; },      // quiet once the score is on screen
   // Noise strength next to the signal: 0 is none, 1 is as strong as the signal inside a 400 Hz filter
   // Band noise: the QSO setting in a contact, the receiving one in a receive lesson
-  ratio() { const n = qso || sample ? S().noise : lesson?.dir === 'rx' && !stage.hidden ? S().rxNoise : 0; return Math.pow(n / 100, 1.5); },
+  ratio() { const n = qso || sample ? S().noise : this.lessonOn() ? S().rxNoise : 0; return Math.pow(n / 100, 1.5); },
   // Band conditions from Settings: always in a contact, and in a receive lesson when that is turned on
-  band(k) { return qso || sample || (S().bandRx && lesson?.dir === 'rx' && !stage.hidden) ? +S()[k] || 0 : 0; },
+  band(k) { return qso || sample || (S().bandRx && this.lessonOn()) ? +S()[k] || 0 : 0; },
   crashes() { return Math.pow(this.band('qrn') / 100, 1.2); },
   rough() { return this.ratio() > 0 || ['qrn', 'qrm', 'qsb'].some(k => this.band(k) > 0); },
   hiss: null, crash: null, near: [], nearN: 0,
@@ -1098,14 +1108,16 @@ const Audio_ = {
   // Recorded band noise: loops from RECORDINGS, each fetched once and decoded for each sound connection
   recs: {},
   recorded(ctx) {
-    const kind = S().noiseKind, R = this.recs[kind] ||= {bytes: null, buf: null, ctx: null, busy: false, failed: false}; if (R.buf && R.ctx === ctx) return R.buf; if (R.busy || R.failed) return null; R.busy = true;
+    const kind = S().noiseKind, R = this.recs[kind] ||= {bytes: null, buf: null, ctx: null, busy: false, wait: 0}; if (R.buf && R.ctx === ctx) return R.buf; if (R.busy || Date.now() < R.wait) return null; R.busy = true;
     (R.bytes ? Promise.resolve(R.bytes) : fetch(RECORDINGS[kind].file).then(x => { if (!x.ok) throw Error(x.status); return x.arrayBuffer(); }))
       .then(b => { R.bytes = b; return ctx.decodeAudioData(b.slice(0)); })
-      .then(buf => { R.buf = buf; R.ctx = ctx; R.busy = false; this.noise(); }, () => { R.busy = false; R.failed = true; this.noise(); });
+      .then(buf => { R.buf = buf; R.ctx = ctx; R.busy = false; this.noise(); }, () => { R.busy = false; R.wait = ctx === this.ctx ? Date.now() + 20000 : 0; this.noise(); });      // offline, or cut off by a new sound connection: tried again later
     return null;
   },
+  hissOff() { if (this.hiss) { try { this.hiss.n.stop(); this.hiss.g.disconnect(); } catch (e) {} this.hiss = null; } },
+  hush() { this.hissOff(); this.static_(this.ctx, 0); this.others(0); },
   noise() {
-    const k = document.hidden ? 0 : this.ratio(), stop = () => { if (this.hiss) { try { this.hiss.n.stop(); this.hiss.g.disconnect(); } catch (e) {} this.hiss = null; } };
+    const k = document.hidden ? 0 : this.ratio(), stop = () => this.hissOff();
     if (!this.ctx || this.stale) return; this.level(); this.static_(this.ctx, document.hidden ? 0 : this.crashes()); this.others(this.band('qrm')); if (!k) return stop();
     const ctx = this.ctx, want = RECORDINGS[S().noiseKind] ? this.recorded(ctx) : null;      // the generated noise plays until the recording is ready, or if it cannot load
     if (this.hiss && (this.hiss.ctx !== ctx || this.hiss.rec !== want)) stop();
@@ -1127,23 +1139,27 @@ const Audio_ = {
   // On an iPhone or iPad the sound connection used below can go dead while it still says it is running. Received code goes through the
   // ordinary media player there, except with band noise or band conditions on, because they have to be mixed.
   play(words, tm = rxTiming()) { this.stop(); this.on(); return APPLE_TOUCH && !this.rough() ? this.byPlayer(words, tm) : this.byContext(words, tm); },
-  tone: null, note: '',
+  tone: null, note: '', volT: 0,
   byPlayer(words, tm) {
-    const {events, total, starts} = Core.schedule(words, tm), rate = 22050, lead = .05, x = new Float32Array(Math.ceil((total + lead + .03) * rate)), w = 2 * Math.PI * S().tone / rate, v = this.vol(), r = .005 * rate;
-    for (const e of events) { const a = Math.round((lead + e.t) * rate), n = Math.round(e.d * rate); for (let i = 0; i < n; i++) x[a + i] = Math.sin(w * i) * v * Math.min(1, i / r, (n - i) / r); }
-    const el = this.tone || (this.tone = player()), url = wavUrl(x, rate); let fin, t0 = null;
-    const h = {t0: lead, end: lead + total, starts, stopped: false, done: new Promise(res => fin = res), now: () => t0 === null ? -1 : performance.now() / 1000 - t0};
+    const {events, total, starts} = Core.schedule(words, tm), rate = 22050, lead = .05, x = new Float32Array(Math.ceil((total + lead + .03) * rate)), w = 2 * Math.PI * S().tone / rate, r = .005 * rate;
+    for (const e of events) { const a = Math.round((lead + e.t) * rate), n = Math.round(e.d * rate); for (let i = 0; i < n; i++) x[a + i] = Math.sin(w * i) * Math.min(1, i / r, (n - i) / r); }
+    const el = this.tone || (this.tone = player()); let fin, t0 = null, url = '', from = 0;
+    const h = {t0: lead, end: lead + total, starts, stopped: false, done: new Promise(res => fin = res), now: () => t0 === null ? -1 : performance.now() / 1000 - t0}; h.fin = fin;
     const over = ok => { clearTimeout(h.wait); el.onplaying = el.onended = el.onpause = null; URL.revokeObjectURL(url); if (this.cur === h) this.cur = null; fin(ok); };
     h.halt = () => { over(false); el.pause(); };
-    const other = why => { if (h.stopped || this.cur !== h) return; this.note = 'media player: ' + why; h.off = true; clearTimeout(h.wait); el.onplaying = el.onended = el.onpause = null; el.pause(); this.cur = null; this.byContext(words, tm).then(fin); };
-    el.onplaying = () => { clearTimeout(h.wait); t0 = performance.now() / 1000 - el.currentTime; this.note = ''; };
+    const other = why => { if (h.stopped || this.cur !== h) return; this.note = 'media player: ' + why; h.off = true; clearTimeout(h.wait); el.onplaying = el.onended = el.onpause = null; el.pause(); URL.revokeObjectURL(url); this.cur = null; this.byContext(words, tm, h); };      // the same handle goes on, so whoever follows the letters still can
+    el.onplaying = () => { clearTimeout(h.wait); t0 = performance.now() / 1000 - el.currentTime - from; this.note = ''; };
     el.onended = () => over(true);
     el.onpause = () => { if (el.paused && !el.ended && t0 !== null && this.cur === h && !h.stopped) soundLost(); };      // something outside the app stopped it
-    h.wait = setTimeout(() => other('did not start'), 2500);
-    this.cur = h; el.src = url; el.play().catch(e => { if (e.name !== 'AbortError') other(e.name); });
-    return h.done;
+    // The volume is part of the sound itself, because an iPhone does not let a page set it. A new volume swaps in the rest of the sound.
+    const start = () => {
+      const v = h.v = this.vol(); URL.revokeObjectURL(url); url = wavUrl(x.subarray(Math.round(from * rate)).map(s => s * v), rate); clearTimeout(h.wait); h.wait = setTimeout(() => other('did not start'), 2500);
+      el.src = url; el.play().catch(e => { if (e.name !== 'AbortError') other(e.name); });
+    };
+    h.revol = () => { if (this.cur !== h || t0 === null || h.v === this.vol()) return; from = Math.min(total + lead, Math.max(0, h.now())); start(); };
+    this.cur = h; start(); return h.done;
   },
-  byContext(words, tm) {
+  byContext(words, tm, h = {}) {
     this.stop(); const ctx = this.on(), {events, total, starts} = Core.schedule(words, tm);
     const o = ctx.createOscillator(), g = ctx.createGain(), v = 1, t0 = ctx.currentTime + .08, r = .005;
     o.frequency.value = S().tone; g.gain.value = 0;
@@ -1154,8 +1170,8 @@ const Audio_ = {
       g.gain.setValueAtTime(v, t0 + e.t + e.d - r); g.gain.linearRampToValueAtTime(0, t0 + e.t + e.d);
     }
     o.start(t0); o.stop(t0 + total + .02);
-    let fin; const h = {ctx, o, g, t0, end: t0 + total, now: () => ctx.currentTime - (ctx.outputLatency || 0), starts, stopped: false, done: new Promise(res => fin = res)}; h.fin = fin;
-    o.onended = () => { if (this.cur === h) this.cur = null; fin(!h.stopped); };
+    Object.assign(h, {ctx, o, g, t0, end: t0 + total, now: () => ctx.currentTime - (ctx.outputLatency || 0), starts, stopped: false, halt: null, revol: null}); h.done ||= new Promise(res => h.fin = res);
+    o.onended = () => { g.disconnect(); if (this.cur === h) this.cur = null; h.fin(!h.stopped); };
     this.cur = h; return h.done;
   },
   // Several stations at once, each with its own pitch, speed and strength: [{t, off, spd, gain, at}]. c and w are their usual speeds.
@@ -1163,8 +1179,8 @@ const Audio_ = {
     this.stop(); const ctx = this.on(), t0 = ctx.currentTime + .08, tone = S().tone, out = ctx.createGain(), r = .005, os = []; let end = 0, left = list.length; out.connect(this.out);
     let fin; const h = {ctx, t0, now: () => ctx.currentTime - (ctx.outputLatency || 0), starts: [], done: new Promise(res => fin = res)};
     for (const x of list) {
-      const cw = Math.max(5, c * x.spd), {events, total} = Core.schedule(Core.tokenize(x.t), Core.timing(cw, Math.min(cw, w * x.spd))), o = ctx.createOscillator(), g = ctx.createGain(), v = x.gain / Math.max(1, Math.sqrt(list.length) * .8), a = t0 + x.at;
-      o.frequency.value = tone + x.off * (x.off < 0 ? Math.min(1, (tone - 220) / 260) : 1); g.gain.value = 0; let to = g;      // a low tone leaves less room below it
+      const cw = Math.max(5, c * x.spd), {events, total, starts} = Core.schedule(Core.tokenize(x.t), Core.timing(cw, Math.min(cw, w * x.spd))), o = ctx.createOscillator(), g = ctx.createGain(), v = x.gain / Math.max(1, Math.sqrt(list.length) * .8), a = t0 + x.at;
+      o.frequency.value = tone + x.off * (x.off < 0 ? Math.min(1, (tone - 220) / 260) : 1); g.gain.value = 0; let to = g; if (list.length === 1) h.starts = starts.map(t => t + x.at);      // one station can be followed letter by letter; a low tone leaves less room below it
       if (this.band('qsb')) { const q = ctx.createGain(), n = Math.max(2, Math.ceil((total + .1) * 20)), cv = new Float32Array(n); for (let i = 0; i < n; i++) cv[i] = this.fade(a + x.off + i / (n - 1) * (total + .1)); q.gain.setValueCurveAtTime(cv, a, total + .1); g.connect(q); to = q; }
       o.connect(g); to.connect(out);
       for (const e of events) { g.gain.setValueAtTime(0, a + e.t); g.gain.linearRampToValueAtTime(v, a + e.t + r); g.gain.setValueAtTime(v, a + e.t + e.d - r); g.gain.linearRampToValueAtTime(0, a + e.t + e.d); }
@@ -1174,7 +1190,7 @@ const Audio_ = {
     this.cur = h; return h.done;
   },
   // Everything plays through one level control, so moving the slider changes sound that is already playing
-  level() { if (this.ctx && !this.stale) this.out.gain.setTargetAtTime(this.vol(), this.ctx.currentTime, .015); },
+  level() { const h = this.cur; if (h?.revol && h.v !== this.vol()) { clearTimeout(this.volT); this.volT = setTimeout(() => h.revol?.(), 120); } if (this.ctx && !this.stale) this.out.gain.setTargetAtTime(this.vol(), this.ctx.currentTime, .015); },
   // Index of the character being heard now, allowing for the delay the browser reports for headphones. -1: none yet
   at(h) { const t = h.now() - h.t0; let i = -1; while (i + 1 < h.starts.length && h.starts[i + 1] <= t) i++; return i; },
   stop() { const h = this.cur; if (!h) return; h.stopped = true; this.cur = null; if (h.halt) return h.halt(); h.fin(false); try { h.g.disconnect(); h.o.stop(); } catch (e) {} },
@@ -1306,7 +1322,7 @@ const setChars = cs => cs.map(c => Core.PROSIGNS.includes(c) ? `<span style="tex
 let tab = 'rx', custom = {rx: null, tx: null}, qsoSetup = {type: 'pota', youRun: false}, lesson = null, qso = null, note = '';
 
 /* ---------- help ---------- */
-const APP_VERSION = '1.1.0-beta.11';      // shown at the bottom of Settings; raise it for each release
+const APP_VERSION = '1.1.0-beta.12';      // shown at the bottom of Settings; raise it for each release
 if (APP_VERSION.includes('beta')) { document.title = 'CW Trainer beta'; document.querySelector('meta[name=apple-mobile-web-app-title]').content = document.title; }      // the name under the icon on an iPhone or iPad
 let backTo = 'rx', helpAt = '';
 // What the browser says about the sound, for finding out why there is none
@@ -1464,7 +1480,7 @@ const bandHtml = () => {
 };
 /* ---------- setting up sync: the first device makes the code, others join with a number that works once ---------- */
 let pair = {state: '', msg: ''};      // state: '' not asked yet, wait, new (server has no code), join, off (cannot reach it), old (server without pairing), none (no server)
-const link = {pin: ''};      // number from a scanned QR code
+const link = {pin: '', scan: false, later: ''};      // number for connecting, whether it came from a scanned QR code, and one scanned during a lesson
 async function pairCall(body, auth) {
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), 10000);
   try {
@@ -1476,10 +1492,14 @@ async function pairCall(body, auth) {
 const drawSync = () => { const b = $('#syncbox'); if (b) b.innerHTML = syncHtml(); };
 async function pairStatus() {
   if (!S().syncUrl && !ownServer()) { pair = {state: 'none', msg: ''}; return drawSync(); }
-  pair = {state: 'wait', msg: ''}; drawSync();
-  try { pair = {state: (await pairCall({do: 'status'})).ready ? 'join' : 'new', msg: ''}; } catch (e) { pair = {state: e.old ? 'old' : 'off', msg: e.message}; } drawSync();
+  const mine = pair = {state: 'wait', msg: ''}; let next; drawSync();
+  try { next = {state: (await pairCall({do: 'status'})).ready ? 'join' : 'new', msg: ''}; } catch (e) { next = {state: e.old ? 'old' : 'off', msg: e.message}; }
+  if (pair === mine) { pair = next; drawSync(); }      // a slow answer never replaces something newer
 }
-function gotCode(code) { db.set.syncCode = code; save(); pair = {state: '', msg: ''}; link.pin = ''; syncMsg = 'Connected. Syncing…'; drawSync(); sync(); }
+function gotCode(code, msg = 'Connected. Syncing…') { db.set.syncCode = code; save(); pair = {state: '', msg: ''}; link.pin = ''; link.scan = false; syncMsg = msg; joined = true; drawSync(); return sync(); }
+// The code and address typed by hand are used when a button is tapped, never while they are being typed
+const draft = {};
+function useDraft(...keys) { for (const k of keys) if (draft[k] !== undefined) { db.set[k] = draft[k]; delete draft[k]; } save(); }
 async function pairAdd() {
   pair = {state: 'adding', msg: 'Asking the server…'}; drawSync();
   try { const {pin, secs} = await pairCall({do: 'add'}, true); if (!/^\d{6}$/.test(pin)) throw new Error('The sync server sent something this app could not read.'); pair = {state: 'pin', pin, until: Date.now() + secs * 1000, msg: ''}; drawSync(); $('#syncbox').scrollIntoView({block: 'nearest'}); pairWatch(pin); } catch (e) { pair = {state: '', msg: e.message}; drawSync(); }
@@ -1491,7 +1511,7 @@ async function pairWatch(pin) {
     const left = Math.max(0, pair.until - Date.now()), o = $('#pairleft'); if (o) o.textContent = `${Math.floor(left / 60000)}:${String(Math.floor(left / 1000) % 60).padStart(2, '0')}`;
     if (!left) { pair = {state: '', msg: 'That number has expired. Tap Add a device for a new one.'}; return drawSync(); }
     if (n % 3 || document.hidden) continue;
-    try { const c = await pairCall({do: 'check', pin}, true); if (pair.pin !== pin) return; if (c.used) { pair = {state: '', msg: 'Done. The other device is connected.'}; return drawSync(); } if (!c.open) { pair = {state: '', msg: 'That number was cancelled after too many wrong tries. Tap Add a device for a new one.'}; return drawSync(); } } catch (e) {}
+    try { const c = await pairCall({do: 'check', pin}, true); if (pair.pin !== pin) return; if (c.used) { pair = {state: '', msg: 'Done. The other device is connected.'}; return drawSync(); } if (!c.open) { pair = {state: '', msg: `That number ${c.wrong ? 'was cancelled after too many wrong tries' : 'is no longer good'}. Tap Add a device for a new one.`}; return drawSync(); } } catch (e) {}
   }
 }
 const pinText = p => p.slice(0, 3) + ' ' + p.slice(3);
@@ -1502,9 +1522,9 @@ function qrSvg(text) {
 const pairLink = pin => (S().syncUrl ? serverUrl('') : new URL('.', location.href.split(/[?#]/)[0]).href) + '#pair=' + pin;
 function syncHtml() {
   const s = S(), hosted = ownServer(), note = pair.msg ? `<p role="status" style="margin:.75rem 0 0">${esc(pair.msg)}</p>` : '';
-  const box = (k, label, type, ph) => `<div class="field"><label for="s-${k}">${label}</label>${type === 'password' ? '<div class="secret">' : ''}<input type="${type}" id="s-${k}" data-set="${k}" value="${esc(s[k])}" placeholder="${esc(ph)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">${type === 'password' ? `<button type="button" class="btn eye" data-act="peek" data-v="s-${k}" aria-pressed="false" aria-label="Show ${label.toLowerCase()}">${EYE}</button></div>` : ''}</div>`;
+  const box = (k, label, type, ph) => `<div class="field"><label for="s-${k}">${label}</label>${type === 'password' ? '<div class="secret">' : ''}<input type="${type}" id="s-${k}" data-draft="${k}" value="${esc(draft[k] ?? s[k])}" placeholder="${esc(ph)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">${type === 'password' ? `<button type="button" class="btn eye" data-act="peek" data-v="s-${k}" aria-pressed="false" aria-label="Show ${label.toLowerCase()}">${EYE}</button></div>` : ''}</div>`;
   const address = box('syncUrl', 'Server address', 'text', hosted ? `Leave empty to use ${location.host}` : 'cw.example.com');
-  const byHand = (title, open) => `<details class="byhand" ${open ? 'open' : ''}><summary>${title}</summary>${box('syncCode', 'Sync code', 'password', '')}${address}<p class="small muted">Capital letters matter in the code. ${hosted ? `Leave the address empty: this app already syncs with ${esc(location.host)}.` : 'The address works with or without https://.'}</p>${s.syncCode ? '' : '<button class="btn" data-act="syncnow">Connect with this code</button> <span id="syncstat" role="status"></span>'}</details>`;
+  const byHand = (title, open) => `<details class="byhand" ${open ? 'open' : ''}><summary>${title}</summary>${box('syncCode', 'Sync code', 'password', '')}${!s.syncCode && pair.state === 'none' ? '' : address}<p class="small muted">Capital letters matter in the code. ${hosted ? `Leave the address empty: this app already syncs with ${esc(location.host)}.` : 'The address works with or without https://.'}</p><button class="btn" data-act="usecode">${s.syncCode ? 'Save and sync' : 'Connect with this code'}</button>${s.syncCode ? '' : ' <span id="syncstat" role="status"></span>'}</details>`;
   if (s.syncCode && /did not accept/.test(syncMsg)) return `<p style="margin-top:0" id="syncstat" role="status">${esc(syncMsg)} Your progress is still on this device.</p><button class="btn main" data-act="pairanew">Connect again</button>${byHand('Sync code and server address')}`;
   if (s.syncCode) return `<p style="margin-top:0">This device syncs. <span class="muted" id="syncstat" role="status">${esc(syncMsg)}</span></p>
     ${pair.state === 'pin' ? `<div class="pairbox">${qrSvg(pairLink(pair.pin))}<div><b>On the other device</b><p style="margin:.375rem 0">Scan this with its camera. Or open the app there, choose Settings, Sync between devices, and enter this number:</p><div class="pin">${pinText(pair.pin)}</div><p class="small muted" style="margin:.25rem 0 0">Works once, for <span id="pairleft">10:00</span>. On an iPhone or iPad that has the app on its Home Screen, use the number.</p></div></div><button class="btn" data-act="pairstop" style="margin-bottom:.75rem">Close</button>`
@@ -1515,19 +1535,23 @@ function syncHtml() {
   return `${{'': '<p class="muted" style="margin:0">Checking the sync server…</p>', wait: '<p class="muted" style="margin:0">Checking the sync server…</p>',
     new: '<p style="margin-top:0">Sync keeps your progress the same on all your devices. It is not set up yet, so this device can be the first.</p><button class="btn main" data-act="pairsetup">Set up sync</button>',
     none: `<p style="margin-top:0">Sync needs a CW Trainer server that you run. Enter its address, then tap Continue.</p>${address}<button class="btn main" data-act="pairagain">Continue</button>`,
-    off: `<button class="btn" data-act="pairagain">Try again</button>`, old: ''}[pair.state] ?? ''}${join ? `${link.pin && APPLE_TOUCH && !navigator.standalone ? `<p style="margin-top:0"><b>Do you use the app from your Home Screen?</b> Open it there instead and enter <b class="pinin">${pinText(link.pin)}</b>. Safari and the Home Screen app keep separate progress.</p>` : link.pin ? '<p style="margin-top:0">Connect this device to your other ones?</p>' : '<p style="margin-top:0">On a device that already syncs, open Settings, Sync between devices, and tap <b>Add a device</b>. Then scan its QR code, or enter its number here.</p>'}
-    <form class="row" id="pairform"><input type="text" id="pairpin" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123 456" aria-label="Number from the other device" value="${link.pin ? pinText(link.pin) : ''}"><button class="btn main" ${pair.state === 'joining' ? 'disabled' : ''}>${link.pin && APPLE_TOUCH && !navigator.standalone ? 'Connect Safari' : 'Connect'}</button></form><p class="small muted" style="margin:.75rem 0 0">Progress on this device is kept and combined with the rest.</p>` : ''}${note}${byHand('Enter a sync code instead', off)}`;
+    off: `<button class="btn" data-act="pairagain">Try again</button>`, old: ''}[pair.state] ?? ''}${join ? `${link.scan && APPLE_TOUCH && !navigator.standalone ? `<p style="margin-top:0"><b>Do you use the app from your Home Screen?</b> Open it there instead and enter <b class="pinin">${pinText(link.pin)}</b>. Safari and the Home Screen app keep separate progress.</p>` : link.scan ? '<p style="margin-top:0">Connect this device to your other ones?</p>' : '<p style="margin-top:0">On a device that already syncs, open Settings, Sync between devices, and tap <b>Add a device</b>. Then scan its QR code, or enter its number here.</p>'}
+    <form class="row" id="pairform"><input type="text" id="pairpin" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123 456" aria-label="Number from the other device" value="${link.pin ? pinText(link.pin) : ''}"><button class="btn main" ${pair.state === 'joining' ? 'disabled' : ''}>${link.scan && APPLE_TOUCH && !navigator.standalone ? 'Connect Safari' : 'Connect'}</button></form><p class="small muted" style="margin:.75rem 0 0">Progress on this device is kept and combined with the rest.</p>` : ''}${note}${byHand('Enter a sync code instead', off)}`;
 }
 async function pairJoin(pin) {
-  pin = pin.replace(/\D/g, ''); link.pin = ''; if (pin.length !== 6) { pair = {state: 'join', msg: 'The number has six digits.'}; return drawSync(); }
-  link.pin = pin; pair = {state: 'joining', msg: 'Connecting…'}; drawSync();
-  try { gotCode((await pairCall({do: 'join', pin})).code); } catch (e) { link.pin = ''; pair = {state: 'join', msg: e.message}; drawSync(); }
+  pin = pin.replace(/\D/g, ''); if (pin !== link.pin) link.scan = false; link.pin = ''; if (pin.length !== 6) { pair = {state: 'join', msg: 'The number has six digits.'}; return drawSync(); }
+  link.pin = pin; const mine = pair = {state: 'joining', msg: 'Connecting…'}; drawSync(); let code;
+  try { code = (await pairCall({do: 'join', pin})).code; } catch (e) { if (pair !== mine) return; link.pin = ''; link.scan = false; pair = {state: 'join', msg: e.message}; return drawSync(); }
+  gotCode(code);
 }
 document.addEventListener('submit', e => { if (e.target.id === 'pairform') { e.preventDefault(); pairJoin($('#pairpin').value); } });
 // A scanned QR code opens the app with #pair=number. Nothing is connected until the button is tapped.
 function readLink() {
   const m = location.hash.match(/^#pair=(\d{6})$/); if (!m) return; history.replaceState(null, '', location.pathname + location.search);
-  if (!stage.hidden) return; tab = 'set'; if (S().syncCode) pair = {state: '', msg: 'This device already syncs, so there is nothing to connect.'}; else { link.pin = m[1]; pair = {state: '', msg: ''}; }
+  link.later = m[1]; if (stage.hidden) openLink();      // during a lesson or QSO it waits until that is closed
+}
+function openLink() {
+  const pin = link.later; link.later = ''; tab = 'set'; if (S().syncCode) pair = {state: '', msg: 'This device already syncs, so there is nothing to connect.'}; else { link.pin = pin; link.scan = true; pair = {state: '', msg: ''}; }
   render(); setTimeout(() => $('#synch')?.scrollIntoView(), 50);
 }
 addEventListener('hashchange', readLink);
@@ -1670,11 +1694,11 @@ function score() {
   if (ok) { const i = L.i; setTimeout(() => { if (lesson === L && L.i === i && L.phase === 'review') { L.i++; nextGroup(); } }, L.dir === 'rx' ? groupPause() : 650); }
 }
 function finish() {
-  const L = lesson, s = L.right / L.total; L.phase = 'end'; L.score = s;
+  const L = lesson, s = L.right / L.total; L.phase = 'end'; L.score = s; Audio_.noise();
   if (!EXTRA.includes(L.kind)) { const b = db.best[L.dir], o = b[L.order] || (b[L.order] = {}), l = o[L.lv] || (o[L.lv] = {}); l[L.kind] = Math.max(l[L.kind] ?? 0, s); }
   custom[L.dir] = null; save(); drawLesson(); syncSoon(200);
 }
-function closeStage() { Audio_.stop(); closeKey(); clearTimeout(qso?.timer); clearTimeout(qso?.idleT); clearTimeout(test?.timer); lesson = null; qso = null; test = null; Audio_.noise(); drawCodes(); stage.hidden = true; render(); syncSoon(200); }
+function closeStage() { Audio_.stop(); closeKey(); clearTimeout(qso?.timer); clearTimeout(qso?.idleT); clearTimeout(test?.timer); lesson = null; qso = null; test = null; Audio_.noise(); drawCodes(); stage.hidden = true; link.later ? openLink() : render(); syncSoon(200); }
 const EXTRA = ['custom', 'calls', 'words'];      // lessons outside the levels: no best score and no next step
 const txSink = {
   down() { if (lesson?.phase === 'intro') { nextGroup(); } },
@@ -1817,14 +1841,16 @@ function logHtml() {
 }
 function addLog(q, truth, got, first) {
   const fs = q.e.fields, id = `${db.dev.slice(0, 6)}${stamp().toString(36)}`, sent = q.air.filter(x => x.who === 'me').map(x => x.t.match(/(^|\s)(?:UR\s*)?([1-5][1-9N][1-9N])(?=\s|$)/)?.[2]).filter(Boolean).pop() || '';
+  // In a pileup only what was sent to this station counts, and the report may be run together with the call, as in K7DEF5NN
+  const mine = q.e.type !== 'pile' ? sent : q.air.slice(q.from || 0).filter(x => x.who === 'me').map(x => [truth.call, q.e.me.call].reduce((a, v) => v ? a.split(v).join(' ') : a, x.t.toUpperCase().replace(/[<>\s]/g, '')).match(/[1-5][1-9N][1-9N]/)?.[0]).filter(Boolean).pop() || '';
   const f = {}; for (const k of fs) if (k !== 'call' && got[k]?.trim()) f[k] = got[k].toUpperCase().trim();
-  (db.log ||= []).push({id, t: q.t0, e: Date.now(), k: q.e.type, c: got.call.toUpperCase().replace(/\s/g, ''), f, s: sent, n: first ?? fs.filter(k => Core.logOk(k, got[k], truth)).length, of: fs.length, me: q.e.me.call}); db.log = db.log.slice(-1000); save(); syncSoon();
+  (db.log ||= []).push({id, t: q.t0, e: Date.now(), k: q.e.type, c: got.call.toUpperCase().replace(/\s/g, ''), f, s: mine, n: first ?? fs.filter(k => Core.logOk(k, got[k], truth)).length, of: fs.length, me: q.e.me.call}); db.log = db.log.slice(-1000); save(); syncSoon();
 }
 // A station worked in a pileup: log it and clear the boxes for the next one. The call you sent is logged if you did not type it.
 function pileWorked(q, w) {
   saveLog(); const got = {rst: '', state: '', ...q.log, call: q.log.call?.trim() || w.call}; addLog(q, w, got);
   q.res = Core.PILE.fields.map(f => ({f, truth: w[f], ok: Core.logOk(f, got[f], w), none: !got[f]?.trim()})); q.good = (q.good || 0) + (q.res.every(x => x.ok) ? 1 : 0); q.lastCall = w.call;
-  q.log = {}; document.querySelectorAll('[data-log]').forEach(i => i.value = ''); q.t0 = Date.now(); if (q.e.done) q.mins = (Date.now() - q.began) / 60000;
+  q.from = q.air.length; q.log = {}; document.querySelectorAll('[data-log]').forEach(i => i.value = ''); q.t0 = Date.now(); if (q.e.done) q.mins = (Date.now() - q.began) / 60000;
 }
 // How fast you just sent, from the first press to the last element. Kept when there is too little to judge.
 function measure(q, t) {
@@ -1889,6 +1915,7 @@ function armOver() {      // your turn ends after a pause: short after K, BK, KN
 }
 function over() {
   const q = qso; if (!q || !q.buf.trim() || q.busy) return; clearTimeout(q.timer); const t = q.buf.trim(); q.buf = ''; q.nudges = 0; measure(q, t); q.air.push({who: 'me', t});
+  if (q.held) { const say = q.held; q.held = null; drawQso(); return replySoon(q, say); }      // more sent while they were about to reply: they still do, once you stop
   const pile = q.e.type === 'pile' && !q.e.done ? q.e.receive(t.replace(/#/g, '')) : null; if (pile?.worked) pileWorked(q, pile.worked); drawQso();
   if (q.e.done) return yourTurn();
   const heard = t.replace(/#/g, ''), step = q.e.phase, r = pile || (q.ai ? planned(q.e, heard) : q.e.receive(heard)); if (r.slower) q.slow += 3;
@@ -1897,8 +1924,11 @@ function over() {
   if (q.ai && r.say && !stuck) return askAi(heard || '?', r.say);
   if (q.ai && stuck) q.msgs.push({role: 'user', content: Core.aiIn(heard || '?')}, {role: 'assistant', content: Core.aiIn(r.say)});
   if (!r.say) return yourTurn(r.note);
+  replySoon(q, r.say);
+}
+function replySoon(q, say) {
   q.busy = true; q.status = 'They are about to reply'; statusQ();
-  setTimeout(() => { if (qso !== q) return; q.busy = false; if (q.buf) armOver(); else partnerSends(r.say); }, 700);
+  setTimeout(() => { if (qso !== q) return; q.busy = false; if (q.buf) { q.held = say; armOver(); } else partnerSends(say); }, 700);
 }
 async function aiCall(msgs) {
   const s = S(), own = !!s.aiUrl, ac = new AbortController(), t = setTimeout(() => ac.abort(), own ? 60000 : 40000);
@@ -1922,7 +1952,7 @@ async function askAi(t, plan) {
     if (Core.aiOk(q.e, a)) { say = q.e.p.rst === '5NN' ? a.replace(/\b599\b/g, '5NN') : a; if (q.e.done && !/73|E ?E|TU|SK/.test(a)) q.e.done = false; if (q.e.type !== 'rag' && q.e.phase === 'bye' && /\?$/.test(a)) q.e.phase = 'ex'; } else q.swaps = (q.swaps || 0) + 1;
   } catch (e) { if (qso !== q) return; q.ai = false; q.aiNote = `${e.message} The built-in partner is answering.`; drawQso(); }
   say = say || plan; q.busy = false; if (say) q.msgs.push({role: 'assistant', content: Core.aiIn(say)});
-  if (q.buf) return armOver(); say ? partnerSends(say) : yourTurn();
+  if (q.buf) { q.held = say; return armOver(); } say ? partnerSends(say) : yourTurn();
 }
 // Keeps the built-in partner in step while the AI talks, for hints, the log check and taking over. A ragchew runs until you send 73.
 function planned(e, t) {
@@ -1992,7 +2022,7 @@ const ACT = {
   theme: d => { db.set.theme = d.v; touch('set.theme'); save(); syncSoon(); applyLook(); const y = scrollY; render(); scrollTo(0, y); },
   accent: d => { db.set.accent = d.v; touch('set.accent'); save(); syncSoon(); applyLook(); const y = scrollY; render(); scrollTo(0, y); },
   textsize: d => { db.set.textSize = +d.v; save(); applyLook(); const y = scrollY; render(); scrollTo(0, y); },
-  update: () => { save(); location.reload(); }, later: () => $('#update')?.remove(),
+  update: () => { save(); location.reload(); }, later: () => { skipped = $('#update')?.dataset.v || ''; $('#update')?.remove(); },
   bandtest: () => sample ? sampleStop() : void sampleStart(),
   band: d => { if (d.k === 'qsb' && sample) Audio_.stop(); db.set[d.k] = +d.v; touch('set.' + d.k); save(); syncSoon(); Audio_.noise(); const y = scrollY; render(); scrollTo(0, y); view.querySelector(`[data-act=band][data-k=${d.k}][data-v="${d.v}"]`)?.focus({preventScroll: true}); },
   noisekind: d => { db.set.noiseKind = d.v; touch('set.noiseKind'); save(); syncSoon(); Audio_.noise(); const y = scrollY; render(); scrollTo(0, y); },
@@ -2031,7 +2061,7 @@ const ACT = {
     drawQso();
   },
   // Hear their last transmission again, as if you had sent AGN. It does not move the contact along.
-  qagn: () => { const q = qso; if (!q || q.busy || !q.lastSay) return; clearTimeout(q.timer); q.buf = ''; q.live = ''; q.key = null; keyer?.reset(); const again = q.sending && !!Audio_.cur; if (!again) q.air.push({who: 'me', t: 'AGN'}); partnerSends(q.lastSay, again); },
+  qagn: () => { const q = qso; if (!q || q.busy || !(q.held || q.lastSay)) return; if (q.held) { q.lastSay = q.held; q.held = null; } clearTimeout(q.timer); q.buf = ''; q.live = ''; q.key = null; keyer?.reset(); const again = q.sending && !!Audio_.cur; if (!again) q.air.push({who: 'me', t: 'AGN'}); partnerSends(q.lastSay, again); },
   pilesize: d => { db.set.pileSize = +d.v; touch('set.pileSize'); save(); syncSoon(); const y = scrollY; render(); scrollTo(0, y); },
   adif: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([Core.adif(db.log, APP_VERSION)], {type: 'text/plain'})); a.download = 'cw-trainer-practice-log.adi'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
   logclear: () => { const y = scrollY; if (note !== 'logclear') note = 'logclear'; else { note = ''; db.log = []; db.set.logFrom = stamp(); touch('set.logFrom'); save(); syncSoon(200); } render(); scrollTo(0, y); },
@@ -2040,7 +2070,12 @@ const ACT = {
   peek: (d, b) => { const i = $('#' + d.v), show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.setAttribute('aria-pressed', show); b.setAttribute('aria-label', b.getAttribute('aria-label').replace(/^\w+/, show ? 'Hide' : 'Show')); },
   pairsetup: async () => { pair = {state: 'wait', msg: ''}; drawSync(); try { gotCode((await pairCall({do: 'setup'})).code); } catch (e) { await pairStatus(); pair.msg = e.message; drawSync(); } },
   pairanew: () => { db.set.syncCode = ''; syncMsg = ''; save(); pairStatus(); },
-  pairadd: pairAdd, pairagain: pairStatus, pairstop: () => { pair = {state: '', msg: ''}; drawSync(); },
+  pairadd: pairAdd, pairagain: () => { useDraft('syncUrl'); pairStatus(); }, pairstop: () => { pair = {state: '', msg: ''}; drawSync(); },
+  usecode: () => {
+    const had = S().syncCode, code = draft.syncCode ?? had, url = draft.syncUrl ?? S().syncUrl, o = $('#syncstat');
+    if (!code && !had) return void (o.textContent = 'Enter the sync code first.'); if (code && !url && !ownServer()) return void (o.textContent = 'Enter the server address first.');
+    useDraft('syncCode', 'syncUrl'); if (code) return gotCode(code, 'Syncing…'); syncMsg = ''; pairStatus();      // an emptied code disconnects this device
+  },
   syncnow: async () => { const go = S().syncCode && (S().syncUrl || ownServer()), o = $('#syncstat'); if (o) o.textContent = !S().syncCode ? 'Enter the sync code first.' : !go ? 'Enter the server address first.' : 'Syncing…'; if (go) { await sync(); drawSync(); } },
   import: () => $('#file').click(),
   reset: () => { if (note !== 'reset') { note = 'reset'; return render(); } const d = JSON.parse(JSON.stringify(DEFAULTS)); db.stats = d.stats; db.level = d.level; db.best = d.best; db.epoch = stamp(); for (const x in d.level) for (const o in d.level[x]) touch(`level.${x}.${o}`); syncSoon(200); custom = {rx: null, tx: null}; note = 'Progress erased.'; save(); render(); }
@@ -2049,9 +2084,10 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-act]
 addEventListener('pointerup', e => { if (e.target.type === 'range' && stage.contains(e.target)) e.target.blur(); });
 document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id !== 'qform' || !qso || qso.busy) return; const i = $('#qtype'); if (!i.value.trim()) return; Audio_.stop(); qso.buf = i.value.toUpperCase(); i.value = ''; over(); });
 document.addEventListener('input', e => {
+  if (e.target.dataset.draft) { draft[e.target.dataset.draft] = e.target.value.trim(); return; }
   const k = e.target.dataset.set; if (!k) return; const el = e.target;
   const normal = k === 'cw' && stage.contains(el) && S().eff >= S().cw, sendNormal = k === 'sendWpm' && S().sendEff >= S().sendWpm;
-  db.set[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : /^(ai|sync)/.test(k) ? el.value.trim() : el.value;
+  db.set[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : /^ai/.test(k) ? el.value.trim() : el.value;
   const out = $('#o-' + k); if (out) out.textContent = out.textContent.replace(/^\d+/, el.value);
   if (normal || S().eff > S().cw) {
     const other = k === 'eff' ? 'cw' : 'eff'; db.set[other] = +el.value; touch('set.' + other);
@@ -2100,7 +2136,7 @@ const TAP = 'Tap the screen to turn the sound back on';
 let lost = null;
 function soundLost() {
   sampleStop();
-  noTime(); if (!Audio_.ctx || Audio_.stale) return; const cut = !!Audio_.cur; Audio_.stop(); Audio_.quiet(); Audio_.stale = true; lost = {cut};
+  noTime(); if (!Audio_.ctx || Audio_.stale) return; const cut = !!Audio_.cur; Audio_.stop(); Audio_.quiet(); Audio_.hush(); Audio_.stale = true; lost = {cut};
   if (qso) { clearTimeout(qso.idleT); statusQ(); } else if (lesson) drawLesson();
 }
 function soundBack(e) {
@@ -2115,7 +2151,7 @@ function soundBack(e) {
 }
 for (const ev of ['touchend', 'click', 'keydown']) document.addEventListener(ev, soundBack);
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) sampleStop(); Audio_.noise(); if (document.hidden) { noTime(); Mute.pause(); return allUp(); } Mute.ask(); Mute.backs++; syncSoon(300); const c = Audio_.ctx; if (!c) return;
+  if (document.hidden) sampleStop(); Audio_.noise(); if (document.hidden) { noTime(); Mute.pause(); if (APPLE_TOUCH) soundLost(); return allUp(); } Mute.ask(); Mute.backs++; syncSoon(300); const c = Audio_.ctx; if (!c) return;
   if (APPLE_TOUCH || c.state !== 'running') return soundLost();
   const t = c.currentTime; setTimeout(() => { if (c === Audio_.ctx && c.currentTime === t) soundLost(); }, 400);
 });
@@ -2124,17 +2160,20 @@ addEventListener('online', () => syncSoon(300));
 render(); readLink(); syncSoon(100);
 try { navigator.storage?.persist?.(); } catch (e) {}      // ask the browser not to clear saved progress
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  const sw = navigator.serviceWorker; sw.register('sw.js').catch(() => {});
-  sw.addEventListener('message', e => { if (e.data === 'fresh') checkUpdate(); }); sw.addEventListener('controllerchange', checkUpdate);
+  const sw = navigator.serviceWorker; let looked = Date.now(), tried = 0; sw.register('sw.js').catch(() => {});
+  sw.addEventListener('message', e => { if (e.data === 'fresh') { looked = Date.now(); checkUpdate(); } }); sw.addEventListener('controllerchange', checkUpdate);
   for (const s of [2, 8, 30]) setTimeout(checkUpdate, s * 1000);      // a quick download can finish before this page is there to be told
-  // An app left open for days would never look for a newer version by itself, so it looks when it comes back into view
-  let asked = Date.now(); document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - asked > 3600e3) { asked = Date.now(); fetch('./').catch(() => {}); } });
+  // An app left open for days would never look for a newer version by itself, so it looks when it comes back into view.
+  // Only an answer from the network counts as having looked, so a try while offline is repeated.
+  const look = () => { const n = Date.now(); if (!document.hidden && n - looked > 3600e3 && n - tried > 60e3) { tried = n; fetch('./').catch(() => {}); } };
+  document.addEventListener('visibilitychange', look); addEventListener('online', look);
 }
 // sw.js saves the newest copy in the background. When that copy is another version than the one running, offer to switch to it.
+let skipped = '';      // the version Later was tapped for: not offered again until the app is opened again
 async function checkUpdate() {
   try {
-    const r = await caches.match(new URL('./', location.href).href), v = r && (await r.text()).match(/const APP_VERSION = '([^']+)'/)?.[1]; if (!v || v === APP_VERSION || $('#update')) return;
-    const d = document.createElement('div'); d.id = 'update'; d.setAttribute('role', 'status');
+    const r = await caches.match(new URL('./', location.href).href), v = r && (await r.text()).match(/const APP_VERSION = '([^']+)'/)?.[1]; if (!v || v === APP_VERSION || v === skipped || $('#update')) return;
+    const d = document.createElement('div'); d.id = 'update'; d.dataset.v = v; d.setAttribute('role', 'status');
     d.innerHTML = `<span><b>Update ready</b><span class="muted small">Version ${esc(v)}</span></span><button class="btn main" data-act="update">Reload</button><button class="btn" data-act="later">Later</button>`; document.body.append(d);
   } catch (e) {}
 }

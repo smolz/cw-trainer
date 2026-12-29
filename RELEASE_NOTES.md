@@ -66,6 +66,10 @@ In progress on the `feature/1.1` branch; not released
 - **Fixed:** a damaged backup file or synced setting could stop the Receive page from opening. Such a value is now ignored.
 - **Fixed:** `server.py` no longer prints the sync code each time it starts. It is in `data/sync-code.txt`.
 - **New:** the tests are now in the `tests` folder.
+- **Fixed after a second outside review, sync:** a newly connected device shows your theme and settings at once; a sync code typed by hand is used only when you tap the button; a scanned QR code is no longer lost if a lesson is open; a contact finished after the log was cleared elsewhere is kept; settings made by a newer version are no longer removed by an older one (from this version on).
+- **Fixed after a second outside review, QSOs:** touching the paddle just before the other station answers no longer loses the answer. In a contest pileup, a call followed by R ends the contact, a partial call such as W5NN? is understood, each contact logs its own report, and the letters are highlighted when one station sends.
+- **Fixed after a second outside review, sound:** other stations and static stop when the sound connection is lost; code stops when you leave the app on an iPhone or iPad, and the volume slider works there during a transmission; band noise stops on a lesson's score screen; the recorded noise is tried again after a failed download.
+- **Fixed after a second outside review, updates:** Later is remembered until you open the app again; updates no longer wait up to 10 minutes on GitHub Pages; a new version also refreshes icons and recordings; the app opens behind servers that redirect `/index.html`.
 
 ## 1.0.1
 December 29, 2026
