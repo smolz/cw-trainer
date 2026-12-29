@@ -1,0 +1,235 @@
+# CW Trainer release notes
+
+Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
+
+**How the numbers work:** the first number changes for a major step, the second for new features, and the third for fixes and small adjustments.
+
+**About versions before 1.0.0:** the app had no version numbers until 1.0.0. The 0.x entries were written afterwards, on December 29, 2026, from the web server's log, saved copies, change scripts and the Git history. The dates come from those records, but the 0.x numbers were assigned later, so no copy of the app shows one. Several small updates are grouped where they belong together. Times are US Pacific. The Git history starts at 0.18.0.
+
+| Version | Date | Main change |
+|---|---|---|
+| [1.0.0](#100) | Dec 29, 2026 | First numbered version |
+| [0.20.2](#0202) | Dec 26, 2026 | Call signs moved on the Receive page |
+| [0.20.1](#0201) | Dec 26, 2026 | Squeezed buttons fixed |
+| [0.20.0](#0200) | Dec 26, 2026 | Recorded band noise |
+| [0.19.1](#0191) | Dec 25, 2026 | Shorter wait after a mistake |
+| [0.19.0](#0190) | Dec 25, 2026 | Dits and dahs on screen |
+| [0.18.0](#0180) | Dec 25, 2026 | Published on GitHub |
+| [0.17.0](#0170) | Dec 25, 2026 | Band noise in receiving lessons |
+| [0.16.0](#0160) | Dec 25, 2026 | Call sign practice |
+| [0.15.1](#0151) | Dec 25, 2026 | Extra dits and dahs fixed |
+| [0.15.0](#0150) | Dec 25, 2026 | One paddle at a time |
+| [0.14.0](#0140) | Dec 25, 2026 | Lessons go on after a mistake |
+| [0.13.2](#0132) | Dec 21, 2026 | Colored figures on Progress |
+| [0.13.1](#0131) | Dec 21, 2026 | iPhone sound fixed |
+| [0.13.0](#0130) | Dec 21, 2026 | Slow characters count as weak |
+| [0.12.0](#0120) | Dec 21, 2026 | Response times |
+| [0.11.1](#0111) | Dec 20, 2026 | First try at the iPhone sound problem |
+| [0.11.0](#0110) | Dec 20, 2026 | Single letters only |
+| [0.10.0](#0100) | Dec 20, 2026 | Help pages |
+| [0.9.0](#090) | Dec 20, 2026 | Receiving speed during a lesson |
+| [0.8.0](#080) | Dec 20, 2026 | Larger layout on tablets |
+| [0.7.0](#070) | Dec 20, 2026 | Volume sliders, Stop asks first |
+| [0.6.0](#060) | Dec 20, 2026 | Code list, plain English, band noise |
+| [0.5.0](#050) | Dec 20, 2026 | Hints and own speed in QSOs |
+| [0.4.0](#040) | Dec 20, 2026 | Partner speed and letter highlighting |
+| [0.3.2](#032) | Dec 20, 2026 | Keyer mode and contact bounce |
+| [0.3.1](#031) | Dec 20, 2026 | Sending speed on the paddle test |
+| [0.3.0](#030) | Dec 20, 2026 | Paddle test |
+| [0.2.0](#020) | Dec 20, 2026 | AI partner through the server |
+| [0.1.1](#011) | Dec 20, 2026 | Sync settings and tablet layout |
+| [0.1.0](#010) | Dec 20, 2026 | First version |
+
+## 1.0.0
+December 29, 2026
+
+- The version number appears at the bottom of Settings.
+- No other changes from 0.20.2. This is the first version with a number and a Git tag (`v1.0.0`).
+
+## 0.20.2
+December 26, 2026, 17:45
+
+- **Changed:** on the Receive page, Call signs is now below Jump to a level.
+
+## 0.20.1
+December 26, 2026, 17:35
+
+- **Fixed:** the buttons for Show dits and dahs and for Band noise were squeezed on some screens.
+
+## 0.20.0
+December 26, 2026, 17:29
+
+- **New:** recorded band noise, a loop of real noise from a quiet stretch of HF. Choose Generated or Recorded on the air under Settings, Sound. The recording works offline once the app is installed. A copy opened as a file plays the generated noise instead.
+
+## 0.19.1
+December 25, 2026, 21:02
+
+- **Changed:** after a mistake, a lesson goes on after 2 seconds by default, instead of 5.
+
+## 0.19.0
+December 25, 2026, 20:56
+
+- **New:** Show dits and dahs on the Receive page: Off, After I answer, or While it plays.
+- **New:** when you send, your dits and dahs appear as you key them. After a mistake, the right code is shown with what you keyed below it.
+
+## 0.18.0
+December 25, 2026, 20:26
+
+- **New:** the app is public on GitHub under the MIT license, and can be installed from its GitHub Pages address.
+- **Changed:** a copy on GitHub Pages knows that it has no sync server of its own, so Settings asks for a server address there.
+
+## 0.17.0
+December 25, 2026, 19:47
+
+- **New:** a Noise slider in receiving lessons. Until now, only practice QSOs had band noise.
+
+## 0.16.0
+December 25, 2026, 19:30 to 19:34
+
+- **New:** call sign practice on the Receive page. Calls are made up in the formats of 21 countries, and you can pick several countries or a whole region. Busier countries come up more often.
+- **New:** US calls use all the usual formats, with the less common ones coming up less often.
+- **New:** optional endings such as /P, /M, /QRP and /7, and an option to use only characters you have learned.
+
+## 0.15.1
+December 25, 2026, 18:45 to 18:49
+
+- **Fixed:** extra dits and dahs on Android, such as G coming out as Q. Android repeated the key press while a paddle was held and did not mark it as a repeat, so the app took each one as a new press. The app now ignores them.
+- **New:** a wrong character and the paddle test show when each paddle went down and up.
+- **New:** for troubleshooting, an option under Help can send paddle timing to your own sync server. It is off by default.
+
+## 0.15.0
+December 25, 2026, 18:32
+
+- **New:** a key type called Paddle, one at a time. It ignores a paddle that was already held when you pressed the other one, which avoids squeezes you did not intend.
+
+## 0.14.0
+December 25, 2026, 18:01
+
+- **New:** after a mistake, the lesson goes on by itself after a time you set, 5 seconds by default. 0 waits for you to tap Next.
+- **New:** speed and spacing sliders on the sending screen.
+- **New:** sending has its own spacing setting, separate from receiving.
+
+## 0.13.2
+December 21, 2026, 03:36
+
+- **Changed:** the three figures for each character on the Progress page have their own colors.
+
+## 0.13.1
+December 21, 2026, 01:13
+
+- **Fixed:** received code was sometimes silent on an iPhone. It now plays through the media player, as a video would.
+- **New:** a Sound check under Help, Fixing problems, plays both kinds of sound separately.
+
+## 0.13.0
+December 21, 2026, 00:35
+
+- **New:** in receiving, a slow character counts as weak even when you get it right, so it appears in weak character lessons.
+
+## 0.12.0
+December 21, 2026, 00:18
+
+- **New:** the app records how long you take to answer each character and shows it on the Progress page.
+
+## 0.11.1
+December 20, 2026, 23:41
+
+- **Changed:** the app asks iOS to play sound in Silent Mode as soon as it opens. This was meant to fix missing sound on an iPhone, but did not. 0.13.1 fixed it.
+
+## 0.11.0
+December 20, 2026, 23:33
+
+- **New:** Single letters only, on the Receive page, sends one character at a time instead of groups.
+- **Fixed:** the sliders on the first screen of a receiving lesson were out of line.
+
+## 0.10.0
+December 20, 2026, 23:15
+
+- **New:** Help pages, with a Help button on every main page.
+- **New:** Save a copy to share, which makes a single file with none of your details in it.
+
+## 0.9.0
+December 20, 2026, 23:01
+
+- **New:** sliders for letter speed and spacing during a receiving lesson.
+- **New:** a Done button checks an answer early.
+- **Changed:** clearer wording on the button that confirms stopping.
+
+## 0.8.0
+December 20, 2026, 22:40
+
+- **Changed:** text, keys and paddles grow to fill larger screens, such as an iPad or an Android tablet.
+
+## 0.7.0
+December 20, 2026, 22:29
+
+- **New:** a volume slider on the lesson, QSO, free sending and paddle test screens.
+- **Changed:** Stop asks for confirmation once a lesson has started.
+
+## 0.6.0
+December 20, 2026, 19:09
+
+- **New:** a list of the codes and abbreviations used in QSOs, with their meanings.
+- **New:** what the other station sends is also shown in plain English, as it is sent.
+- **New:** separate letter and spacing speeds for the partner.
+- **New:** a band noise slider in practice QSOs.
+- **New:** a Next QSO button when a contact is finished.
+
+## 0.5.0
+December 20, 2026, 18:48
+
+- **New:** What do I send? stays on until you hide it, and follows the contact as it goes.
+- **New:** your own sending speed can be changed during a QSO, and your dits and dahs show as you key.
+- **New:** the paddle test shows the sound delay the device reports, to explain late sound on Bluetooth headphones.
+- **Changed:** End asks for confirmation.
+- **Changed:** the QSO page shows both speeds: letters, and with spacing.
+- **Fixed:** the sound comes back after switching to another app.
+- **Fixed:** the partner could get stuck on your call sign.
+- **Fixed:** uneven gaps between dits and dahs.
+
+## 0.4.0
+December 20, 2026, 18:26
+
+- **New:** the current letter is highlighted while the other station sends.
+- **New:** buttons for the other station's speed, before and during a QSO.
+
+## 0.3.2
+December 20, 2026, 18:14
+
+- **New:** the paddle test shows the dits and dahs of each letter, and has a button for the keyer mode.
+- **Fixed:** paddle contacts that chatter as they open or close no longer add an element.
+
+## 0.3.1
+December 20, 2026, 18:05
+
+- **New:** the sending speed can be changed on the paddle test screen.
+
+## 0.3.0
+December 20, 2026, 18:01
+
+- **New:** a paddle test shows what arrives from each side of a connected paddle and can swap dit and dah.
+- **New:** support for browsers that report Ctrl and its side without a key code.
+
+## 0.2.0
+December 20, 2026, 17:54
+
+- **New:** the server can pass practice QSOs to an AI provider, so the API key stays on the server and devices need only the sync code.
+
+## 0.1.1
+December 20, 2026, 17:33
+
+- **New:** a button that shows or hides the sync code.
+- **Changed:** the server address works with or without `https://`, and Settings says when to leave it empty.
+- **Changed:** on small tablets held sideways, the keyboard and paddles sit beside the text so that everything fits.
+
+## 0.1.0
+December 20, 2026, 17:25
+
+The first version put on a server.
+
+- Receiving and sending lessons in Koch or LICW order: new characters, everything so far, then weak characters. Groups climb from one character to five.
+- Tracks missed characters and builds drills from them.
+- Adjustable speed, Farnsworth spacing and tone.
+- Dits and dahs shown only when you ask.
+- On-screen paddles, and VBand-type USB adapters.
+- Practice QSOs with a built-in partner: POTA, SOTA, slow speed contest, Field Day, SKCC, Brass Knuckle Gang and ragchew.
+- Works offline, installs like an app, and can sync between devices through your own server.

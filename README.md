@@ -12,6 +12,13 @@ Learn Morse code in the browser: receiving, sending and practice contacts. It ru
 - **Practice QSOs:** POTA, SOTA, slow speed contest, Field Day, SKCC, Brass Knuckle Gang and ragchew, against a built-in partner that works offline.
 - **Progress:** accuracy, response time and the most common mix-ups for each character.
 
+![A receiving lesson: the right answer with its code, what was typed, and the on-screen keyboard](docs/images/receive-lesson.png)
+
+## Documentation
+
+- **[User guide](USER_GUIDE.md):** how to use every part of the app, with screenshots.
+- **[Release notes](RELEASE_NOTES.md):** what changed in each version. The current version is 1.0.0; the app shows its version at the bottom of Settings.
+
 ## Using it
 
 - **Phone, tablet or computer:** open the link above. To install it, use Add to Home Screen (iPhone and iPad: Share menu; Android: browser menu).
