@@ -71,6 +71,7 @@ p{margin:0 0 .75rem} .muted{color:var(--muted)} .small{font-size:.88rem}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:.5rem;overflow:hidden;background:var(--panel)}
 .seg button{border:0;background:none;padding:.5625rem 1rem;min-height:2.75rem;white-space:nowrap}
 .plog>div{display:grid;grid-template-columns:6.5rem 1fr auto auto;gap:.25rem .75rem;padding:.4rem 0;border-top:1px solid var(--line);align-items:baseline} .plog>div:first-child{border-top:0} .plog b{font-family:var(--mono)} @media (max-width:480px){.plog>div{grid-template-columns:1fr auto}}
+.pairbox{display:flex;flex-wrap:wrap;gap:1rem 1.25rem;align-items:center;margin-bottom:.75rem} .pairbox>div{flex:1 1 15rem} .qr{width:min(13rem,70vw);border-radius:.5rem;flex:none} .pin,.pinin,#pairpin{font-family:var(--mono);font-weight:700;letter-spacing:.06em} .pin{font-size:2rem} #pairpin{font-size:1.375rem;width:9.5rem} .byhand{margin-top:.75rem} .byhand summary{cursor:pointer;padding:.625rem 0;color:var(--muted)}
 .bandd{margin-top:1.25rem} .bandd summary{cursor:pointer;font-weight:650;padding:.625rem 0;min-height:2.75rem}
 .opt{display:flex;flex-direction:column;align-items:flex-start;gap:.375rem;margin-top:.75rem} .opt .seg{max-width:100%} @media (max-width:359px){.opt .seg button{padding:.5rem .5rem;font-size:.9375rem}}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
@@ -679,6 +680,37 @@ const Core = (() => {
     suggest() { return this.phase === 'cq' ? `CQ TEST DE ${this.me.call} ${this.me.call}` : this.phase === 'ex' ? `TU ${this.me.call}` : `${this.p.call} 5NN ${this.me.state}`; }
   }
 
+  /* ---------- QR code (byte mode, error correction M, versions 1 to 10). Returns rows of true for dark. ---------- */
+  function qr(text) {
+    const bytes = [...new TextEncoder().encode(text)], ECC = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26], BLOCKS = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5];
+    const raw = v => { let r = (16 * v + 128) * v + 64; if (v >= 2) { const a = Math.floor(v / 7) + 2; r -= (25 * a - 10) * a - 55; if (v >= 7) r -= 36; } return r >> 3; };
+    let v = 1; const cap = () => raw(v) - ECC[v] * BLOCKS[v]; while (v <= 10 && 4 + (v < 10 ? 8 : 16) + bytes.length * 8 > cap() * 8) v++; if (v > 10) return null;
+    const bits = [], put = (x, n) => { for (let i = n - 1; i >= 0; i--) bits.push(x >> i & 1); };
+    put(4, 4); put(bytes.length, v < 10 ? 8 : 16); bytes.forEach(b => put(b, 8)); put(0, Math.min(4, cap() * 8 - bits.length)); while (bits.length % 8) bits.push(0);
+    for (let p = 0xEC; bits.length < cap() * 8; p ^= 0xEC ^ 0x11) put(p, 8);
+    const data = []; for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(''), 2));
+    const mul = (a, b) => { let z = 0; for (let i = 7; i >= 0; i--) { z = z << 1 ^ (z >> 7) * 0x11D; z ^= (b >> i & 1) * a; } return z; };
+    const n = ECC[v], gen = Array(n).fill(0); gen[n - 1] = 1; for (let i = 0, root = 1; i < n; i++, root = mul(root, 2)) for (let j = 0; j < n; j++) { gen[j] = mul(gen[j], root); if (j + 1 < n) gen[j] ^= gen[j + 1]; }
+    const rem = d => { const o = Array(n).fill(0); for (const b of d) { const f = b ^ o.shift(); o.push(0); gen.forEach((g, i) => o[i] ^= mul(g, f)); } return o; };
+    const nb = BLOCKS[v], total = raw(v), short = nb - total % nb, len = Math.floor(total / nb) - n, blocks = []; for (let i = 0, k = 0; i < nb; i++) { const d = data.slice(k, k += len + (i < short ? 0 : 1)); blocks.push([d, rem(d)]); }
+    const out = []; for (let i = 0; i <= len; i++) for (const [d] of blocks) if (i < d.length) out.push(d[i]); for (let i = 0; i < n; i++) for (const [, e] of blocks) out.push(e[i]);
+    const size = 17 + 4 * v, M = Array.from({length: size}, () => Array(size).fill(false)), F = M.map(r => r.slice()), set = (x, y, d) => { M[y][x] = !!d; F[y][x] = true; };
+    for (let i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+    for (const [cx, cy] of [[3, 3], [size - 4, 3], [3, size - 4]]) for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const x = cx + dx, y = cy + dy, d = Math.max(Math.abs(dx), Math.abs(dy)); if (x >= 0 && x < size && y >= 0 && y < size) set(x, y, d !== 2 && d !== 4); }
+    if (v > 1) { const k = Math.floor(v / 7) + 2, step = Math.ceil((v * 4 + 4) / (k * 2 - 2)) * 2, at = [6]; for (let p = size - 7; at.length < k; p -= step) at.splice(1, 0, p);
+      at.forEach((x, i) => at.forEach((y, j) => { if (i + j === 0 || i === 0 && j === k - 1 || i === k - 1 && j === 0) return; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(x + dx, y + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); })); }
+    const format = mask => { let q = mask; for (let i = 0; i < 10; i++) q = q << 1 ^ (q >> 9) * 0x537; const b = (mask << 10 | q) ^ 0x5412, on = i => b >> i & 1;
+      for (let i = 0; i <= 5; i++) set(8, i, on(i)); set(8, 7, on(6)); set(8, 8, on(7)); set(7, 8, on(8)); for (let i = 9; i < 15; i++) set(14 - i, 8, on(i));
+      for (let i = 0; i < 8; i++) set(size - 1 - i, 8, on(i)); for (let i = 8; i < 15; i++) set(8, size - 15 + i, on(i)); set(8, size - 8, 1); };
+    format(0); if (v >= 7) { let q = v; for (let i = 0; i < 12; i++) q = q << 1 ^ (q >> 11) * 0x1F25; const b = v << 12 | q; for (let i = 0; i < 18; i++) { const x = size - 11 + i % 3, y = Math.floor(i / 3); set(x, y, b >> i & 1); set(y, x, b >> i & 1); } }
+    let k = 0; for (let right = size - 1; right >= 1; right -= 2) { if (right === 6) right = 5; for (let i = 0; i < size; i++) for (let j = 0; j < 2; j++) { const x = right - j, y = (right + 1 & 2) === 0 ? size - 1 - i : i; if (!F[y][x] && k < out.length * 8) { M[y][x] = !!(out[k >> 3] >> 7 - (k & 7) & 1); k++; } } }
+    const MASK = [(x, y) => (x + y) % 2, (x, y) => y % 2, x => x % 3, (x, y) => (x + y) % 3, (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2, (x, y) => x * y % 2 + x * y % 3, (x, y) => (x * y % 2 + x * y % 3) % 2, (x, y) => ((x + y) % 2 + x * y % 3) % 2];
+    const flip = m => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!F[y][x] && MASK[m](x, y) === 0) M[y][x] = !M[y][x]; };
+    const cost = () => { let c = 0, dark = 0; for (let a = 0; a < size; a++) for (const get of [i => M[a][i], i => M[i][a]]) { let run = 1; for (let i = 1; i <= size; i++) if (i < size && get(i) === get(i - 1)) run++; else { if (run >= 5) c += run - 2; run = 1; } }
+      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { if (M[y][x]) dark++; if (x && y && M[y][x] === M[y - 1][x] && M[y][x] === M[y][x - 1] && M[y][x] === M[y - 1][x - 1]) c += 3; } return c + Math.floor(Math.abs(dark / size / size - .5) * 20) * 10; };
+    let best = 0, low = Infinity; for (let m = 0; m < 8; m++) { format(m); flip(m); const c = cost(); if (c < low) { low = c; best = m; } flip(m); } format(best); flip(best); return M;
+  }
+
   /* ---------- Speed of what you sent, and the practice log ---------- */
   // Overall speed in wpm that makes `tokens` take `secs` when the letters are sent at `cw`. null when there is too little to judge.
   function sentSpeed(words, secs, cw) {
@@ -863,7 +895,7 @@ ${rag ? '- After the first two turns, chat like a real operator: answer what the
   const wordTokens = w => tokenize(PROSIGNS.includes(w) ? `<${w}>` : w);
   const wordMeans = (kind, w) => kind === 'abbr' ? ABBR[w] : kind === 'exch' ? plain(w) : '';
 
-  return {PILE, Pileup, sentSpeed, logOk, mergeLog, adif, WORDSETS, makeWords, wordTokens, wordMeans, MORSE, DECODE, PROSIGNS, ORDERS, ALL, TYPES, learned, tokenize, timing, schedule, rampPlan, makeGroups, align, record, acc, pace, slow, missed, tries, weak, topConf, mergeDoc, canon, lessonBags, Keyer, gapLimits, Qso, aiPrompt, aiIn, aiOk, CODES, codesIn, plain, cleanAi, compact, CALLS, CALL_GROUPS, makeCall};
+  return {qr, PILE, Pileup, sentSpeed, logOk, mergeLog, adif, WORDSETS, makeWords, wordTokens, wordMeans, MORSE, DECODE, PROSIGNS, ORDERS, ALL, TYPES, learned, tokenize, timing, schedule, rampPlan, makeGroups, align, record, acc, pace, slow, missed, tries, weak, topConf, mergeDoc, canon, lessonBags, Keyer, gapLimits, Qso, aiPrompt, aiIn, aiOk, CODES, codesIn, plain, cleanAi, compact, CALLS, CALL_GROUPS, makeCall};
 })();
 if (typeof module !== 'undefined') module.exports = Core;
 </script>
@@ -935,7 +967,7 @@ async function sync() {
     }
     syncMsg = 'Synced at ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', hour12: false}) + '.';
   } catch (e) { syncMsg = e instanceof TypeError || e.name === 'AbortError' ? 'Cannot reach the sync server. Your progress is saved here and will sync later.' : e.message; }
-  syncing = false; const o = $('#syncstat'); if (o) o.textContent = syncMsg; if (syncAgain) { syncAgain = false; syncSoon(500); }
+  syncing = false; const o = $('#syncstat'); if (o) { o.textContent = syncMsg; if (/did not accept/.test(syncMsg) && !$('#syncbox')?.contains(document.activeElement)) drawSync(); } if (syncAgain) { syncAgain = false; syncSoon(500); }
 }
 // Whether the page comes from a CW Trainer server. A file opened from disk or a plain file host such as GitHub Pages has none.
 const ownServer = () => location.protocol !== 'file:' && !location.hostname.endsWith('.github.io');
@@ -1248,7 +1280,7 @@ const setChars = cs => cs.map(c => Core.PROSIGNS.includes(c) ? `<span style="tex
 let tab = 'rx', custom = {rx: null, tx: null}, qsoSetup = {type: 'pota', youRun: false}, lesson = null, qso = null, note = '';
 
 /* ---------- help ---------- */
-const APP_VERSION = '1.1.0-beta.6';      // shown at the bottom of Settings; raise it for each release
+const APP_VERSION = '1.1.0-beta.7';      // shown at the bottom of Settings; raise it for each release
 let backTo = 'rx', helpAt = '';
 // What the browser says about the sound, for finding out why there is none
 function soundInfo() {
@@ -1279,12 +1311,12 @@ const HELP = [
     <p><b>Practice log</b>, on the QSO page, keeps your last 1,000 contacts and syncs with your progress. Its score is from the first time you checked, before the answers were shown. <b>Export ADIF</b> saves a file that logging programs can read. The stations are made up and every record says so: do not upload it to LoTW, eQSL, QRZ or POTA. It has no band or frequency, so some programs may ask for one.</p>`],
   ['band', 'Band noise, QRM, QSB and QRN', () => `<p>Set these under Settings, Band conditions, or on the QSO page before you start.</p><dl class="hl"><dt>Band noise</dt><dd>What the noise sliders play: <b>Generated</b> hiss, or <b>Recorded on the air</b>, a loop of real noise from a quiet stretch of HF. The recording needs the app opened from a web address.</dd><dt>Other stations (QRM)</dt><dd>One, two or three made-up stations near your frequency. Learn to hold on to one pitch and ignore the rest.</dd><dt>Fading (QSB)</dt><dd>The other station fades down and back up over several seconds. Deep fading can drop below the noise, so ask for a repeat.</dd><dt>Static crashes (QRN)</dt><dd>Bursts of static, as from distant lightning. They can hide a dit.</dd></dl><p>QSOs always use QRM, QSB and QRN when they are set. Receiving lessons use them only if you turn on <b>Use in receiving lessons too</b>. Your answers still count, so expect lower accuracy.</p>`],
   ['look', 'Themes and text size', () => `<p>Settings, Look has nine themes. <b>Auto</b> follows your device's light or dark setting. <b>Night red</b> keeps your night vision when you operate in the dark. <b>Terminal</b> is green on black and <b>Console</b> is amber on black.</p><p>Some themes let you pick an accent color; the others have their own. The theme and accent sync to your other devices. Text size stays on each device, so a phone and a tablet can differ.</p>`],
-  ['sync', 'Sync, backup and privacy', () => `<p>Your progress and settings stay in this browser on this device. Nothing is sent anywhere unless you turn on sync or the AI partner.</p><ul><li><b>Sync</b> needs a server that someone runs. Enter its code under Settings on each device. Results from different devices are combined, so no device replaces another. For levels and settings, the latest change is used on all of them, even if it goes back a level. Lessons work without the server.</li><li><b>One code is one person.</b> Two people who use the same code share the same progress.</li><li><b>Backup:</b> Progress, then Save to a file. Loading a file adds to what is there.</li><li>Clearing the browser's data erases progress that is not synced or saved.</li></ul>`],
+  ['sync', 'Sync, backup and privacy', () => `<p>Your progress and settings stay in this browser on this device. Nothing is sent anywhere unless you turn on sync or the AI partner.</p><ul><li><b>Sync</b> needs a server that you run. On the first device, tap <b>Set up sync</b> under Settings. To add another, tap <b>Add a device</b> on one that syncs, then scan the QR code or enter the number on the other. On an iPhone or iPad with the app on its Home Screen, use the number, because a scanned code opens in Safari, which keeps separate progress. Results from different devices are combined, so no device replaces another. For levels and settings, the latest change is used on all of them, even if it goes back a level. Lessons work without the server.</li><li><b>One code is one person.</b> Two people who use the same code share the same progress.</li><li><b>Backup:</b> Progress, then Save to a file. Loading a file adds to what is there.</li><li>Clearing the browser's data erases progress that is not synced or saved.</li></ul>`],
   ['trouble', 'Fixing problems', () => `<dl class="hl"><dt>No sound</dt><dd>Check Volume in the app and on the device. After you switch apps, tap the screen once. If an iPhone or iPad in Silent Mode stays quiet, close the app and open it again, or turn Silent Mode off.</dd><dt>Paddle timing</dt><dd><label class="one" style="margin:0"><input type="checkbox" data-set="padLog" ${S().padLog ? 'checked' : ''}><span>Send paddle timing to the sync server<span class="muted small">For finding why a character comes out wrong. Each character you send, with when each paddle went down and up, is added to data/paddle-log.jsonl on the server. Needs sync turned on. Turn it off when you are done.</span></span></label></dd><dt>Sound check</dt><dd><button class="btn" data-act="snd" data-v="byPlayer">Sound 1</button> <button class="btn" data-act="snd" data-v="byContext">Sound 2</button><br>Sound 1 uses the media player, which plays received code on an iPhone or iPad. Sound 2 is used for sending, band noise and other devices. If you hear only one, report which, with these details: <span id="sndinfo">${soundInfo()}</span></dd><dt>Sound is late</dt><dd>That is Bluetooth. It does no harm when receiving. For sending, use the speaker or wired headphones.</dd><dt>My paddle does nothing</dt><dd>Run Test a paddle. If nothing arrives, try the adapter on a computer. Some phones do not pass it to web apps.</dd><dt>I do not see a new feature</dt><dd>Close the app and open it twice. The first time downloads the update, the second shows it.</dd><dt>My progress is missing</dt><dd>The home screen app and the browser keep separate progress. Use sync, or save and load a file.</dd></dl>`],
   ['codes', 'What the codes mean', () => Core.CODES.map(([n, cs]) => `<h3>${n}</h3><dl class="hl">${cs.map(([c, m]) => `<dt>${esc(c)}</dt><dd>${esc(m)}</dd>`).join('')}</dl>`).join('') + '<p>A line over letters, or &lt; &gt; around them, means they are sent as one character with no gap.</p>'],
   ['share', 'Sharing the app', () => `<p>The app holds none of your details. Your call sign, progress and codes stay in your browser, not in the app itself, so a copy starts fresh for the next person.</p>
     <p><button class="btn" data-act="savecopy">Save a copy to share</button> <span id="copystat" role="status"></span></p><p>That makes one file that opens in the browser on a Mac or PC and needs no internet or setup. Phones and tablets need the web version, which has to be on a web address with HTTPS.</p><p><b>Do not share your sync code.</b> It gives the other person your progress, and lets them use your AI key.</p>
-    <h3>Running your own server</h3><p>The full download includes <kbd>server.py</kbd>, which needs only Python 3.8 or later. Run <kbd>python3 server.py</kbd>. It serves the app and prints a sync code. Put it behind HTTPS so phones can install the app. For the AI partner, put an API key in <kbd>data/ai-key.txt</kbd>. One server keeps one person's progress.</p>`]
+    <h3>Running your own server</h3><p>The full download includes <kbd>server.py</kbd>, which needs only Python 3.8 or later. Run <kbd>python3 server.py</kbd>. Put it behind HTTPS so phones can install the app. Then open the app from its address and tap <b>Set up sync</b> in Settings. Do that soon, because the first device to do it owns the sync code. For the AI partner, put an API key in <kbd>data/ai-key.txt</kbd>. One server keeps one person's progress.</p>`]
 ];
 function helpPage() {
   return `<div class="row between hhead"><h1>Help</h1><button class="btn" data-act="tab" data-v="${backTo}">Back</button></div>
@@ -1389,6 +1421,75 @@ const bandHtml = () => {
     <div class="field" style="margin-top:.75rem"><label for="s-qrn">Static crashes (QRN)</label><input type="range" id="s-qrn" data-set="qrn" min="0" max="100" step="5" value="${s.qrn}"><output id="o-qrn">${s.qrn} %</output></div>
     <div class="field chk"><label for="s-bandRx">Use in receiving lessons too</label><input type="checkbox" id="s-bandRx" data-set="bandRx" ${s.bandRx ? 'checked' : ''}><span class="small muted">QRM, QSB and QRN are always used in QSOs.</span></div></div>`;
 };
+/* ---------- setting up sync: the first device makes the code, others join with a number that works once ---------- */
+let pair = {state: '', msg: ''};      // state: '' not asked yet, wait, new (server has no code), join, off (cannot reach it), old (server without pairing), none (no server)
+const link = {pin: ''};      // number from a scanned QR code
+async function pairCall(body, auth) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 10000);
+  try {
+    const r = await fetch(serverUrl('pair'), {method: 'POST', body: JSON.stringify(body), signal: ac.signal, cache: 'no-store', headers: {'Content-Type': 'application/json', ...(auth ? {Authorization: 'Bearer ' + S().syncCode} : {})}});
+    if ([404, 405, 501].includes(r.status)) throw Object.assign(new Error('This server cannot add devices from the app. Enter the sync code instead.'), {old: true});
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `The sync server answered with error ${r.status}.`); return j;
+  } catch (e) { throw e instanceof TypeError || e.name === 'AbortError' ? Object.assign(new Error('Cannot reach the sync server.'), {off: true}) : e; } finally { clearTimeout(t); }
+}
+const drawSync = () => { const b = $('#syncbox'); if (b) b.innerHTML = syncHtml(); };
+async function pairStatus() {
+  if (!S().syncUrl && !ownServer()) { pair = {state: 'none', msg: ''}; return drawSync(); }
+  pair = {state: 'wait', msg: ''}; drawSync();
+  try { pair = {state: (await pairCall({do: 'status'})).ready ? 'join' : 'new', msg: ''}; } catch (e) { pair = {state: e.old ? 'old' : 'off', msg: e.message}; } drawSync();
+}
+function gotCode(code) { db.set.syncCode = code; save(); pair = {state: '', msg: ''}; link.pin = ''; syncMsg = 'Connected. Syncing…'; drawSync(); sync(); }
+async function pairAdd() {
+  pair = {state: 'adding', msg: 'Asking the server…'}; drawSync();
+  try { const {pin, secs} = await pairCall({do: 'add'}, true); if (!/^\d{6}$/.test(pin)) throw new Error('The sync server sent something this app could not read.'); pair = {state: 'pin', pin, until: Date.now() + secs * 1000, msg: ''}; drawSync(); $('#syncbox').scrollIntoView({block: 'nearest'}); pairWatch(pin); } catch (e) { pair = {state: '', msg: e.message}; drawSync(); }
+}
+// While the number is on screen, count down and notice when it has been used
+async function pairWatch(pin) {
+  for (let n = 1; pair.pin === pin; n++) {
+    await new Promise(r => setTimeout(r, 1000)); if (pair.pin !== pin) return; if (tab !== 'set') { pair = {state: '', msg: ''}; return; }
+    const left = Math.max(0, pair.until - Date.now()), o = $('#pairleft'); if (o) o.textContent = `${Math.floor(left / 60000)}:${String(Math.floor(left / 1000) % 60).padStart(2, '0')}`;
+    if (!left) { pair = {state: '', msg: 'That number has expired. Tap Add a device for a new one.'}; return drawSync(); }
+    if (n % 3 || document.hidden) continue;
+    try { const c = await pairCall({do: 'check', pin}, true); if (pair.pin !== pin) return; if (c.used) { pair = {state: '', msg: 'Done. The other device is connected.'}; return drawSync(); } if (!c.open) { pair = {state: '', msg: 'That number was cancelled after too many wrong tries. Tap Add a device for a new one.'}; return drawSync(); } } catch (e) {}
+  }
+}
+const pinText = p => p.slice(0, 3) + ' ' + p.slice(3);
+function qrSvg(text) {
+  const m = Core.qr(text); if (!m) return ''; const n = m.length + 8; let d = ''; m.forEach((r, y) => r.forEach((v, x) => { if (v) d += `M${x + 4} ${y + 4}h1v1h-1z`; }));
+  return `<svg class="qr" viewBox="0 0 ${n} ${n}" role="img" aria-label="QR code for adding a device" shape-rendering="crispEdges"><rect width="${n}" height="${n}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+const pairLink = pin => (S().syncUrl ? serverUrl('') : new URL('.', location.href.split(/[?#]/)[0]).href) + '#pair=' + pin;
+function syncHtml() {
+  const s = S(), hosted = ownServer(), note = pair.msg ? `<p role="status" style="margin:.75rem 0 0">${esc(pair.msg)}</p>` : '';
+  const box = (k, label, type, ph) => `<div class="field"><label for="s-${k}">${label}</label>${type === 'password' ? '<div class="secret">' : ''}<input type="${type}" id="s-${k}" data-set="${k}" value="${esc(s[k])}" placeholder="${esc(ph)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">${type === 'password' ? `<button type="button" class="btn eye" data-act="peek" data-v="s-${k}" aria-pressed="false" aria-label="Show ${label.toLowerCase()}">${EYE}</button></div>` : ''}</div>`;
+  const address = box('syncUrl', 'Server address', 'text', hosted ? `Leave empty to use ${location.host}` : 'cw.example.com');
+  const byHand = (title, open) => `<details class="byhand" ${open ? 'open' : ''}><summary>${title}</summary>${box('syncCode', 'Sync code', 'password', '')}${address}<p class="small muted">Capital letters matter in the code. ${hosted ? `Leave the address empty: this app already syncs with ${esc(location.host)}.` : 'The address works with or without https://.'}</p>${s.syncCode ? '' : '<button class="btn" data-act="syncnow">Connect with this code</button> <span id="syncstat" role="status"></span>'}</details>`;
+  if (s.syncCode && /did not accept/.test(syncMsg)) return `<p style="margin-top:0" id="syncstat" role="status">${esc(syncMsg)} Your progress is still on this device.</p><button class="btn main" data-act="pairanew">Connect again</button>${byHand('Sync code and server address')}`;
+  if (s.syncCode) return `<p style="margin-top:0">This device syncs. <span class="muted" id="syncstat" role="status">${esc(syncMsg)}</span></p>
+    ${pair.state === 'pin' ? `<div class="pairbox">${qrSvg(pairLink(pair.pin))}<div><b>On the other device</b><p style="margin:.375rem 0">Scan this with its camera. Or open the app there, choose Settings, Sync between devices, and enter this number:</p><div class="pin">${pinText(pair.pin)}</div><p class="small muted" style="margin:.25rem 0 0">Works once, for <span id="pairleft">10:00</span>. On an iPhone or iPad that has the app on its Home Screen, use the number.</p></div></div><button class="btn" data-act="pairstop" style="margin-bottom:.75rem">Close</button>`
+      : `<div class="row"><button class="btn main" data-act="pairadd" ${pair.state === 'adding' ? 'disabled' : ''}>Add a device</button><button class="btn" data-act="syncnow">Sync now</button></div>`}${note}
+    <p class="small muted">Results from all your devices are combined. For levels and settings, the latest change is used. Lessons never need the server: results wait here and merge later.</p>${byHand('Sync code and server address')}`;
+  if (!pair.state) setTimeout(() => { if (!pair.state && !S().syncCode) pairStatus(); });
+  const off = pair.state === 'off' || pair.state === 'old', join = pair.state === 'join' || pair.state === 'joining';
+  return `${{'': '<p class="muted" style="margin:0">Checking the sync server…</p>', wait: '<p class="muted" style="margin:0">Checking the sync server…</p>',
+    new: '<p style="margin-top:0">Sync keeps your progress the same on all your devices. It is not set up yet, so this device can be the first.</p><button class="btn main" data-act="pairsetup">Set up sync</button>',
+    none: `<p style="margin-top:0">Sync needs a CW Trainer server that you run. Enter its address, then tap Continue.</p>${address}<button class="btn main" data-act="pairagain">Continue</button>`,
+    off: `<button class="btn" data-act="pairagain">Try again</button>`, old: ''}[pair.state] ?? ''}${join ? `${link.pin && APPLE_TOUCH && !navigator.standalone ? `<p style="margin-top:0"><b>Do you use the app from your Home Screen?</b> Open it there instead and enter <b class="pinin">${pinText(link.pin)}</b>. Safari and the Home Screen app keep separate progress.</p>` : link.pin ? '<p style="margin-top:0">Connect this device to your other ones?</p>' : '<p style="margin-top:0">On a device that already syncs, open Settings, Sync between devices, and tap <b>Add a device</b>. Then scan its QR code, or enter its number here.</p>'}
+    <form class="row" id="pairform"><input type="text" id="pairpin" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123 456" aria-label="Number from the other device" value="${link.pin ? pinText(link.pin) : ''}"><button class="btn main" ${pair.state === 'joining' ? 'disabled' : ''}>${link.pin && APPLE_TOUCH && !navigator.standalone ? 'Connect Safari' : 'Connect'}</button></form><p class="small muted" style="margin:.75rem 0 0">Progress on this device is kept and combined with the rest.</p>` : ''}${note}${byHand('Enter a sync code instead', off)}`;
+}
+async function pairJoin(pin) {
+  pin = pin.replace(/\D/g, ''); link.pin = ''; if (pin.length !== 6) { pair = {state: 'join', msg: 'The number has six digits.'}; return drawSync(); }
+  link.pin = pin; pair = {state: 'joining', msg: 'Connecting…'}; drawSync();
+  try { gotCode((await pairCall({do: 'join', pin})).code); } catch (e) { link.pin = ''; pair = {state: 'join', msg: e.message}; drawSync(); }
+}
+document.addEventListener('submit', e => { if (e.target.id === 'pairform') { e.preventDefault(); pairJoin($('#pairpin').value); } });
+// A scanned QR code opens the app with #pair=number. Nothing is connected until the button is tapped.
+function readLink() {
+  const m = location.hash.match(/^#pair=(\d{6})$/); if (!m) return; history.replaceState(null, '', location.pathname + location.search);
+  if (!stage.hidden) return; tab = 'set'; if (S().syncCode) pair = {state: '', msg: 'This device already syncs, so there is nothing to connect.'}; else { link.pin = m[1]; pair = {state: '', msg: ''}; }
+  render(); setTimeout(() => $('#synch')?.scrollIntoView(), 50);
+}
+addEventListener('hashchange', readLink);
 function settings() {
   const s = S(), range = (k, label, min, max, step, unit, help) => `<div class="field"><label for="s-${k}">${label}</label><input type="range" id="s-${k}" data-set="${k}" min="${min}" max="${max}" step="${step}" value="${s[k]}"><output id="o-${k}">${s[k]} ${unit}</output>${help ? `<span class="small muted">${help}</span>` : ''}</div>`;
   const chk = (k, label, help) => `<div class="field chk"><label for="s-${k}">${label}</label><input type="checkbox" id="s-${k}" data-set="${k}" ${s[k] ? 'checked' : ''}>${help ? `<span class="small muted">${help}</span>` : ''}</div>`;
@@ -1411,9 +1512,7 @@ function settings() {
     <p class="small muted">A VBand adapter works when you plug it in. The app reads left Ctrl as dit and right Ctrl as dah. The [ and ] keys work too.</p>
     <button class="btn" data-act="padtest">Test a paddle</button></div>
   <h2 id="station">Your station</h2><div class="panel">${text('call', 'Call sign')}${text('name', 'Name')}${text('state', 'State')}${text('qth', 'QTH')}${text('class', 'Field Day class')}${text('section', 'Field Day section')}${text('number', 'SKCC number')}${text('bkg', 'BKG number')}</div>
-  <h2>Sync between devices</h2><div class="panel">${text('syncCode', 'Sync code', 'password')}${text('syncUrl', 'Server address', 'text', hosted ? `Leave empty to use ${location.host}` : 'cw.example.com')}
-    <p class="small muted">Use the same code on every device. Capital letters matter. ${hosted ? `Leave the address empty: this app already syncs with ${esc(location.host)}.` : 'For the address, enter the name of your server. It works with or without https://.'} Lessons never need the server: results wait here and merge later.</p>
-    <div class="row"><button class="btn" data-act="syncnow">Sync now</button><span id="syncstat" role="status">${esc(syncMsg)}</span></div></div>
+  <h2 id="synch">Sync between devices</h2><div class="panel" id="syncbox">${syncHtml()}</div>
   <h2>AI practice partner</h2><div class="panel">${chk('ai', 'Use an AI for QSOs', 'Off uses the built-in partner, which works offline. On needs internet, and sends your station info and what you send to the AI provider. If the AI cannot answer, the built-in partner takes over.')}
     ${text('aiUrl', 'Server address', 'text', hosted ? `Leave empty to use ${location.host}` : 'Leave empty to use your sync server')}
     <p class="small muted">Leave these three empty unless you run your own AI server. Your sync code is all this app needs.</p>
@@ -1896,7 +1995,10 @@ const ACT = {
   aitest: async () => { const o = $('#aistat'); o.textContent = 'Trying…'; try { const t = await aiCall([{role: 'user', content: 'Reply with only this word: QSL'}]); o.textContent = `Working. It replied: ${t.slice(0, 40)}`; } catch (e) { o.textContent = e.message; } },
   export: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(toDoc(), null, 1)], {type: 'application/json'})); a.download = 'cw-trainer-progress.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
   peek: (d, b) => { const i = $('#' + d.v), show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.setAttribute('aria-pressed', show); b.setAttribute('aria-label', b.getAttribute('aria-label').replace(/^\w+/, show ? 'Hide' : 'Show')); },
-  syncnow: () => { $('#syncstat').textContent = !S().syncCode ? 'Enter the sync code first.' : !S().syncUrl && !ownServer() ? 'Enter the server address first.' : 'Syncing…'; sync(); },
+  pairsetup: async () => { pair = {state: 'wait', msg: ''}; drawSync(); try { gotCode((await pairCall({do: 'setup'})).code); } catch (e) { await pairStatus(); pair.msg = e.message; drawSync(); } },
+  pairanew: () => { db.set.syncCode = ''; syncMsg = ''; save(); pairStatus(); },
+  pairadd: pairAdd, pairagain: pairStatus, pairstop: () => { pair = {state: '', msg: ''}; drawSync(); },
+  syncnow: async () => { const go = S().syncCode && (S().syncUrl || ownServer()), o = $('#syncstat'); if (o) o.textContent = !S().syncCode ? 'Enter the sync code first.' : !go ? 'Enter the server address first.' : 'Syncing…'; if (go) { await sync(); drawSync(); } },
   import: () => $('#file').click(),
   reset: () => { if (note !== 'reset') { note = 'reset'; return render(); } const d = JSON.parse(JSON.stringify(DEFAULTS)); db.stats = d.stats; db.level = d.level; db.best = d.best; db.epoch = stamp(); for (const x in d.level) for (const o in d.level[x]) touch(`level.${x}.${o}`); syncSoon(200); custom = {rx: null, tx: null}; note = 'Progress erased.'; save(); render(); }
 };
@@ -1975,7 +2077,7 @@ document.addEventListener('visibilitychange', () => {
 });
 addEventListener('online', () => syncSoon(300));
 
-render(); syncSoon(100);
+render(); readLink(); syncSoon(100);
 try { navigator.storage?.persist?.(); } catch (e) {}      // ask the browser not to clear saved progress
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
