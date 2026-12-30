@@ -8,6 +8,7 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 
 | Version | Date | Main change |
 |---|---|---|
+| [1.2.2](#122) | In progress | Fixes from a review of 1.2.1 |
 | [1.2.1](#121) | Dec 29, 2026 | Fixes from a review of 1.2.0 |
 | [1.2.0](#120) | Dec 29, 2026 | Scan to sync inside the app, signal-to-noise readout, Escape key |
 | [1.1.0](#110) | Dec 29, 2026 | Themes, band conditions, words, contest pileup and practice log |
@@ -43,6 +44,33 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 | [0.2.0](#020) | Dec 20, 2026 | AI partner through the server |
 | [0.1.1](#011) | Dec 20, 2026 | Sync settings and tablet layout |
 | [0.1.0](#010) | Dec 20, 2026 | First version |
+
+## 1.2.2
+
+In progress
+
+Fixes from an outside review of 1.2.1.
+
+**Lessons**
+
+- In Exchanges, you can now mark the first character of a later word as missed. The **Missed one** button always counts. With a keyboard, the first Space between two words is just a space, and a second one means missed. Before, both did nothing there.
+- **Clear** in a sending lesson also clears the dits and dahs on screen and the timing. Before, the Timing line could describe what you sent before Clear. The line also no longer goes missing in a long sending session.
+- On an iPhone or iPad, the answer after a mistake stays on screen until you have tapped to turn the sound back on.
+
+**QSOs**
+
+- Nothing is sent while you are in another tab or app, or while "End this QSO?" is on screen. That covers your partner's nudges after 15 seconds, their replies, and text you had half sent. The 15 seconds start again when you are back.
+- **End** stops what your partner is sending. **Keep going** plays it again.
+- `TNX FR RPT` is read as thanks again. 1.2.1 broke that spelling.
+
+**Plain English**
+
+- `73` is read as a number in `73 F`, `73 W` and `BKG 73`.
+- `DE` and `AR` are read as Delaware and Arkansas where a state belongs, on the QSO page, in Exchanges and in the list of codes.
+
+**Practice log**
+
+- Export ADIF no longer fails when a contact from an imported file has no end time.
 
 ## 1.2.1
 

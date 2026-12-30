@@ -119,7 +119,7 @@ On the Receive page, below the levels, pick one of three sets:
 |---|---|
 | **CW abbreviations** | Such as TNX or WX. The meaning is shown after you answer. |
 | **Common words** | Everyday English. |
-| **Exchanges** | Short phrases from contacts, such as a report and state. Typing the spaces is optional. |
+| **Exchanges** | Short phrases from contacts, such as a report and state. Typing the spaces is optional. With a keyboard, one Space between two words is just a space, and a second one means missed one. |
 
 **Head copy** asks for no typing. Listen, say it to yourself, show the answer, and mark it **Got it** or **Missed it**. With a keyboard, Enter shows the answer and then means got it, and Space means missed it.
 
