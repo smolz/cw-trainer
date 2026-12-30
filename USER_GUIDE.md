@@ -1,6 +1,6 @@
 # CW Trainer user guide
 
-For version 1.1.0. The same subjects are covered more briefly under **Help** in the app.
+For version 1.2.0. The same subjects are covered more briefly under **Help** in the app.
 
 **Contents**
 
@@ -44,7 +44,7 @@ Open https://smolz.github.io/cw-trainer/ in a browser. After the first visit it 
 | Android | Open it in Chrome, open the menu, then Install app or Add to Home screen. |
 | Mac | In Safari, choose File, then Add to Dock. In Chrome, use the install icon in the address bar. |
 
-You can also download the repository and open `index.html` on a computer. That copy works offline but cannot be installed, and it has no recorded band noise.
+You can also download the repository and open `index.html` on a computer. That copy works offline, but it cannot be installed or scan a QR code, and it has no recorded band noise. Chrome is less reliable at keeping progress for a page opened this way, so back up from the Progress page now and then, or use the web version.
 
 **Updates:** when a newer version has been downloaded, **Update ready** appears. Tap **Reload** to use it now, or **Later** to get it the next time you open the app.
 
@@ -93,7 +93,9 @@ The bars at the top stand for the groups. A taller bar is a longer group, green 
 
 The sliders change volume, noise, letter speed and spacing. A speed change starts with the next group, or when you tap Play again.
 
-**With a keyboard:** Space for missed one, Enter for done or next, ← to play again, ↓ to show the code. For prosigns: `=` BT, `+` AR, `*` SK, `&` BK.
+**With a keyboard:** Space for missed one, Enter for done or next, ← to play again, ↓ to show the code, Esc to stop. For prosigns: `=` BT, `+` AR, `*` SK, `&` BK.
+
+**Esc** also stops a QSO, and closes free sending and the paddle test. Where the button would ask first, so does Esc; press it again to keep going.
 
 ### Show dits and dahs
 
@@ -234,10 +236,12 @@ Set these on the QSO page before you start, or in Settings. **Listen** plays a s
 
 | Setting | What it does |
 |---|---|
-| **Band noise** | Generated hiss, or Recorded on the air, a loop of real HF noise. |
+| **Band noise** | **Generated** is hiss shaped like a narrow CW filter. **20 m band** is a recording made directly from a receiver on 20 meters. **Radio speaker** is HF noise recorded in front of a radio's speaker. The slider shows the signal-to-noise ratio. |
 | **Other stations (QRM)** | One, two or three stations near your frequency. |
 | **Fading (QSB)** | The other station fades down and back up. Deep fading can drop below the noise. |
 | **Static crashes (QRN)** | Bursts of static that can hide a dit. |
+
+**S/N** is the signal-to-noise ratio: how far the station is above the noise, in dB, as heard through a 400 Hz filter. 20 dB is easy copy. At 0 dB they are equally strong. It counts the noise slider only, not static crashes, fading or other stations.
 
 QSOs always use what you set here. Receiving lessons use QRM, QSB and QRN only if you turn on **Use in receiving lessons too**. Your answers still count, so expect lower accuracy.
 
@@ -253,6 +257,8 @@ Each character shows three figures, with receiving and sending tracked separatel
 
 **A character is weak** after three tries if it is below 90%. In receiving it is also weak if it is slow: over a second, and at least half as long again as your usual character.
 
+**When practice takes a character off the list,** the score screen at the end of the lesson says so.
+
 **How times are measured:** from the end of the sound to your key press, for right answers to a character sent on its own. Single letters only fills them in fastest. Wireless headphones can make the times longer.
 
 ## 10. Settings
@@ -262,11 +268,11 @@ Each character shows three figures, with receiving and sending tracked separatel
 | Theme | Nine; see below | Auto |
 | Accent | Five colors, in the Auto, Light and Dark themes | Gold |
 | Text size | Smaller to Largest, for this device only | Normal |
-| Character speed | 5 to 40 wpm | 20 |
+| Character speed | 5 to 40 wpm | 18 |
 | Effective speed | 3 to 40 wpm | 10 |
-| Tone | 300 to 1000 Hz | 600 |
+| Tone | 300 to 1000 Hz | 540 |
 | Volume | 0 to 100% | 60 |
-| Band noise | Generated, or Recorded on the air | Generated |
+| Band noise | Generated, 20 m band, or Radio speaker | Generated |
 | Noise level in QSOs | 0 to 100% | 0 |
 | Other stations (QRM) | Off, Light, Medium, Heavy | Off |
 | Fading (QSB) | Off, Light, Deep | Off |
@@ -278,7 +284,7 @@ Each character shows three figures, with receiving and sending tracked separatel
 | Passing score | 70 to 100% | 90 |
 | After a mistake, go on after | 0 to 15 s; 0 waits for Next | 2 |
 | Key type | See [Key types](#key-types) | Iambic A |
-| Sending speed | 5 to 40 wpm | 15 |
+| Sending speed | 5 to 40 wpm | 18 |
 | Sending spacing | 3 to 40 wpm | 10 |
 | Swap paddles | On or off | Off |
 
@@ -302,9 +308,11 @@ Your progress and settings stay in your browser on your device. Nothing is sent 
 
 1. On the first device, open the app from your server's address. Go to Settings, **Sync between devices**, and tap **Set up sync**.
 2. To add another device, tap **Add a device** on one that syncs. It shows a QR code and a six-digit number.
-3. On the other device, scan the QR code, or enter the number in the same place in Settings. The number works once, for 10 minutes.
+3. On the other device, open the app and go to the same place in Settings. Tap **Scan QR code** and allow the camera, or enter the number. It works once, for 10 minutes.
 
-**On an iPhone or iPad with the app on its Home Screen,** enter the number in the app. A scanned code may open in Safari, which keeps separate progress.
+The camera picture is read on the device and is not sent or saved.
+
+**On an iPhone or iPad with the app on its Home Screen,** scan inside the app. If you use the device's own camera, the code opens in Safari, which keeps separate progress.
 
 ### How devices are combined
 

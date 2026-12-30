@@ -13,7 +13,7 @@ Learn Morse code in the browser: receiving, sending and practice contacts. It ru
 - **Practice QSOs:** POTA, SOTA, slow speed contest, Field Day, SKCC, Brass Knuckle Gang and ragchew, against a built-in partner that works offline.
 - **Contest pileup:** two to six stations call you at once, each on its own pitch, speed and strength.
 - **Practice log:** keeps the contacts you finish, and exports them as an ADIF file.
-- **Band conditions:** noise, other stations, fading and static crashes, in any amount.
+- **Band conditions:** noise, other stations, fading and static crashes, in any amount. The noise can be a recording made on 20 meters, and its level is shown as a signal-to-noise ratio.
 - **Progress:** accuracy, response time and the most common mix-ups for each character.
 - **Themes:** nine, including night red, plus text sizes.
 
@@ -22,7 +22,7 @@ Learn Morse code in the browser: receiving, sending and practice contacts. It ru
 ## Documentation
 
 - **[User guide](USER_GUIDE.md):** how to use every part of the app, with screenshots.
-- **[Release notes](RELEASE_NOTES.md):** what changed in each version. The current version is 1.1.0; the app shows its version at the bottom of Settings.
+- **[Release notes](RELEASE_NOTES.md):** what changed in each version. The current version is 1.2.0; the app shows its version at the bottom of Settings.
 
 ## Using it
 
@@ -39,7 +39,7 @@ GitHub Pages only serves files, so syncing between devices and the AI practice p
 python3 server.py
 ```
 
-It listens on 127.0.0.1 port 8075, so put an HTTPS proxy such as Caddy, nginx or Apache in front of it. Open the app from the server's address, go to Settings, Sync between devices, and tap **Set up sync**. Do that soon after starting it, because the first device to do so owns the sync code. Add other devices with a QR code or a six-digit number. Keep its `data` folder private and back it up. One server keeps one person's progress.
+It listens on 127.0.0.1 port 8075, so put an HTTPS proxy such as Caddy, nginx or Apache in front of it. Open the app from the server's address, go to Settings, Sync between devices, and tap **Set up sync**. Do that soon after starting it, because the first device to do so owns the sync code. Add other devices by scanning a QR code in the app, or with a six-digit number. Keep its `data` folder private and back it up. One server keeps one person's progress.
 
 **AI partner:** put an API key in `data/ai-key.txt` on the server. The default is Google Gemini; the notes at the top of `server.py` cover other providers. Practice text and your station details are sent to that provider. Without a key, the built-in partner works on its own.
 
@@ -50,3 +50,5 @@ The `tests` folder has automatic checks of the lessons, contacts, sound, sync an
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+`qr-reader.js` is [jsQR](https://github.com/cozmo/jsQR), under the Apache License 2.0. See [qr-reader.LICENSE.txt](qr-reader.LICENSE.txt).

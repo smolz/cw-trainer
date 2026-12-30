@@ -1,6 +1,6 @@
 // Keeps the whole app on the device. Opens from the saved copy, then refreshes that copy when there is a network.
-const CACHE = 'cw-trainer-v2';
-const REST = ['manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'band-noise.m4a'], ROOT = new URL('./', location.href).pathname;
+const CACHE = 'cw-trainer-v2', OLD = ['cw-trainer-v1'];      // only names this app has used: another copy on the same site may have its own
+const REST = ['manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'band-noise.m4a', 'band-20m.m4a', 'qr-reader.js'], ROOT = new URL('./', location.href).pathname;
 // Always asks the server whether a file changed. Without this, a host such as GitHub Pages can answer with a copy up to 10 minutes old.
 const get = f => fetch(f, {cache: 'no-cache'});
 // A page that came through a redirect cannot be used to open the app later, so it is saved as an ordinary one
@@ -12,13 +12,14 @@ self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(async 
   const r = await get('./'); if (!r.ok) throw new Error('page'); await Promise.all([savePage(c, plain(r)), saveRest(c)]); return self.skipWaiting();
 })));
 self.addEventListener('activate', e => e.waitUntil(
-  caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('cw-trainer-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+  caches.keys().then(ks => Promise.all(ks.filter(k => OLD.includes(k)).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin || /\/(sync|pair)$/.test(u.pathname)) return;
   const page = u.pathname === ROOT || u.pathname === ROOT + 'index.html';
+  if (e.request.mode === 'navigate' && !page) return;      // another page below this folder, such as a second copy of the app
   e.respondWith(caches.open(CACHE).then(async c => {
-    const hit = await c.match(page ? './' : e.request, {ignoreSearch: true}) || (e.request.mode === 'navigate' ? await c.match('./') : null), old = page && hit ? hit.clone().text() : null;
+    const hit = await c.match(page ? './' : e.request, {ignoreSearch: true}), old = page && hit ? hit.clone().text() : null;
     const net = get(page ? './' : e.request).then(async got => {
       if (!got.ok) return got; if (!page) { await c.put(e.request, plain(got.clone())); return got; }
       const r = plain(got);

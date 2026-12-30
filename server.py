@@ -17,6 +17,7 @@ import argparse
 import hmac
 import json
 import os
+import re
 import secrets
 import tempfile
 import threading
@@ -28,7 +29,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 MAX_BODY = 2_000_000                       # far more than a full history needs
-PUBLIC = {"/", "/index.html", "/sw.js", "/manifest.webmanifest", "/icon-180.png", "/icon-192.png", "/icon-512.png", "/band-noise.m4a"}
+PUBLIC = {"/", "/index.html", "/sw.js", "/manifest.webmanifest", "/icon-180.png", "/icon-192.png", "/icon-512.png", "/band-noise.m4a", "/band-20m.m4a", "/qr-reader.js"}
 MAX_AI_BODY = 60_000
 AI_DEFAULT = {"url": "https://generativelanguage.googleapis.com/v1beta/openai", "model": "gemini-3.5-flash-lite",
               "extra": {"reasoning_effort": "minimal"}}
@@ -56,9 +57,11 @@ def ask_ai(data: Path, messages: list) -> str:
     conf = dict(AI_DEFAULT)
     try:
         conf.update({"extra": {}, **json.loads((data / "ai.json").read_text(encoding="utf-8"))})
+        if not (isinstance(conf["extra"], dict) and isinstance(conf["model"], str) and re.match(r"https?://[^\s/]", str(conf["url"]))):
+            raise ValueError
     except FileNotFoundError:
         pass
-    except (OSError, ValueError):
+    except (OSError, ValueError, TypeError):
         raise AiError(503, "The server's ai.json file is not valid.") from None
     body = json.dumps({"model": conf["model"], "messages": messages, **conf["extra"]}).encode()
     for attempt in (1, 2):
