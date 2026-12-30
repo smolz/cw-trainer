@@ -22,7 +22,7 @@ Learn Morse code in the browser: receiving, sending and practice contacts. It ru
 ## Documentation
 
 - **[User guide](USER_GUIDE.md):** how to use every part of the app, with screenshots.
-- **[Release notes](RELEASE_NOTES.md):** what changed in each version. The current version is 1.2.1; the app shows its version at the bottom of Settings.
+- **[Release notes](RELEASE_NOTES.md):** what changed in each version. The current version is 1.2.2; the app shows its version at the bottom of Settings.
 
 ## Using it
 
