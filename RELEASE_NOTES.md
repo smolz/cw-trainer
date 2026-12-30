@@ -56,6 +56,9 @@ In progress on the `feature/1.2` branch; not released
 - **Changed:** a new copy starts at 18 wpm characters (was 20), a 540 Hz tone (was 600) and 18 wpm sending (was 15). Devices that already use the app keep their settings.
 - **Fixed:** the lesson no longer moves on behind the "Stop this lesson?" question.
 - **Fixed after a third outside review:** the camera always goes off when scanning stops; a character that was only slow has to get faster before the weak list message mentions it; S/N is right when the recorded noise cannot load; Escape does not turn lost sound back on.
+- **Fixed after a fourth outside review, progress:** a backup loaded after Erase progress now brings your results and levels back; before, it said so but added nothing. Loading a backup no longer replaces what is on the device. Changing an unrelated setting can no longer spoil the spacing, and a setting it had already spoiled is repaired.
+- **Fixed after a fourth outside review, contacts:** `73 HPE CU AGN` is a goodbye, not a request to repeat. When they ask for your report, name or state, you can send just that. `IC 7300` and `73 F` no longer end a contact, and valid AI replies with BKG numbers, summits or watts are no longer thrown away.
+- **Fixed after a fourth outside review, other:** a straight key's tone stops if you tap Clear while holding it; a group no longer starts twice when you tap Play again right away; Stop ends the countdown after a mistake; a second copy of the app in a folder below the first opens correctly.
 - **For your own server:** `qr-reader.js` and `band-20m.m4a` are new files, and `server.py` has changed. Copy all three. The reader is jsQR, under the Apache License 2.0; see `qr-reader.LICENSE.txt`.
 
 ## 1.1.0

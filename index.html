@@ -403,6 +403,7 @@ const Core = (() => {
     constructor(io, cfg) { this.io = io; this.cfg = cfg; this.reset(); }
     get dit() { return 1200 / this.cfg.wpm; }
     reset() {
+      if (this.downAt != null) this.io.tone(false);      // a straight key still held down: its release will no longer be noticed
       const io = this.io; [this.t1, this.t2, this.t3, ...Object.values(this.re || {})].forEach(t => t && io.clear(t));
       this.re = {}; this.upAt = {};
       this.t1 = this.t2 = this.t3 = 0;
@@ -513,11 +514,18 @@ const Core = (() => {
   const noCalls = (t, ...calls) => calls.reduce((a, c) => c ? a.split(c).join(' ') : a, t);      // so a call such as W1QRS is not read as QRS
   // Whether a transmission says goodbye or roger. Only whole words count, so KEENE, TULSA or ASK is not a goodbye. Words run together,
   // such as RTU73, count too, and a transmission sent with no spaces at all is searched as one string.
+  // 73 as a goodbye, and not part of a longer number (IC 7300) or a temperature (73 F)
+  const bye73 = t => /(^|[^0-9])73(?![0-9])(?!\s*(F|FT|DEG|W)(\s|$))/.test(t);
+  // The end of a chat: 73, or SK or E E as the last thing sent
+  const chatOver = raw => {
+    const t = raw.toUpperCase().replace(/[<>.,=]/g, ' ').trim(), w = t.split(/\s+/);
+    return bye73(t) || /(^|\s)E\s+E$/.test(t) || (w.length === 1 && t.length > 8 ? /(SK|EE)$/ : /^(TU|TNX|TKS|GL|ES|CUL)*(SK|EE)$/).test(w[w.length - 1]);
+  };
   function signs(raw, ...calls) {
     const t = noCalls(raw.toUpperCase().replace(/[<>.,=]/g, ' '), ...calls), w = t.split(/\s+/).filter(Boolean), all = w.join('');
-    if (w.length === 1 && all.length > 8) return {bye: /73|EE$|TU|TNX|SK/.test(all), roger: /^R/.test(all)};
+    if (w.length === 1 && all.length > 8) return {bye: bye73(all) || /EE$|TU|TNX|SK/.test(all), roger: /^R/.test(all)};
     const said = w.filter(x => /^(R|TU|TNX|TKS|TKU|73|SK|EE|FB|ES|GL|DE|BK|OK|QSL|CFM|K)+$/.test(x));
-    return {bye: /73/.test(t) || /(^|\s)E\s+E(\s|$)/.test(t) || said.some(x => /TU|TNX|TKS|TKU|SK|EE/.test(x.replace(/TKS|CFM/, 'TNX'))), roger: said.some(x => /^R|R$|QSL|CFM|OK/.test(x))};
+    return {bye: bye73(t) || /(^|\s)E\s+E(\s|$)/.test(t) || said.some(x => /TU|TNX|TKS|TKU|SK|EE/.test(x.replace(/TKS|CFM/, 'TNX'))), roger: said.some(x => /^R|R$|QSL|CFM|OK/.test(x))};
   }
   const stem = t => t.replace(/HW(CPY|COPY|CPI)?\?/g, '');
   const hasRst = (t, a, b) => /[345][1-9N][1-9N]/.test(t.split(a).join(' ').split(b).join(' '));
@@ -549,6 +557,8 @@ const Core = (() => {
       if (this.phase === 'bye') { this.done = true; return null; }
       return this.youRun && this.phase === 'cq' ? null : '?';
     }
+    // Everything sent in this part of the contact, so that items can be given one at a time
+    hear(t) { return this.heard = `${this.heard || ''} ${t}`.trim(); }
     missing(t) {
       const m = this.me, near = s => !s || find(s, t).d <= (s.length > 3 ? 1 : 0);
       if (this.type === 'sst') return !near(m.name) ? 'NAME?' : !near(m.state) ? 'STATE?' : null;
@@ -557,7 +567,8 @@ const Core = (() => {
     }
     // A request for a repeat: AGN, RPT, or a short transmission with a question mark
     request(t) {
-      if (!/AGN|RPT/.test(t) && !(t.includes('?') && t.length <= 14)) return null;
+      // Not in "CU AGN" (see you again) or "TNX FER RPT" (thanks for the report)
+      if (!/AGN|RPT/.test(t.replace(/CU(L|LTR)?AGN/g, ' ').replace(/(TU|TNX|TKS)(FER|FR)(UR|THE)?RPT/g, ' ')) && !(t.includes('?') && t.length <= 14)) return null;
       const p = this.p, has = r => r.test(t);
       if (has(/NAME|OP/)) return `${p.name} ${p.name}`;
       if (has(/STATE|QTH|(^|[^R])ST\?/)) return this.type === 'rag' ? `${p.qth} ${p.state}` : `${p.state} ${p.state}`;
@@ -602,20 +613,20 @@ const Core = (() => {
       }
       if (this.youRun && this.phase === 'call') {
         const f = find(p.call, t);
-        if (f.d) return {say: `DE ${p.call} ${p.call}`};
-        const miss = this.missing(t); if (miss && this.asked++ < 2) return {say: miss};
-        this.phase = 'ex'; this.asked = 0;
+        if (f.d && !this.asked) return {say: `DE ${p.call} ${p.call}`};      // once they have asked for an item, the answer needs no call signs
+        const miss = this.missing(this.hear(t)); if (miss && this.asked++ < 2) return {say: miss};
+        this.phase = 'ex'; this.asked = 0; this.heard = '';
         return {say: this.type === 'rag' ? `R ${m.call} DE ${p.call} TNX RPRT <BT> ${this.exchange} ${m.call} DE ${p.call} K` : this.type === 'sst' || this.type === 'fd' ? `R ${this.exchange}` : `<BK> ${this.rgr} ${this.exchange} <BK>`};
       }
       // exchange has been sent
       const req = this.request(noCalls(t, p.call, m.call)); if (req) return {say: req};
       if (this.type === 'rag') {
-        if (!this.youRun && !this.over) { const miss = this.missing(t); if (miss && this.asked++ < 2) return {say: miss}; }
+        if (!this.youRun && !this.over) { const miss = this.missing(this.hear(t)); if (miss && this.asked++ < 2) return {say: miss}; }
         if (this.over < 2) { const s = this.overs()[this.over++]; if (this.over === 2) this.phase = 'bye'; return {say: s}; }
       }
       if (this.youRun && !this.proper(t) && this.asked++ < 1) return {say: 'PROPER R?'};
       if (this.youRun) return bye || roger ? {say: '73 E E', done: true} : {say: '?'};
-      const miss = this.missing(t); if (miss && this.asked++ < 2) return {say: miss};
+      const miss = this.missing(this.hear(t)); if (miss && this.asked++ < 2) return {say: miss};
       this.phase = 'bye';
       return {say: this.type === 'sst' || this.type === 'fd' ? `TU ${p.call} ${{sst:'SST', fd:'FD'}[this.type]}` : `<BK> ${this.rgr} TU ${this.type === 'pota' ? m.state + ' ' : ''}73 DE ${p.call} E E`};
     }
@@ -822,8 +833,10 @@ ${rag ? '- After the first two turns, chat like a real operator: answer what the
   // Checks a model's reply against the facts the log is graded on. False: use the built-in partner's line instead.
   function aiOk(q, t) {
     if (!tokenize(t).length) return false;
-    const n = x => x.replace(/N/g, '9'), c = q.p.call, words = t.split(/\s+/);
-    if (words.some(w => /^[1-5][1-9N][1-9N]$/.test(w) && n(w) !== n(q.p.rst) && !/^(73|88)$/.test(w))) return false;
+    const n = x => x.replace(/N/g, '9'), c = q.p.call, words = t.split(/\s+/), own = [q.p.bkg, q.p.number, ...String(q.p.ref || '').split(/\s+/)].map(String);
+    // A number is a signal report if it comes after UR or RST, or is sent twice. Others are BKG or summit numbers, watts, feet and so on.
+    const report = (w, i) => /^[1-5][1-9N][1-9N]$/.test(w) && (/^(UR|RST|RPT|RPRT)$/.test(words[i - 1]) || !own.includes(w) && (words[i - 1] === w || words[i + 1] === w));
+    if (words.some((w, i) => report(w, i) && n(w) !== n(q.p.rst))) return false;
     if (words.some((w, i) => words[i - 1] === 'DE' && w !== c && w !== q.me.call)) return false;
     return true;
   }
@@ -915,7 +928,7 @@ ${rag ? '- After the first two turns, chat like a real operator: answer what the
   const wordTokens = w => tokenize(PROSIGNS.includes(w) ? `<${w}>` : w);
   const wordMeans = (kind, w) => kind === 'abbr' ? ABBR[w] : kind === 'exch' ? plain(w) : '';
 
-  return {weakMark, offWeak, qr, PILE, Pileup, sentSpeed, logOk, mergeLog, adif, WORDSETS, makeWords, wordTokens, wordMeans, MORSE, DECODE, PROSIGNS, ORDERS, ALL, TYPES, learned, tokenize, timing, schedule, rampPlan, makeGroups, align, record, acc, pace, slow, missed, tries, weak, topConf, mergeDoc, canon, lessonBags, Keyer, gapLimits, Qso, aiPrompt, aiIn, aiOk, CODES, codesIn, plain, cleanAi, compact, CALLS, CALL_GROUPS, makeCall};
+  return {weakMark, offWeak, chatOver, qr, PILE, Pileup, sentSpeed, logOk, mergeLog, adif, WORDSETS, makeWords, wordTokens, wordMeans, MORSE, DECODE, PROSIGNS, ORDERS, ALL, TYPES, learned, tokenize, timing, schedule, rampPlan, makeGroups, align, record, acc, pace, slow, missed, tries, weak, topConf, mergeDoc, canon, lessonBags, Keyer, gapLimits, Qso, aiPrompt, aiIn, aiOk, CODES, codesIn, plain, cleanAi, compact, CALLS, CALL_GROUPS, makeCall};
 })();
 if (typeof module !== 'undefined') module.exports = Core;
 </script>
@@ -935,6 +948,9 @@ const DEFAULTS = {
   stats: {rx:{}, tx:{}}, level: {rx:{koch:0, licw:0}, tx:{koch:0, licw:0}}, best: {rx:{}, tx:{}}
 };
 const merge = (d, s) => { const o = {...d}; for (const k in s || {}) o[k] = d[k] && typeof d[k] === 'object' && !Array.isArray(d[k]) ? merge(d[k], s[k]) : s[k]; return o; };
+// Limits for numbers from a file, from sync or from storage. Wider than the sliders, but nothing here can break the sound or a lesson.
+const LIMITS = {cw: [1, 100], eff: [1, 100], sendWpm: [1, 100], sendEff: [1, 100], tone: [100, 3000], groups: [1, 500], maxLen: [1, 20], pileSize: [1, 12], textSize: [50, 300], pass: [1, 100]};
+const inLimits = (k, v) => Number.isFinite(v) && v >= (LIMITS[k]?.[0] ?? 0) && v <= (LIMITS[k]?.[1] ?? Infinity);
 let db, saveFailed = false;
 // A page opened as a file: Chrome (seen in version 158) now and then gives it another, empty storage, and the right one again after a reload.
 // So a file copy that finds nothing saved reloads up to three times before it takes this for a first use.
@@ -945,6 +961,7 @@ try {
 } catch (e) {}
 try { db = merge(DEFAULTS, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { db = merge(DEFAULTS, {}); }
 db = JSON.parse(JSON.stringify(db));
+for (const k in DEFAULTS.set) if (typeof DEFAULTS.set[k] === 'number' && !inLimits(k, db.set[k])) { db.set[k] = DEFAULTS.set[k]; if (db.ts['set.' + k]) db.ts['set.' + k] = Date.now(); }      // a number an older version spoiled
 if (db.set.missWait === 5 && !db.ts['set.missWait']) db.set.missWait = 2;      // the old default, never changed by hand
 if (db.set.aiUrl === 'http://localhost:11434/v1' && !db.set.aiModel) db.set.aiUrl = '';      // the old default; empty now means the app's own server
 function save() { if (leaving) return; try { localStorage.setItem(KEY, JSON.stringify(db)); saveFailed = false; } catch (e) { saveFailed = true; } }
@@ -965,14 +982,15 @@ function toDoc() {
 const sameKind = (v, d) => typeof v === typeof d && v !== null && Array.isArray(v) === Array.isArray(d) && (!Array.isArray(v) || v.every(x => typeof x === 'string'));
 // Settings with a fixed set of values, so an unknown one from a damaged file or a newer version is ignored
 const CHOICES = {order: () => Object.keys(Core.ORDERS), wordKind: () => Object.keys(Core.WORDSETS), noiseKind: () => ['gen', ...Object.keys(RECORDINGS)], rxShow: () => ['off', 'after', 'during'], theme: () => THEMES.map(t => t[0]), accent: () => ACCENTS.map(a => a[0]), qrm: () => [0, 1, 2, 3], qsb: () => [0, 1, 2]};
-const usable = (k, v) => sameKind(v, DEFAULTS.set[k]) && (typeof v !== 'number' || v >= 0) && (!CHOICES[k] || CHOICES[k]().includes(v));
+const usable = (k, v) => sameKind(v, DEFAULTS.set[k]) && (typeof v !== 'number' || inLimits(k, v)) && (!CHOICES[k] || CHOICES[k]().includes(v));
 // A setting or choice this version does not have, but which looks sound: a newer version made it. It is kept and passed on, not used.
 const foreign = (k, v) => { const [a, b, c] = k.split('.'); return a === 'set' ? /^\w+$/.test(b || '') && c === undefined && (SHARED.includes(b) ? !!CHOICES[b] && sameKind(v, DEFAULTS.set[b]) : !(b in DEFAULTS.set) && JSON.stringify(v)?.length < 2000) : a === 'level' && !!db.level[b] && /^\w+$/.test(c || '') && Number.isInteger(v) && v >= 0; };
+const levelOk = (x, o, v) => db.level[x]?.[o] !== undefined && Number.isInteger(v) && !!Core.ORDERS[o]?.levels[v];
 function fromDoc(d) {
   db.epoch = d.epoch; db.stats = d.stats; db.best = d.best; const extra = {};
   for (const k in d.latest) {
     const [a, b, c] = k.split('.'), [v, t] = d.latest[k]; if (t < (db.ts[k] || 0)) continue;
-    if (a === 'set' && SHARED.includes(b) && usable(b, v)) db.set[b] = v; else if (a === 'level' && db.level[b]?.[c] !== undefined && Number.isInteger(v) && Core.ORDERS[c]?.levels[v]) db.level[b][c] = v; else { if (t > (db.ts[k] || 0) && foreign(k, v)) extra[k] = [v, t]; continue; }
+    if (a === 'set' && SHARED.includes(b) && usable(b, v)) db.set[b] = v; else if (a === 'level' && levelOk(b, c, v)) db.level[b][c] = v; else { if (t > (db.ts[k] || 0) && foreign(k, v)) extra[k] = [v, t]; continue; }
     db.ts[k] = t;
   }
   db.log = Core.mergeLog(db.log, Array.isArray(d.log) ? d.log : []).filter(e => (e.e || e.t) > db.set.logFrom);      // logFrom: when the log was last cleared. A contact counts from its end, so one that was under way is kept.
@@ -1349,7 +1367,7 @@ const setChars = cs => cs.map(c => Core.PROSIGNS.includes(c) ? `<span style="tex
 let tab = 'rx', custom = {rx: null, tx: null}, qsoSetup = {type: 'pota', youRun: false}, lesson = null, qso = null, note = '';
 
 /* ---------- help ---------- */
-const APP_VERSION = '1.2.0-beta.3';      // shown at the bottom of Settings; raise it for each release
+const APP_VERSION = '1.2.0-beta.4';      // shown at the bottom of Settings; raise it for each release
 if (APP_VERSION.includes('beta')) { document.title = 'CW Trainer beta'; document.querySelector('meta[name=apple-mobile-web-app-title]').content = document.title; }      // the name under the icon on an iPhone or iPad
 let backTo = 'rx', helpAt = '';
 // What the browser says about the sound, for finding out why there is none
@@ -1696,10 +1714,10 @@ const groupPause = () => Math.max(650, rxTiming().wordGap * 1000 - 430);
 function nextGroup() {
   const L = lesson; L.typed = []; L.pats = []; L.shown = new Set(); L.hinted = new Set(); L.res = null; L.live = ''; L.reveal = 0; L.heard = null; L.tap = null; L.times = []; L.mark = keyLog.length;
   if (L.i >= L.groups.length) return finish();
-  if (L.dir === 'tx') { L.phase = 'answer'; if (keyer) keyer.reset(); drawLesson(); } else { L.phase = 'playing'; drawLesson(); setTimeout(() => { if (lesson === L && L.phase === 'playing') playGroup(); }, 350); }
+  if (L.dir === 'tx') { L.phase = 'answer'; if (keyer) keyer.reset(); drawLesson(); } else { const i = L.i; L.begun = -1; L.phase = 'playing'; drawLesson(); setTimeout(() => { if (lesson === L && L.i === i && L.phase === 'playing' && L.begun !== i) playGroup(); }, 350); }
 }
 async function playGroup() {
-  const L = lesson, i = L.i; if (L.ending) return; const playing = Audio_.play(L.parts?.[i] || [L.groups[i]]);
+  const L = lesson, i = L.i; if (L.ending) return; L.begun = i; const playing = Audio_.play(L.parts?.[i] || [L.groups[i]]);
   if (S().rxShow === 'during' && Audio_.cur) {      // show each character's dits and dahs as it starts
     const h = Audio_.cur, tick = () => {
       if (lesson !== L || L.i !== i || Audio_.cur !== h) return;      // stopped or replaced; a finished group is filled in below
@@ -2024,10 +2042,9 @@ async function askAi(t, plan) {
 }
 // Keeps the built-in partner in step while the AI talks, for hints, the log check and taking over. A ragchew runs until you send 73.
 function planned(e, t) {
-  const c = Core.compact(t);
-  if (e.type !== 'rag' || e.over < 1 || e.phase === 'bye') return e.receive(t);
-  if (/73|<?SK>?$|EE$/.test(c)) { e.over = 2; e.phase = 'bye'; return {say: e.overs()[1]}; }
-  e.chat = (e.chat || 0) + 1; return {say: e.overs()[0]};
+  if (e.type !== 'rag' || e.over < 1 || e.phase === 'bye' || /QRS/.test(Core.compact(t).split(e.p.call).join(' ').split(e.me.call).join(' '))) return e.receive(t);
+  if (Core.chatOver(t)) { e.over = 2; e.phase = 'bye'; return {say: e.last = e.overs()[1]}; }
+  e.chat = (e.chat || 0) + 1; return {say: e.last = e.overs()[0]};
 }
 const LABEL = {call: 'Call', rst: 'Report', state: 'State', ref: 'Summit', name: 'Name', class: 'Class', section: 'Section', number: 'Number', bkg: 'BKG number', qth: 'QTH'};
 function drawQso() {
@@ -2101,7 +2118,7 @@ const ACT = {
   pick: d => { const s = custom[d.dir]; s.has(d.v) ? s.delete(d.v) : s.add(d.v); const y = scrollY; render(); scrollTo(0, y); view.querySelector(`[data-act=pick][data-v="${CSS.escape(d.v)}"]`)?.focus({preventScroll: true}); },
   lesson: d => startLesson(d.dir, d.kind), quit: () => { free = null; closeStage(); },
   headshow: headShow, headok: () => headMark(true), headno: () => headMark(false),
-  lstop: () => { const L = lesson; if (!L.i && !L.typed.length && !L.marks.length) return closeStage(); L.ending = true; noTime(); Audio_.stop(); drawLesson(); $('[data-act=lstay]').focus({preventScroll: true}); },
+  lstop: () => { const L = lesson; if (!L.i && !L.typed.length && !L.marks.length) return closeStage(); holdNext(); L.ending = true; noTime(); Audio_.stop(); drawLesson(); $('[data-act=lstay]').focus({preventScroll: true}); },
   lstay: () => { const L = lesson; L.ending = false; if (L.dir === 'tx') keyer?.reset(); drawLesson(); if (L.phase === 'playing') playGroup(); }, begin: () => nextGroup(),
   hear: d => Audio_.play([[d.v]]), introshow: d => { lesson.shown.add(+d.v); drawLesson(); },
   type: d => type(d.v), submit: () => { if (!lesson?.ending && lesson?.typed.length && lesson.phase !== 'review') score(); }, hint,
@@ -2159,7 +2176,7 @@ document.addEventListener('input', e => {
   const normal = k === 'cw' && stage.contains(el) && S().eff >= S().cw, sendNormal = k === 'sendWpm' && S().sendEff >= S().sendWpm;
   db.set[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : /^ai/.test(k) ? el.value.trim() : el.value;
   const out = $('#o-' + k); if (out) out.textContent = out.textContent.replace(/^\d+/, el.value);
-  if (normal || S().eff > S().cw) {
+  if ((k === 'cw' || k === 'eff') && (normal || S().eff > S().cw)) {
     const other = k === 'eff' ? 'cw' : 'eff'; db.set[other] = +el.value; touch('set.' + other);
     const i = $('#s-' + other), o = $('#o-' + other); if (i) i.value = el.value; if (o) o.textContent = o.textContent.replace(/^\d+/, el.value);
   }
@@ -2177,7 +2194,11 @@ document.addEventListener('change', async e => {
   if (e.target.id !== 'file' || !e.target.files[0]) return;
   try {
     const j = JSON.parse(await e.target.files[0].text()); if (!goodDoc(j)) throw 0;
-    fromDoc(Core.mergeDoc(toDoc(), j)); custom = {rx: null, tx: null}; note = 'Progress added to what was here.'; syncSoon(200);
+    // A file is always added to what is here, whatever was erased before or since. That differs from sync, where erasing wins on every device.
+    const other = j.epoch !== db.epoch; fromDoc(Core.mergeDoc(toDoc(), {...j, epoch: db.epoch}));
+    // Erasing also set the levels back, with a newer date than the file's, so those are raised to the file's here
+    if (other) for (const k in j.latest) { const [a, x, o] = k.split('.'), v = j.latest[k][0]; if (a === 'level' && levelOk(x, o, v) && v > db.level[x][o]) { db.level[x][o] = v; touch(k); } }
+    save(); custom = {rx: null, tx: null}; note = 'Progress added to what was here.'; syncSoon(200);
   } catch (x) { note = 'That file is not a CW Trainer progress file. Nothing was changed.'; }
   render();
 });
