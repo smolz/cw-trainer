@@ -345,10 +345,11 @@ const Core = (() => {
   }
   // The weak list: often missed first, then slow
   const weak = (stats, pool) => [...new Set([...missed(stats, pool), ...slow(stats, pool)])].slice(0, 8);
-  // The characters practised since `was` that were on the weak list then and are off it now. was: weakMark() from before the practice.
+  // The characters that left the weak list through practice. was: weakMark() from before it. did: for each character answered right since then,
+  // whether one of those answers was timed. A slow one only counts when it was timed and got faster, because the limit moves with the others.
   const allWeak = (stats, pool) => new Set([...missed(stats, pool, 0.9, 99), ...slow(stats, pool)]);
-  const weakMark = (stats, pool) => ({pool, tries: Object.fromEntries([...allWeak(stats, pool)].map(c => [c, tries(stats[c])]))});
-  const offWeak = (stats, was) => { const now = allWeak(stats, was.pool); return Object.keys(was.tries).filter(c => stats[c] && !now.has(c) && tries(stats[c]) > was.tries[c]); };
+  const weakMark = (stats, pool) => ({pool, weak: Object.fromEntries([...allWeak(stats, pool)].map(c => [c, slow(stats, pool).includes(c) ? pace(stats[c]) : 0]))});
+  const offWeak = (stats, was, did) => { const now = allWeak(stats, was.pool); return Object.keys(was.weak).filter(c => stats[c] && !now.has(c) && did[c] && (!was.weak[c] || did[c].timed && pace(stats[c]) < was.weak[c])); };
   const topConf = s => {
     if (!s) return null; const sum = {};
     for (const d of Object.values(s.x)) for (const k in d) sum[k] = (sum[k] || 0) + d[k];
@@ -928,7 +929,7 @@ const pct = x => x === null || x === undefined ? '' : Math.round(x * 100) + '%';
 /* ---------- saved data ---------- */
 const KEY = 'cwtrainer.v1';
 const DEFAULTS = {
-  set: {order:'koch', cw:20, eff:10, tone:600, vol:60, groups:25, maxLen:5, rxOne:false, missWait:2, callCountries:['us'], callExtras:false, callLearned:false, wordKind:'abbr', wordHead:false, wordLearned:true, rxNoise:0, rxShow:'off', noiseKind:'gen', qrn:0, qrm:0, qsb:0, bandRx:false, theme:'auto', accent:'gold', textSize:100, random:true, pass:90, key:'iambicA', swap:false, sendWpm:15, sendEff:10, padLog:false,
+  set: {order:'koch', cw:18, eff:10, tone:540, vol:60, groups:25, maxLen:5, rxOne:false, missWait:2, callCountries:['us'], callExtras:false, callLearned:false, wordKind:'abbr', wordHead:false, wordLearned:true, rxNoise:0, rxShow:'off', noiseKind:'gen', qrn:0, qrm:0, qsb:0, bandRx:false, theme:'auto', accent:'gold', textSize:100, random:true, pass:90, key:'iambicA', swap:false, sendWpm:18, sendEff:10, padLog:false,
     call:'', name:'', state:'', qth:'', class:'1D', section:'', number:'', bkg:'', qsoWpm:0, qsoCw:0, qsoMatch:false, pileSize:3, logFrom:0, noise:0, ai:false, aiUrl:'', aiModel:'', aiKey:'', syncUrl:'', syncCode:''},
   dev: '', epoch: 0, ts: {},
   stats: {rx:{}, tx:{}}, level: {rx:{koch:0, licw:0}, tx:{koch:0, licw:0}}, best: {rx:{}, tx:{}}
@@ -1077,7 +1078,7 @@ const Audio_ = {
   rough() { return this.ratio() > 0 || ['qrn', 'qrm', 'qsb'].some(k => this.band(k) > 0); },
   // Signal-to-noise ratio in dB for a noise setting, as heard through a 400 Hz filter on the tone. null: no noise.
   snr(n) {
-    if (!n) return null; const c = location.protocol !== 'file:' && RECORDINGS[S().noiseKind]?.cut, t = Math.min(6.999, Math.max(0, (S().tone - 300) / 100)), i = Math.floor(t);
+    if (!n) return null; const R = this.recs[S().noiseKind], c = location.protocol !== 'file:' && !(R?.wait && !R.buf) && RECORDINGS[S().noiseKind]?.cut, t = Math.min(6.999, Math.max(0, (S().tone - 300) / 100)), i = Math.floor(t);
     return Math.round(-30 * Math.log10(n / 100) + (c ? c[i] + (c[i + 1] - c[i]) * (t - i) : 0));
   },
   hiss: null, crash: null, near: [], nearN: 0,
@@ -1131,7 +1132,7 @@ const Audio_ = {
     const kind = S().noiseKind, R = this.recs[kind] ||= {bytes: null, buf: null, ctx: null, busy: false, wait: 0}; if (R.buf && R.ctx === ctx) return R.buf; if (R.busy || Date.now() < R.wait) return null; R.busy = true;
     (R.bytes ? Promise.resolve(R.bytes) : fetch(RECORDINGS[kind].file).then(x => { if (!x.ok) throw Error(x.status); return x.arrayBuffer(); }))
       .then(b => { R.bytes = b; return ctx.decodeAudioData(b.slice(0)); })
-      .then(buf => { R.buf = buf; R.ctx = ctx; R.busy = false; this.noise(); }, () => { R.busy = false; R.wait = ctx === this.ctx ? Date.now() + 20000 : 0; this.noise(); });      // offline, or cut off by a new sound connection: tried again later
+      .then(buf => { R.buf = buf; R.ctx = ctx; R.busy = false; R.wait = 0; this.noise(); drawNoise(); }, () => { R.busy = false; R.wait = ctx === this.ctx ? Date.now() + 20000 : 0; this.noise(); drawNoise(); });      // offline, or cut off by a new sound connection: tried again later
     return null;
   },
   hissOff() { if (this.hiss) { try { this.hiss.n.stop(); this.hiss.g.disconnect(); } catch (e) {} this.hiss = null; } },
@@ -1344,7 +1345,7 @@ const setChars = cs => cs.map(c => Core.PROSIGNS.includes(c) ? `<span style="tex
 let tab = 'rx', custom = {rx: null, tx: null}, qsoSetup = {type: 'pota', youRun: false}, lesson = null, qso = null, note = '';
 
 /* ---------- help ---------- */
-const APP_VERSION = '1.2.0-beta.1';      // shown at the bottom of Settings; raise it for each release
+const APP_VERSION = '1.2.0-beta.2';      // shown at the bottom of Settings; raise it for each release
 if (APP_VERSION.includes('beta')) { document.title = 'CW Trainer beta'; document.querySelector('meta[name=apple-mobile-web-app-title]').content = document.title; }      // the name under the icon on an iPhone or iPad
 let backTo = 'rx', helpAt = '';
 // What the browser says about the sound, for finding out why there is none
@@ -1546,7 +1547,7 @@ function syncHtml() {
   const s = S(), hosted = ownServer(), note = pair.msg ? `<p role="status" style="margin:.75rem 0 0">${esc(pair.msg)}</p>` : '';
   const box = (k, label, type, ph) => `<div class="field"><label for="s-${k}">${label}</label>${type === 'password' ? '<div class="secret">' : ''}<input type="${type}" id="s-${k}" data-draft="${k}" value="${esc(draft[k] ?? s[k])}" placeholder="${esc(ph)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">${type === 'password' ? `<button type="button" class="btn eye" data-act="peek" data-v="s-${k}" aria-pressed="false" aria-label="Show ${label.toLowerCase()}">${EYE}</button></div>` : ''}</div>`;
   const address = box('syncUrl', 'Server address', 'text', hosted ? `Leave empty to use ${location.host}` : 'cw.example.com');
-  const byHand = (title, open) => `<details class="byhand" ${open ? 'open' : ''}><summary>${title}</summary>${box('syncCode', 'Sync code', 'password', '')}${!s.syncCode && pair.state === 'none' ? '' : address}<p class="small muted">Capital letters matter in the code. ${hosted ? `Leave the address empty: this app already syncs with ${esc(location.host)}.` : 'The address works with or without https://.'}</p><button class="btn" data-act="usecode">${s.syncCode ? 'Save and sync' : 'Connect with this code'}</button>${s.syncCode ? '' : ' <span id="syncstat" role="status"></span>'}</details>`;
+  const byHand = (title, open) => `<details class="byhand" ${open ? 'open' : ''}><summary>${title}</summary>${box('syncCode', 'Sync code', 'password', '')}${!s.syncCode && pair.state === 'none' ? '' : address}<p class="small muted">Capital letters matter in the code. ${hosted ? `Leave the address empty: this app already syncs with ${esc(location.host)}.` : 'The address works with or without https://.'}</p><button class="btn" data-act="usecode" ${pair.state === 'joining' ? 'disabled' : ''}>${s.syncCode ? 'Save and sync' : 'Connect with this code'}</button>${s.syncCode ? '' : ' <span id="syncstat" role="status"></span>'}</details>`;
   if (s.syncCode && /did not accept/.test(syncMsg)) return `<p style="margin-top:0" id="syncstat" role="status">${esc(syncMsg)} Your progress is still on this device.</p><button class="btn main" data-act="pairanew">Connect again</button>${byHand('Sync code and server address')}`;
   if (s.syncCode) return `<p style="margin-top:0">This device syncs. <span class="muted" id="syncstat" role="status">${esc(syncMsg)}</span></p>
     ${pair.state === 'pin' ? `<div class="pairbox">${qrSvg(pairLink(pair.pin))}<div><b>On the other device</b><p style="margin:.375rem 0">Open the app there and choose Settings, Sync between devices. Then tap Scan QR code, or enter this number:</p><div class="pin">${pinText(pair.pin)}</div><p class="small muted" style="margin:.25rem 0 0">Works once, for <span id="pairleft">10:00</span>. You can also scan it with the device's own camera, except on an iPhone or iPad that has the app on its Home Screen.</p></div></div><button class="btn" data-act="pairstop" style="margin-bottom:.75rem">Close</button>`
@@ -1555,7 +1556,7 @@ function syncHtml() {
   if (!pair.state) setTimeout(() => { if (!pair.state && !S().syncCode) pairStatus(); });
   if (pair.state === 'scan') return `<video id="cam" class="cam" playsinline muted aria-label="Camera picture"></video><p id="camnote" role="status" style="margin:.5rem 0 .75rem">Starting the camera…</p><button class="btn" data-act="scanstop">Cancel</button>`;
   if (pair.state === 'other') return `<p style="margin-top:0">This code is for the CW Trainer server at <b>${esc(new URL(link.url).host)}</b>. Connect this device to it?</p><div class="row"><button class="btn main" data-act="scanother">Connect</button><button class="btn" data-act="scanno">Cancel</button></div>`;
-  const scan = canScan() && !link.scan ? '<button class="btn" data-act="scan" style="margin-bottom:.75rem">Scan QR code</button>' : '';
+  const scan = canScan() && !link.scan ? `<button class="btn" data-act="scan" style="margin-bottom:.75rem" ${pair.state === 'joining' ? 'disabled' : ''}>Scan QR code</button>` : '';
   const off = pair.state === 'off' || pair.state === 'old', join = pair.state === 'join' || pair.state === 'joining';
   return `${{'': '<p class="muted" style="margin:0">Checking the sync server…</p>', wait: '<p class="muted" style="margin:0">Checking the sync server…</p>',
     new: '<p style="margin-top:0">Sync keeps your progress the same on all your devices. It is not set up yet, so this device can be the first.</p><button class="btn main" data-act="pairsetup">Set up sync</button>',
@@ -1566,24 +1567,26 @@ function syncHtml() {
 // Scanning the QR code with this device's camera. qr-reader.js is loaded the first time it is needed.
 const canScan = () => location.protocol !== 'file:' && !!navigator.mediaDevices?.getUserMedia;
 let cam = null;
-const loadReader = () => window.jsQR ? Promise.resolve() : new Promise((res, rej) => { const e = document.createElement('script'); e.src = 'qr-reader.js'; e.onload = res; e.onerror = () => { e.remove(); rej(Object.assign(new Error('reader'), {name: 'Reader'})); }; document.head.append(e); });
-function scanStop(msg = '') { const c = cam; cam = null; c?.stream?.getTracks().forEach(t => t.stop()); if (pair.state === 'scan') { if (tab === 'set') pairStatus(msg); else pair = {state: '', msg: ''}; } }
+const loadReader = () => window.jsQR ? Promise.resolve() : new Promise((res, rej) => { const e = document.createElement('script'); e.src = 'qr-reader.js'; const no = () => { e.remove(); rej(Object.assign(new Error('reader'), {name: 'Reader'})); }; e.onload = () => typeof window.jsQR === 'function' ? res() : no(); e.onerror = no; document.head.append(e); });      // a network that wants a sign-in can answer with a page instead
+const camOff = () => { const c = cam; cam = null; c?.stream?.getTracks().forEach(t => t.stop()); };
+function scanStop(msg = '') { camOff(); if (pair.state === 'scan') { if (tab === 'set') pairStatus(msg); else pair = {state: '', msg: ''}; } }
 async function scanStart() {
   if (cam) return; const me = cam = {stream: null}, end = Date.now() + 120000; pair = {state: 'scan', msg: ''}; drawSync();
   try {
-    const [stream] = await Promise.all([navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: {ideal: 'environment'}, width: {ideal: 1280}}}).then(x => me.stream = x), loadReader()]);
-    if (cam !== me) return stream.getTracks().forEach(t => t.stop());
+    await Promise.all([navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: {ideal: 'environment'}, width: {ideal: 1280}}}).then(x => { if (cam === me) return me.stream = x; x.getTracks().forEach(t => t.stop()); }), loadReader()]);      // stopped meanwhile: the camera goes off as soon as it comes on
+    if (cam !== me) return;
   } catch (e) {
-    me.stream?.getTracks().forEach(t => t.stop()); if (cam !== me) return;
+    if (cam !== me) return;
     return scanStop({NotAllowedError: 'The app may not use the camera. Allow it in the settings of your browser or device, or enter the number instead.', NotFoundError: 'No camera was found. Enter the number instead.', Reader: 'The QR reader could not be loaded. Enter the number instead.'}[e.name] || 'The camera could not be started. Enter the number instead.');
   }
   const cv = document.createElement('canvas'), cx = cv.getContext('2d', {willReadFrequently: true});
   while (cam === me) {
-    const v = $('#cam'); if (!v || tab !== 'set' || document.hidden) return scanStop(); if (Date.now() > end) return scanStop('No QR code was found. Try again, or enter the number.');
+    const v = $('#cam'); if (!v || tab !== 'set' || !stage.hidden || document.hidden) return scanStop(); if (Date.now() > end) return scanStop('No QR code was found. Try again, or enter the number.');
     if (v.srcObject !== me.stream) { v.srcObject = me.stream; v.play().catch(() => {}); $('#camnote').textContent = 'Point the camera at the QR code on the other device.'; }
     if (v.readyState >= 2 && v.videoWidth) {
       const k = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight)); cv.width = Math.round(v.videoWidth * k); cv.height = Math.round(v.videoHeight * k); cx.drawImage(v, 0, 0, cv.width, cv.height);
-      const hit = jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, {inversionAttempts: 'dontInvert'}); if (hit?.data && scanned(hit.data)) return;
+      let hit; try { hit = jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, {inversionAttempts: 'dontInvert'}); } catch (e) { return scanStop('The QR reader stopped working. Enter the number instead.'); }
+      if (hit?.data && scanned(hit.data)) return;
     }
     await new Promise(r => setTimeout(r, 120));
   }
@@ -1592,13 +1595,14 @@ const baseUrl = () => S().syncUrl ? new URL(serverUrl('')).href : ownServer() ? 
 function scanned(text) {
   const m = text.match(/^(https?:\/\/[^\s?#]+)#pair=(\d{6})$/); let url = ''; try { url = m && new URL('.', m[1]).href; } catch (e) {}
   if (!url) { const o = $('#camnote'); if (o) o.textContent = 'That is not a sync code from CW Trainer. Point the camera at the one under Add a device.'; return false; }
-  scanStop(); if (url === baseUrl()) pairJoin(m[2]); else { link.pin = m[2]; link.url = url; pair = {state: 'other', msg: ''}; drawSync(); }      // another server: ask first
+  camOff(); if (url === baseUrl()) pairJoin(m[2]); else { link.pin = m[2]; link.url = url; pair = {state: 'other', msg: ''}; drawSync(); }      // another server: ask first
   return true;
 }
 async function pairJoin(pin) {
   pin = pin.replace(/\D/g, ''); if (pin !== link.pin) link.scan = false; link.pin = ''; if (pin.length !== 6) { pair = {state: 'join', msg: 'The number has six digits.'}; return drawSync(); }
   link.pin = pin; const mine = pair = {state: 'joining', msg: 'Connecting…'}; drawSync(); let code;
-  try { code = (await pairCall({do: 'join', pin})).code; } catch (e) { if (pair !== mine) return; link.pin = ''; link.scan = false; pair = {state: 'join', msg: e.message}; return drawSync(); }
+  try { code = (await pairCall({do: 'join', pin})).code; } catch (e) { if (pair !== mine) return; if (!e.off) link.pin = ''; link.scan = false; pair = {state: e.old ? 'old' : 'join', msg: e.message}; return drawSync(); }
+  if (S().syncCode) return;      // connected some other way while this was on its way
   gotCode(code);
 }
 document.addEventListener('submit', e => { if (e.target.id === 'pairform') { e.preventDefault(); pairJoin($('#pairpin').value); } });
@@ -1667,7 +1671,7 @@ function headShow() { const L = lesson; if (!L?.head || L.ending || !['playing',
 function headMark(good) {
   const L = lesson; if (!L?.head || L.ending || L.phase !== 'review') return; Audio_.stop();
   L.marks[L.i] = good; L.total++; if (good) L.right++; else L.missed[L.items[L.i]] = (L.missed[L.items[L.i]] || 0) + 1; L.i++; L.phase = 'wait'; const i = L.i; if (i < L.groups.length) drawLesson();
-  if (i >= L.groups.length) return nextGroup(); setTimeout(() => { if (lesson === L && L.i === i && L.phase === 'wait') nextGroup(); }, groupPause());
+  if (i >= L.groups.length) return nextGroup(); later(L, 'wait', groupPause(), nextGroup);
 }
 const weakNow = dir => Core.weakMark(db.stats[dir], Core.learned(S().order, db.level[dir][S().order]));      // to tell at the end what left the weak list
 function startLesson(dir, kind) {
@@ -1740,19 +1744,21 @@ function autoNext(L) {
   tick();
 }
 const holdNext = () => { const L = lesson; if (L?.phase === 'review' && L.auto !== null && L.auto !== undefined) { L.auto = null; const b = $('[data-act=next]'); if (b) b.textContent = 'Next'; } };
+// Does something a little later in the same group, but not while "Stop this lesson?" is on screen
+function later(L, phase, ms, go) { const i = L.i, step = () => { if (lesson !== L || L.i !== i || L.phase !== phase) return; if (L.ending) return void setTimeout(step, 250); go(); }; setTimeout(step, ms); }
 function score() {
   const L = lesson, g = L.groups[L.i]; if (L.phase === 'review') return; if (L.phase === 'playing') Audio_.stop();
   const a = Core.align(g, L.typed), ms = responseMs(L); L.res = a; let ok = !a.extra;
   a.res.forEach((r, i) => {
     const good = r.ok && !L.hinted.has(i); Core.record(db.stats[L.dir], r.sent, good, r.got, db.dev, stamp(), ms);
-    L.total++; if (good) L.right++; else { ok = false; L.missed[r.sent] = (L.missed[r.sent] || 0) + 1; }
+    L.total++; if (good) { L.right++; const d = (L.did ||= {})[r.sent] ||= {timed: false}; if (ms !== null && ms !== undefined) d.timed = true; } else { ok = false; L.missed[r.sent] = (L.missed[r.sent] || 0) + 1; }
   });
   L.marks[L.i] = ok; L.phase = 'review'; save(); drawLesson();
   L.auto = null; if (!ok && S().missWait > 0) autoNext(L);
-  if (ok) { const i = L.i; setTimeout(() => { if (lesson === L && L.i === i && L.phase === 'review') { L.i++; nextGroup(); } }, L.dir === 'rx' ? groupPause() : 650); }
+  if (ok) later(L, 'review', L.dir === 'rx' ? groupPause() : 650, () => { L.i++; nextGroup(); });
 }
 function finish() {
-  const L = lesson, s = L.right / L.total; L.phase = 'end'; L.score = s; Audio_.noise(); L.off = L.was ? Core.offWeak(db.stats[L.dir], L.was) : []; L.clear = !!L.off.length && !Core.weak(db.stats[L.dir], L.was.pool).length;
+  const L = lesson, s = L.right / L.total; L.phase = 'end'; L.score = s; Audio_.noise(); L.off = L.was ? Core.offWeak(db.stats[L.dir], L.was, L.did || {}) : []; L.clear = !!L.off.length && !Core.weak(db.stats[L.dir], L.was.pool).length;
   if (!EXTRA.includes(L.kind)) { const b = db.best[L.dir], o = b[L.order] || (b[L.order] = {}), l = o[L.lv] || (o[L.lv] = {}); l[L.kind] = Math.max(l[L.kind] ?? 0, s); }
   custom[L.dir] = null; save(); drawLesson(); syncSoon(200);
 }
@@ -2172,13 +2178,14 @@ document.addEventListener('change', async e => {
   render();
 });
 // Escape does what the Stop, End or Close button does. In the question that follows, it keeps going. In a text box it leaves the box first.
-function escape() {
+let escaping = false;
+function onEscape() {
   const t = document.activeElement; if (stageIn.contains(t) && t.matches('input:not([type=range]):not([type=checkbox])')) return t.blur();
-  const ask = lesson?.ending || qso?.ending; if (ask) return stageIn.querySelector('[data-act=lstay],[data-act=qstay]')?.click();
-  stageIn.querySelector('[data-act=lstop],[data-act=qend],[data-act=quit]')?.click();
+  const b = stageIn.querySelector(lesson?.ending || qso?.ending ? '[data-act=lstay],[data-act=qstay]' : '[data-act=lstop],[data-act=qend],[data-act=quit]');
+  escaping = true; b?.click(); escaping = false;
 }
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && !stage.hidden && !e.isComposing && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); if (!e.repeat) escape(); return; }
+  if (e.key === 'Escape' && !stage.hidden && !e.isComposing && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); if (!e.repeat) onEscape(); return; }
   if ((lesson?.ending || qso?.ending) && /^Arrow(Left|Right)$/.test(e.key) && document.activeElement?.closest('[role=alertdialog]')) { e.preventDefault(); return stageIn.querySelector(e.key === 'ArrowLeft' ? '[role=alertdialog] [data-act=quit]' : '[role=alertdialog] .main')?.focus(); }
   if (test) testKey(e, true);
   const side = sideOf(e);
@@ -2208,7 +2215,7 @@ function soundLost() {
   if (qso) { clearTimeout(qso.idleT); statusQ(); } else if (lesson) drawLesson();
 }
 function soundBack(e) {
-  if (e.key === 'Escape') return;
+  if (e.key === 'Escape' || escaping) return;      // stopping is not a reason to turn the sound back on
   if (Audio_.ctx && !Audio_.stale) Mute.play();
   if (!lost && !(Audio_.ctx && Audio_.ctx.state !== 'running')) return;
   const ctx = Audio_.on(); if (!lost) return; const pad = !!e.target.closest?.('.pad, input, [data-act]');
@@ -2226,11 +2233,12 @@ document.addEventListener('visibilitychange', () => {
 });
 addEventListener('online', () => syncSoon(300));
 
-render(); readLink(); syncSoon(100);
+if (!leaving) { render(); readLink(); syncSoon(100); }
 try { navigator.storage?.persist?.(); } catch (e) {}      // ask the browser not to clear saved progress
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   const sw = navigator.serviceWorker; let looked = Date.now(), tried = 0; sw.register('sw.js').catch(() => {});
   sw.addEventListener('message', e => { if (e.data === 'fresh') { looked = Date.now(); checkUpdate(); } }); sw.addEventListener('controllerchange', checkUpdate);
+  setTimeout(() => caches.match('qr-reader.js').then(r => r || fetch('qr-reader.js')).catch(() => {}), 1500);      // a worker from before 1.2 does not know this file, but keeps it once it is asked for
   for (const s of [2, 8, 30]) setTimeout(checkUpdate, s * 1000);      // a quick download can finish before this page is there to be told
   // An app left open for days would never look for a newer version by itself, so it looks when it comes back into view.
   // Only an answer from the network counts as having looked, so a try while offline is repeated.

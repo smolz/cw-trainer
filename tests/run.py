@@ -21,15 +21,15 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 FILES = ["index.html", "server.py", "sw.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "band-noise.m4a", "qr-reader.js"]
 LIMIT = 400                                 # seconds for one test
-# Gives each new page a made-up station, because a fresh copy of the app has none. Once per tab: Chrome sometimes shows a file an empty storage after a reload, which the app itself sorts out.
+# Gives each new page a made-up station, and the speeds and tone the checks were written for, because a fresh copy of the app has none. Once per tab: Chrome sometimes shows a file an empty storage after a reload, which the app itself sorts out.
 STATION = '''from playwright.sync_api import Browser
 _c = Browser.new_context
 def _nc(self, **k):
-    c = _c(self, **k); c.add_init_script("if(!localStorage['cwtrainer.v1']&&window.name!=='seeded'){window.name='seeded';localStorage['cwtrainer.v1']=JSON.stringify({set:{call:'W9XYZ',name:'SAM',state:'OR',qth:'SALEM',section:'OR'}})}"); return c
+    c = _c(self, **k); c.add_init_script("if(!localStorage['cwtrainer.v1']&&window.name!=='seeded'){window.name='seeded';localStorage['cwtrainer.v1']=JSON.stringify({set:{call:'W9XYZ',name:'SAM',state:'OR',qth:'SALEM',section:'OR',cw:20,tone:600,sendWpm:15}})}"); return c
 Browser.new_context = _nc
 Browser.new_page = lambda self, **k: self.new_context(**k).new_page()
 '''
-NO_STATION = {"filestore_test", "help_test", "recnoise_test", "gh_test", "padlog_test", "pair_test"}      # these start from an empty app
+NO_STATION = {"filestore_test", "review3_test", "help_test", "recnoise_test", "gh_test", "padlog_test", "pair_test"}      # these start from an empty app
 
 
 def run(cmd, cwd):

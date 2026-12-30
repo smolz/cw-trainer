@@ -52,6 +52,9 @@ In progress on the `feature/1.2` branch; not released
 - **New:** the noise sliders show the signal-to-noise ratio (S/N) in dB, as heard through a 400 Hz filter. The recorded noise is spread wider than the generated hiss, so it reads higher at the same setting.
 - **Changed:** on tablets and computers, the lesson sliders are under their labels where there is no room beside them.
 - **Fixed:** a copy opened as a file in Chrome could look like a new app, with no progress, about 3 times in 100. Chrome sometimes gives such a page the wrong storage. The app now reloads itself until it finds your progress. The web version was never affected.
+- **Changed:** a new copy starts at 18 wpm characters (was 20), a 540 Hz tone (was 600) and 18 wpm sending (was 15). Devices that already use the app keep their settings.
+- **Fixed:** the lesson no longer moves on behind the "Stop this lesson?" question.
+- **Fixed after a third outside review:** the camera always goes off when scanning stops; a character that was only slow has to get faster before the weak list message mentions it; S/N is right when the recorded noise cannot load; Escape does not turn lost sound back on.
 - **For your own server:** `qr-reader.js` is a new file, and `server.py` has changed. Copy both. The reader is jsQR, under the Apache License 2.0; see `qr-reader.LICENSE.txt`.
 
 ## 1.1.0

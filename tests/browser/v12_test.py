@@ -17,8 +17,8 @@ with sync_playwright() as p:
     end="L=>{const el=document.querySelector('.offw');return el?el.textContent:''}"
     def finish(fn): g.evaluate("f=>{Audio_.stop();(0,eval)('('+f+')')();lesson.total=1;finish()}",fn); return g.evaluate(end)
     w=g.evaluate(seed); check('R and U start weak',sorted(w)==['R','U'],w)
-    g.evaluate("startLesson('rx','all')"); m=finish("()=>{for(let i=0;i<20;i++)Core.record(db.stats.rx,'R',true,'R',db.dev,stamp(),500)}"); check('one leaves',m=='R is off your weak list.',m)
-    g.evaluate(seed); g.evaluate("startLesson('rx','weak')"); m=finish("()=>{for(let i=0;i<20;i++)for(const c of 'RU')Core.record(db.stats.rx,c,true,c,db.dev,stamp(),500)}"); check('both leave and the list is empty',m=='R and U are off your weak list, and the list is empty.',m); g.screenshot(path=SHOTS+'/weak.png')
+    g.evaluate("startLesson('rx','all')"); m=finish("()=>{for(let i=0;i<20;i++)Core.record(db.stats.rx,'R',true,'R',db.dev,stamp(),500);lesson.did={R:{timed:true}}}"); check('one leaves',m=='R is off your weak list.',m)
+    g.evaluate(seed); g.evaluate("startLesson('rx','weak')"); m=finish("()=>{for(let i=0;i<20;i++)for(const c of 'RU')Core.record(db.stats.rx,c,true,c,db.dev,stamp(),500);lesson.did={R:{timed:true},U:{timed:true}}}"); check('both leave and the list is empty',m=='R and U are off your weak list, and the list is empty.',m); g.screenshot(path=SHOTS+'/weak.png')
     g.evaluate("closeStage()"); g.evaluate(seed); g.evaluate("startLesson('rx','all')"); m=finish("()=>{Core.record(db.stats.rx,'R',false,'K',db.dev,stamp(),500)}"); check('nothing said when it stays weak',m=='',m)
     g.evaluate(seed); g.evaluate("startLesson('rx','all')"); m=finish("()=>{for(const c of 'KMSA')for(let i=0;i<20;i++)Core.record(db.stats.rx,c,true,c,db.dev,stamp(),2500)}"); check('nothing said for one that was not practised',m=='',m)
     g.evaluate(seed); g.evaluate("db.set.wordKind='common';db.set.wordLearned=true;db.set.wordHead=true;startLesson('rx','words')"); check('head copy starts',g.evaluate("!!lesson")); m=finish("()=>{}") if g.evaluate("!!lesson") else ''; check('head copy says nothing',m=='',m)
@@ -41,5 +41,15 @@ with sync_playwright() as p:
     g.evaluate("Object.assign(db.set,{call:'W9XYZ',state:'OR',name:'SAM',qsoCw:40,qsoWpm:40});qsoSetup={type:'pota',youRun:true};tab='qso';render();ACT.qstart()"); g.fill('#qtype','CQ POTA'); esc(); check('in a text box it only leaves the box',not hid() and g.evaluate("document.activeElement.id!=='qtype'&&!qso.ending"))
     g.fill('#qtype','CQ POTA DE W9XYZ K'); g.keyboard.press('Enter'); g.wait_for_timeout(200); g.evaluate("document.activeElement.blur()"); esc(); check('asks in a QSO',g.evaluate("qso.ending===true")); esc(); check('QSO goes on',g.evaluate("qso&&qso.ending===false")); esc(); g.keyboard.press('ArrowLeft'); g.keyboard.press('Enter'); check('and ends',hid())
     esc(); check('nothing happens on the main pages',hid() and g.evaluate("tab==='qso'"))
+    # ---- new default settings, for new copies only
+    import functools,http.server,threading      # over HTTP: with its made-up station, a page opened as a file can change storage on a reload
+    class H(http.server.SimpleHTTPRequestHandler):
+        def log_message(s,*a): pass
+    h=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory='@APP@')); threading.Thread(target=h.serve_forever,daemon=True).start()
+    def dev():
+        q=b.new_context(service_workers='block').new_page(); q.on('pageerror',lambda e:errs.append(str(e))); q.goto(f'http://localhost:{h.server_port}/index.html'); return q
+    GET="[db.set.cw,db.set.eff,db.set.tone,db.set.key,db.set.sendWpm,db.set.sendEff].join()"
+    q=dev(); q.evaluate("localStorage['cwtrainer.v1']=JSON.stringify({set:{}})"); q.reload(); q.wait_for_function("!leaving"); check('a new copy starts with them',q.evaluate(GET)=='18,10,540,iambicA,18,10',q.evaluate(GET))
+    q=dev(); q.evaluate("()=>{Object.assign(db.set,{cw:20,tone:600,sendWpm:15});save()}"); q.reload(); q.wait_for_function("!leaving"); check('a device in use keeps its own',q.evaluate(GET)=='20,10,600,iambicA,15,10',q.evaluate(GET))
     print('errors',errs); b.close()
 print(len(bad),'broken:',bad); sys.exit(bool(bad))

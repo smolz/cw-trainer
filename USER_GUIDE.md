@@ -268,9 +268,9 @@ Each character shows three figures, with receiving and sending tracked separatel
 | Theme | Nine; see below | Auto |
 | Accent | Five colors, in the Auto, Light and Dark themes | Gold |
 | Text size | Smaller to Largest, for this device only | Normal |
-| Character speed | 5 to 40 wpm | 20 |
+| Character speed | 5 to 40 wpm | 18 |
 | Effective speed | 3 to 40 wpm | 10 |
-| Tone | 300 to 1000 Hz | 600 |
+| Tone | 300 to 1000 Hz | 540 |
 | Volume | 0 to 100% | 60 |
 | Band noise | Generated, or Recorded on the air | Generated |
 | Noise level in QSOs | 0 to 100% | 0 |
@@ -284,7 +284,7 @@ Each character shows three figures, with receiving and sending tracked separatel
 | Passing score | 70 to 100% | 90 |
 | After a mistake, go on after | 0 to 15 s; 0 waits for Next | 2 |
 | Key type | See [Key types](#key-types) | Iambic A |
-| Sending speed | 5 to 40 wpm | 15 |
+| Sending speed | 5 to 40 wpm | 18 |
 | Sending spacing | 3 to 40 wpm | 10 |
 | Swap paddles | On or off | Off |
 
