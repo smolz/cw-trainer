@@ -769,20 +769,21 @@ const Core = (() => {
     ['Running the contact', [['CQ', 'Calling any station'], ['DE', 'From, this is'], ['K', 'Over, go ahead'], ['BK', 'Back to you'], ['BT', 'Pause, new subject'], ['AR', 'End of message'], ['SK', 'End of contact'],
       ['R', 'Received'], ['EN EN', 'A "proper roger": R sent the Brass Knuckle Gang way', /\bEN\b/], ['PROPER R?', 'They want a proper roger (EN EN)', /PROPER R/], ['AGN', 'Again, please repeat'], ['?', 'Say again, or a question', /(^|\s)\?/], ['QRL?', 'Is this frequency in use?', /QRL/], ['QRS', 'Send slower'],
       ['TU', 'Thank you'], ['73', 'Best regards'], ['E E', 'Dit dit, a friendly goodbye', /\bE ?E\b/]]],
-    ['Greetings', [['GM', 'Good morning'], ['GA', 'Good afternoon', /^\S+( DE \S+)? GA\b/], ['GE', 'Good evening']]],
+    ['Greetings', [['GM', 'Good morning'], ['GA', 'Good afternoon'], ['GE', 'Good evening']]],
     ['The exchange', [['UR', 'Your, or you are'], ['RST', 'Signal report: readability, strength, tone'], ['5NN', '599. N is short for 9', /\b[1-5]NN\b/], ['NAME', 'Name'], ['OP', 'Operator, their name'], ['QTH', 'Location'], ['NR', 'Number'], ['REF', 'Summit reference'], ['CL', 'Field Day class'], ['SEC', 'Field Day section'], ['HW?', 'How do you copy me?', /\bHW( CPY)?\?/]]],
     ['Chatting', [['ES', 'And'], ['FB', 'Fine business: great'], ['FER', 'For'], ['TNX, TKS', 'Thanks', /\b(TNX|TKS)\b/], ['HR', 'Here'], ['U', 'You'], ['ABT', 'About'], ['CPY', 'Copy'], ['RPRT', 'Report'], ['PSE', 'Please'], ['RIG', 'Radio'], ['ANT', 'Antenna'], ['EFHW', 'End-fed half-wave antenna'],
       ['W', 'Watts, after a number', /\d W\b/], ['WX', 'Weather'], ['F', 'Degrees Fahrenheit, after a number', /\d F\b/], ['HPE', 'Hope'], ['CU', 'See you'], ['CUL', 'See you later']]],
     ['Activities', [['POTA', 'Parks on the Air'], ['SOTA', 'Summits on the Air'], ['SST', 'Slow Speed Test, a weekly slow contest'], ['FD', 'Field Day'], ['SKCC', 'Straight Key Century Club'], ['BKG', 'Brass Knuckle Gang']]]
   ];
-  // DE and AR are also Delaware and Arkansas, and 73 is also a number. raw is the text as tokenize gives it, i the word to look at.
-  // As a code, DE comes before a call sign, and AR is sent as one character.
+  // DE, AR and GA are also Delaware, Arkansas and Georgia, and 73 is also a number. raw is the text as tokenize gives it, i the word to look at.
+  // As a code, DE comes before a call sign, AR is sent as one character, and GA (good afternoon) is at the start or after a call sign.
   const isCall = x => /\d/.test(x) && /[A-Z]/.test(x) && !/^\d+[A-F]$/.test(x) && !/^[1-5][1-9N][1-9N]$/.test(x);
   function notCode(raw, i) {
     const at = n => (raw[n] || []).join(''), a = at(i), b = at(i + 1), prev = at(i - 1);
     if (a === 'DE') return b ? !isCall(b) : !!prev && !isCall(prev) && !/^(CQ|TEST|POTA|SOTA|SST|FD|SKCC|BKG|TU|73|R|K|BK|BT|CALL|QSO)$/.test(prev);      // nothing after it yet: go by what came before
     if (a === 'AR') return raw[i].length > 1 && !isCall(prev);
-    return a === '73' && (/^(BKG|NR|PWR|TEMP)$/.test(prev) || /^(F|W|FT|YRS|DEG|DEGREES|WATTS|YEARS)$/.test(b));
+    if (a === 'GA') return b === 'GA' || (prev === 'GA' ? notCode(raw, i - 1) : !!prev && !isCall(prev) && !/^(R|K|BK|BT|AR|HI)$/.test(prev));
+    return a === '73' && (prev === '73' && notCode(raw, i - 1) || /^(BKG|NR|PWR|TEMP)$/.test(prev) || /^(F|W|FT|YRS|DEG|DEGREES|WATTS|YEARS)$/.test(b));
   }
   const codesIn = text => { const raw = tokenize(text), t = raw.map((x, i) => notCode(raw, i) ? /\d/.test(x) ? '0' : '-' : x.join('')).join(' '), words = new Set(t.split(/\s+/)); return CODES.flatMap(g => g[1]).filter(([c, , re]) => re ? re.test(t) : words.has(c)); };
   // Plain English for a transmission, word by word. Things sent twice are said once.
@@ -808,8 +809,7 @@ const Core = (() => {
       else if (a === 'RST' && prev === 'UR') continue;
       else if (num(a)) out.push(a.replace(/N/g, '9') + '.');
       else if (a === 'FER' && (b === 'CALL' || b === 'QSO')) out.push('for the'); else if (a === 'NAME' && b) out.push('my name is'); else if (a === 'QTH' && b) out.push('my location is');
-      else if (a === 'GA' && (num(prev) || b === 'GA' || (i > 1 && prev !== 'DE' && !/\d/.test(prev)))) out.push(num(prev) ? '. I am in GA (Georgia)' : 'GA (Georgia)');
-      else if ((a === 'DE' || a === 'AR') && notCode(raw, i)) out.push((num(prev) ? '. I am in ' : '') + (a === 'DE' ? 'DE (Delaware)' : 'AR (Arkansas)'));
+      else if (/^(DE|AR|GA)$/.test(a) && notCode(raw, i)) out.push(`${num(prev) ? '. I am in ' : ''}${a} (${{DE: 'Delaware', AR: 'Arkansas', GA: 'Georgia'}[a]})`);
       else if (num(prev) && /^[A-Z]{2}$/.test(a) && !Object.hasOwn(WORDS, a)) out.push('. I am in', a);
       else if (a === 'BKG' && /^\d+$/.test(b || '')) out.push('. BKG number'); else if (a === 'W' && /^\d+$/.test(prev || '')) out.push('watts'); else if (a === 'F' && /^\d+$/.test(prev || '')) out.push('degrees F');
       else if (a === '73') out.push(notCode(raw, i) ? a : '. best regards'); else if (a === 'AGN' && prev !== 'CU') out.push('please repeat.');
@@ -847,7 +847,7 @@ ${rag ? '- After the first two turns, chat like a real operator: answer what the
     // A number is a signal report if it comes after UR or RST, or is sent twice. Others are BKG or summit numbers, watts, feet and so on.
     const report = (w, i) => /^[1-5][1-9N][1-9N]$/.test(w) && (/^(UR|RST|RPT|RPRT)$/.test(words[i - 1]) || !own.includes(w) && (words[i - 1] === w || words[i + 1] === w));
     if (words.some((w, i) => report(w, i) && n(w) !== n(q.p.rst))) return false;
-    if (words.some((w, i) => words[i - 1] === 'DE' && w !== c && w !== q.me.call)) return false;
+    if (words.some((w, i) => words[i - 1] === 'DE' && w !== c && w !== q.me.call && (isCall(w) || q.p.state !== 'DE' && q.me.state !== 'DE'))) return false;      // DE can also be Delaware
     return true;
   }
   // Makes a language model's reply safe to send as Morse
@@ -1057,11 +1057,11 @@ const rxTiming = () => Core.timing(S().cw, Math.min(S().eff, S().cw));
 /* ---------- audio ---------- */
 const APPLE_TOUCH = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 // WAV file of 16-bit mono samples
-function wavUrl(x, rate) {
+function wavUrl(x, rate, vol = 1) {
   const n = x.length, b = new DataView(new ArrayBuffer(44 + n * 2)), t = (o, w) => [...w].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
   t(0, 'RIFF'); b.setUint32(4, 36 + n * 2, true); t(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
   b.setUint32(24, rate, true); b.setUint32(28, rate * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); t(36, 'data'); b.setUint32(40, n * 2, true);
-  for (let i = 0; i < n; i++) b.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i])) * 32767, true);
+  const o = new Int16Array(b.buffer, 44); for (let i = 0; i < n; i++) o[i] = Math.max(-1, Math.min(1, x[i] * vol)) * 32767;      // every device this runs on stores numbers the way a WAV file does
   return URL.createObjectURL(new Blob([b.buffer], {type: 'audio/wav'}));
 }
 function player() { const a = document.createElement('audio'); a.preload = 'auto'; a.setAttribute('playsinline', ''); a.disableRemotePlayback = true; return a; }
@@ -1126,13 +1126,14 @@ const Audio_ = {
     if (!n) return null; const R = this.recs[S().noiseKind], c = location.protocol !== 'file:' && !(R?.wait && !R.buf) && RECORDINGS[S().noiseKind]?.cut, t = Math.min(6.999, Math.max(0, (S().tone - 300) / 100)), i = Math.floor(t);
     return Math.round(-30 * Math.log10(n / 100) + (c ? c[i] + (c[i + 1] - c[i]) * (t - i) : 0));
   },
-  hiss: null, crash: null, near: [], nearN: 0,
+  hiss: null, crash: null, near: [], nearN: 0, made: {},      // made: the generated noise, kept because making it again takes a moment
+  keep(kind, rate, make) { const m = this.made[kind]; return m?.rate === rate ? m.buf : (this.made[kind] = {rate, buf: make()}).buf; },
   // QRN: static crashes of different lengths and strengths, with quiet between them. Peaks reach 1 before the level is applied.
   static_(ctx, q) {
     if (this.crash && (!q || this.crash.ctx !== ctx)) { try { this.crash.n.stop(); this.crash.g.disconnect(); } catch (e) {} this.crash = null; }
     if (!q) return;
     if (!this.crash) {
-      const sr = ctx.sampleRate, buf = ctx.createBuffer(1, sr * 23, sr), d = buf.getChannelData(0); let t = .3;
+      const sr = ctx.sampleRate, buf = this.keep('crash', sr, () => { const buf = ctx.createBuffer(1, sr * 23, sr), d = buf.getChannelData(0); let t = .3;
       while (t < 22) {
         const hits = 1 + Math.floor(Math.random() * 4), loud = .25 + .75 * Math.pow(Math.random(), 2); let at = t;
         for (let h = 0; h < hits; h++) {
@@ -1140,7 +1141,7 @@ const Audio_ = {
           for (let i = 0; i < n; i++) d[a + i] += (Math.random() * 2 - 1) * amp * Math.exp(-i / fall); at += .03 + Math.random() * .12;
         }
         t = at + .3 - Math.log(1 - Math.random()) * 1.1;
-      }
+      } return buf; });
       const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = buf; n.loop = true; f.type = 'bandpass'; f.frequency.value = S().tone; f.Q.value = S().tone / 500; g.gain.value = 0;
       n.connect(f).connect(g).connect(this.air); n.start(0, Math.random() * 20); this.crash = {ctx, n, f, g};
     }
@@ -1192,11 +1193,11 @@ const Audio_ = {
       n.connect(g).connect(this.air); n.start(0, at + Math.random() * len); this.hiss = {ctx, n, g, rec: want, lvl: rec.level};
     }
     if (!this.hiss) {
-      const len = ctx.sampleRate * 7, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0); let slow = 1, aim = 1;
+      const buf = this.keep('hiss', ctx.sampleRate, () => { const len = ctx.sampleRate * 7, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0); let slow = 1, aim = 1;
       for (let i = 0; i < len; i++) {      // steady hiss that drifts in strength
         if (i % 12000 === 0) aim = .75 + Math.random() * .5; slow += (aim - slow) / 9000;
         d[i] = (Math.random() * 2 - 1) * slow;
-      }
+      } return buf; });
       const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = buf; n.loop = true; f.type = 'bandpass'; f.Q.value = S().tone / 400; f.frequency.value = S().tone; g.gain.value = 0;
       n.connect(f).connect(g).connect(this.air); n.start(); this.hiss = {ctx, n, f, g, rec: null, lvl: .707 / .087};
     }
@@ -1208,7 +1209,8 @@ const Audio_ = {
   tone: null, note: '', volT: 0,
   byPlayer(words, tm) {
     const {events, total, starts} = Core.schedule(words, tm), rate = 22050, lead = .05, x = new Float32Array(Math.ceil((total + lead + .03) * rate)), w = 2 * Math.PI * S().tone / rate, r = .005 * rate;
-    for (const e of events) { const a = Math.round((lead + e.t) * rate), n = Math.round(e.d * rate); for (let i = 0; i < n; i++) x[a + i] = Math.sin(w * i) * Math.min(1, i / r, (n - i) / r); }
+    const made = {}, beep = n => made[n] ||= Float32Array.from({length: n}, (_, i) => Math.sin(w * i) * Math.min(1, i / r, (n - i) / r));      // one dit and one dah, copied to where they go
+    for (const e of events) x.set(beep(Math.round(e.d * rate)), Math.round((lead + e.t) * rate));
     const el = this.tone || (this.tone = player()); let fin, t0 = null, url = '', from = 0;
     const h = {t0: lead, end: lead + total, starts, stopped: false, done: new Promise(res => fin = res), now: () => t0 === null ? -1 : performance.now() / 1000 - t0}; h.fin = fin;
     const over = ok => { clearTimeout(h.wait); el.onplaying = el.onended = el.onpause = null; URL.revokeObjectURL(url); if (this.cur === h) this.cur = null; fin(ok); };
@@ -1219,7 +1221,7 @@ const Audio_ = {
     el.onpause = () => { if (el.paused && !el.ended && t0 !== null && this.cur === h && !h.stopped) soundLost(); };      // something outside the app stopped it
     // The volume is part of the sound itself, because an iPhone does not let a page set it. A new volume swaps in the rest of the sound.
     const start = () => {
-      const v = h.v = this.vol(); URL.revokeObjectURL(url); url = wavUrl(x.subarray(Math.round(from * rate)).map(s => s * v), rate); clearTimeout(h.wait); h.wait = setTimeout(() => other('did not start'), 2500);
+      const v = h.v = this.vol(); URL.revokeObjectURL(url); url = wavUrl(x.subarray(Math.round(from * rate)), rate, v); clearTimeout(h.wait); h.wait = setTimeout(() => other('did not start'), 2500);
       el.src = url; el.play().catch(e => { if (e.name !== 'AbortError') other(e.name); });
     };
     h.revol = () => { if (this.cur !== h || t0 === null || h.v === this.vol()) return; from = Math.min(total + lead, Math.max(0, h.now())); start(); };
@@ -1291,7 +1293,7 @@ function openKey(sink) {
 function closeKey() { if (keyer) { keyer.reset(); Audio_.quiet(); } keyer = null; keySink = null; padDown.L = padDown.R = false; }
 // Paddle signals as they arrive, for the timing shown after a wrong character and in the paddle test
 const keyLog = [], padDown = {L: false, R: false};
-function logKey(side, down, note = '') { keyLog.push({t: performance.now(), side, down, note}); if (keyLog.length > 200) { keyLog.splice(0, 100); if (lesson?.mark) lesson.mark = Math.max(0, lesson.mark - 100); } }
+function logKey(side, down, note = '') { keyLog.push({t: performance.now(), side, down, note}); if (keyLog.length > 200) { keyLog.splice(0, 100); for (const x of [lesson, test, free]) if (x?.mark) x.mark = Math.max(0, x.mark - 100); } }
 // Troubleshooting: with this on, each decoded character and its paddle timing goes to the sync server's data/paddle-log.jsonl
 function sendPadLog(c, p, want, evs) {
   const s = S(); if (!s.padLog || !s.syncCode || !evs?.length) return; const t0 = evs[0].t;
@@ -1305,7 +1307,7 @@ function timingHtml(evs) {
   return `<p class="small muted timing">Timing: ${evs.map(x => `${el(x.side)} ${x.down ? '↓' : '↑'} ${Math.round(x.t - t0)}${x.note ? ` (${x.note})` : ''}`).join(', ')} ms</p>`;
 }
 function paddle(side, down) {      // side: 'L' or 'R'
-  if (!keyer) return;
+  if (!keyer || down && (lesson?.ending || qso?.ending)) return;      // not behind "Stop this lesson?" or "End this QSO?"
   if (down && padDown[side]) return logKey(side, true, 'again, ignored');      // a second down without an up: some Android keyboards send these
   padDown[side] = down;
   let e = side === 'L' ? '.' : '-'; if (S().swap) e = e === '.' ? '-' : '.';
@@ -1373,13 +1375,17 @@ addEventListener('resize', fit);
 let pageY = 0;
 addEventListener('scroll', () => { if (!document.body.classList.contains('busy')) pageY = scrollY; }, {passive: true});
 new MutationObserver(() => { const open = !stage.hidden; document.body.classList.toggle('busy', open); fit(); if (!open) scrollTo(0, pageY); }).observe(stage, {attributeFilter: ['hidden']});
-// Redraws only the parts of the lesson screen that changed. Replacing a button or paddle while a finger is on it would lose the release.
+// Redraws only the parts of the lesson screen that changed. Replacing a button or paddle while a finger is on it would lose the release,
+// and replacing a box would lose what is typed in it. A part that is the same stays in place even when one above it comes or goes.
 function paint(html) {
   const t = document.createElement('template'); t.innerHTML = html;
-  const parts = [...t.content.children];
-  parts.forEach((n, i) => { const src = n.outerHTML, old = stageIn.children[i]; if (old && old._src === src) return; n._src = src; old ? old.replaceWith(n) : stageIn.append(n); });
+  const parts = [...t.content.children], src = parts.map(n => n.outerHTML), old = [...stageIn.children]; let p = 0;
+  parts.forEach((n, i) => {
+    const same = old.findIndex((o, k) => k >= p && o._src === src[i]); if (same >= 0) { while (p < same) old[p++].remove(); p++; return; }
+    n._src = src[i]; const o = old[p]; if (!o) stageIn.append(n); else if (src.indexOf(o._src, i + 1) >= 0) o.before(n); else { o.replaceWith(n); p++; }
+  });
+  while (p < old.length) old[p++].remove();
   fit();
-  while (stageIn.children.length > parts.length) stageIn.lastElementChild.remove();
   stageIn.querySelectorAll('[data-set=vol]').forEach(i => { if (+i.value !== S().vol) i.value = S().vol; }); drawRxSpeed(); applySend(); drawVol();
   stageIn.className = 'in ' + ($('#air') ? 'qso' : stageIn.querySelector('.headbtns') ? 'head' : stageIn.querySelector('.tape') ? 'lesson' : stageIn.querySelector('.side') ? 'plain' : '');
 }
@@ -1390,7 +1396,7 @@ const setChars = cs => cs.map(c => Core.PROSIGNS.includes(c) ? `<span style="tex
 let tab = 'rx', custom = {rx: null, tx: null}, qsoSetup = {type: 'pota', youRun: false}, lesson = null, qso = null, note = '';
 
 /* ---------- help ---------- */
-const APP_VERSION = '1.2.2';      // shown at the bottom of Settings; raise it for each release
+const APP_VERSION = '1.2.3';      // shown at the bottom of Settings; raise it for each release
 if (APP_VERSION.includes('beta')) { document.title = 'CW Trainer beta'; document.querySelector('meta[name=apple-mobile-web-app-title]').content = document.title; }      // the name under the icon on an iPhone or iPad
 let backTo = 'rx', helpAt = '';
 // What the browser says about the sound, for finding out why there is none
@@ -1474,8 +1480,10 @@ function trainer(dir) {
 }
 const wordAllow = () => S().wordLearned ? new Set(Core.learned(S().order, db.level.rx[S().order])) : null;
 const wordCount = () => S().wordKind === 'exch' ? Math.max(5, Math.round(S().groups * .4)) : S().groups;      // exchanges are several words each, so fewer of them
+let wordEx = {};      // finding exchanges that use only a few characters is slow, so the examples are kept until the choices change
 function wordsHtml() {
-  const s = S(), n = wordCount(), ex = Core.makeWords(s.wordKind, 3, wordAllow()), what = s.wordKind === 'exch' ? 'exchanges' : s.wordKind === 'abbr' ? 'abbreviations' : 'words';
+  const s = S(), n = wordCount(), key = [s.wordKind, s.wordLearned, s.order, db.level.rx[s.order]].join(); if (wordEx.key !== key) wordEx = {key, ex: Core.makeWords(s.wordKind, 3, wordAllow())};
+  const ex = wordEx.ex, what = s.wordKind === 'exch' ? 'exchanges' : s.wordKind === 'abbr' ? 'abbreviations' : 'words';
   return `<h2>Words and exchanges</h2><div class="panel">
     <div class="seg wrap" role="group" aria-label="What to copy">${Object.entries(Core.WORDSETS).map(([k, v]) => `<button data-act="wordkind" data-v="${k}" aria-pressed="${s.wordKind === k}">${v.name}</button>`).join('')}</div>
     <label class="one"><input type="checkbox" data-set="wordHead" ${s.wordHead ? 'checked' : ''}><span>Head copy<span class="muted small">Listen without typing, then show the answer and say whether you had it</span></span></label>
@@ -1629,14 +1637,14 @@ async function scanStart() {
     const v = $('#cam'); if (!v || tab !== 'set' || !stage.hidden || document.hidden) return scanStop(); if (Date.now() > end) return scanStop('No QR code was found. Try again, or enter the number.');
     if (v.srcObject !== me.stream) { v.srcObject = me.stream; v.play().catch(() => {}); $('#camnote').textContent = 'Point the camera at the QR code on the other device.'; }
     if (v.readyState >= 2 && v.videoWidth) {
-      const k = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight)); cv.width = Math.round(v.videoWidth * k); cv.height = Math.round(v.videoHeight * k); cx.drawImage(v, 0, 0, cv.width, cv.height);
+      const k = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight)); cw = Math.round(v.videoWidth * k), ch = Math.round(v.videoHeight * k); if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; } cx.drawImage(v, 0, 0, cv.width, cv.height);
       let hit; try { hit = jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, {inversionAttempts: 'dontInvert'}); } catch (e) { return scanStop('The QR reader stopped working. Enter the number instead.'); }
       if (hit?.data && scanned(hit.data)) return;
     }
     await new Promise(r => setTimeout(r, 120));
   }
 }
-const baseUrl = () => S().syncUrl ? new URL(serverUrl('')).href : ownServer() ? new URL('.', location.href.split(/[?#]/)[0]).href : '';
+const baseUrl = () => { try { return S().syncUrl ? new URL(serverUrl('')).href : ownServer() ? new URL('.', location.href.split(/[?#]/)[0]).href : ''; } catch (e) { return ''; } };      // an address that cannot be one matches nothing
 function scanned(text) {
   const m = text.match(/^(https?:\/\/[^\s?#]+)#pair=(\d{6})$/); let url = ''; try { url = m && new URL('.', m[1]).href; } catch (e) {}
   if (!url) { const o = $('#camnote'); if (o) o.textContent = 'That is not a sync code from CW Trainer. Point the camera at the one under Add a device.'; return false; }
@@ -1815,7 +1823,7 @@ function closeStage() { Audio_.stop(); closeKey(); clearTimeout(qso?.timer); cle
 const EXTRA = ['custom', 'calls', 'words'];      // lessons outside the levels: no best score and no next step
 const txSink = {
   down() { if (lesson?.phase === 'intro') { nextGroup(); } },
-  element(e) { const L = lesson; if (!L || L.phase !== 'answer') return; L.live = (L.live || '') + e; drawLesson(); },
+  element(e) { const L = lesson; if (!L || L.ending || L.phase !== 'answer') return; L.live = (L.live || '') + e; drawLesson(); },
   char(c, p) { const L = lesson; if (!L || L.ending || L.phase !== 'answer') return; L.live = ''; L.typed.push(c); L.pats.push(p); L.times.push(keyLog.slice(L.mark)); L.mark = keyLog.length; sendPadLog(c, p, L.groups[L.i][L.typed.length - 1], L.times.at(-1)); drawLesson(); if (L.typed.length >= L.groups[L.i].length) score(); }
 };
 function drawLesson() {
@@ -2010,7 +2018,7 @@ async function partnerSends(say, again = false) {
   if (whole && qso === q && !Audio_.cur) yourTurn();
 }
 // Highlights the character being sent, when their text is showing
-function followText(q, h) { if (qso !== q || Audio_.cur !== h) return; const i = Audio_.at(h); markChar(i); hearWord(q, i); requestAnimationFrame(() => followText(q, h)); }
+function followText(q, h) { if (qso !== q || Audio_.cur !== h) return; const i = Audio_.at(h); if (i !== h.shown) { h.shown = i; markChar(i); hearWord(q, i); } requestAnimationFrame(() => followText(q, h)); }
 // A word counts as sent once its last character has started
 function hearWord(q, i) { let n = 0, k = -1; for (const w of Core.tokenize(q.air[q.line]?.t || '')) { k += w.length; if (k > i) break; n++; } if (n !== q.words) { q.words = n; drawCodes(); } }
 function markChar(i) {
@@ -2112,9 +2120,10 @@ function drawCodes() {
   const h = `<section class="cnow"><h3>${playing ? 'They are saying' : 'They said'}</h3><p class="plain">${q.show ? esc(Core.plain(sent)) || '…' : 'Tap Show their text to follow along here.'}</p>${theirs_.length ? list(theirs_) : ''}</section>
     ${mine.length ? `<section class="cnow you"><h3>In what you send next</h3>${list(mine)}</section>` : ''}
     ${before.length ? `<section><h3>Earlier in this QSO</h3>${before.map(x => `<p class="small" style="margin:0 0 .375rem">${esc(Core.plain(x.t))}</p>`).join('')}</section>` : ''}
-    <h2>All the codes</h2>${Core.CODES.map(([n, cs]) => `<section><h3>${n}</h3>${list(cs)}</section>`).join('')}
-    <p class="small muted">Two letters after the signal report are a state, so GA there is Georgia. Letters in &lt; &gt; are sent as one character, with no gap.</p>`;
-  if (a._src !== h) { a._src = h; a.innerHTML = h; }
+`;
+  if (!a._src) a.innerHTML = `<div id="codenow"></div><h2>All the codes</h2>${Core.CODES.map(([n, cs]) => `<section><h3>${n}</h3>${list(cs)}</section>`).join('')}
+    <p class="small muted">Two letters after the signal report are a state, so GA there is Georgia. Letters in &lt; &gt; are sent as one character, with no gap.</p>`;      // drawn once, so reading or selecting it is not disturbed
+  if (a._src !== h) { a._src = h; $('#codenow').innerHTML = h; }
 }
 function saveLog() { document.querySelectorAll('[data-log]').forEach(i => { if (qso) qso.log[i.dataset.log] = i.value; }); }
 function statusQ() {
@@ -2132,7 +2141,7 @@ function drawAir() {
 
 /* ---------- actions ---------- */
 const ACT = {
-  tab: d => { if (tab !== 'help') backTo = tab; tab = d.v; helpAt = d.v === 'help' ? d.to || '' : ''; note = ''; scrollTo(0, 0); render(); if (d.to) $('#' + (d.v === 'help' ? 'h-' : '') + d.to)?.scrollIntoView(); },
+  tab: d => { if (tab !== 'help') backTo = tab; tab = d.v; helpAt = d.v === 'help' ? d.to || '' : ''; note = ''; if (tab !== 'set') scanStop(); scrollTo(0, 0); render(); if (d.to) $('#' + (d.v === 'help' ? 'h-' : '') + d.to)?.scrollIntoView(); },
   savecopy: async () => { const o = $('#copystat'); try { const t = await (await fetch('index.html')).text(); if (!t.includes('CW Trainer')) throw 0; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], {type: 'text/html'})); a.download = 'CW Trainer.html'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); o.textContent = 'Saved as CW Trainer.html.'; } catch (e) { o.textContent = 'This copy cannot save itself. Share the file you opened instead.'; } },
   order: d => { db.set.order = d.v; touch('set.order'); syncSoon(); custom = {rx: null, tx: null}; save(); render(); },
   level: d => { db.level[d.dir][S().order] = +d.v; touch(`level.${d.dir}.${S().order}`); syncSoon(); save(); render(); },
@@ -2150,7 +2159,7 @@ const ACT = {
   pick: d => { const s = custom[d.dir]; s.has(d.v) ? s.delete(d.v) : s.add(d.v); const y = scrollY; render(); scrollTo(0, y); view.querySelector(`[data-act=pick][data-v="${CSS.escape(d.v)}"]`)?.focus({preventScroll: true}); },
   lesson: d => startLesson(d.dir, d.kind), quit: () => { free = null; closeStage(); },
   headshow: headShow, headok: () => headMark(true), headno: () => headMark(false),
-  lstop: () => { const L = lesson; if (!L.i && !L.typed.length && !L.marks.length) return closeStage(); holdNext(); L.ending = true; noTime(); Audio_.stop(); drawLesson(); $('[data-act=lstay]').focus({preventScroll: true}); },
+  lstop: () => { const L = lesson; if (!L.i && !L.typed.length && !L.marks.length) return closeStage(); holdNext(); allUp(); L.ending = true; noTime(); Audio_.stop(); drawLesson(); $('[data-act=lstay]').focus({preventScroll: true}); },
   lstay: () => { const L = lesson; L.ending = false; if (L.dir === 'tx') keyer?.reset(); drawLesson(); if (L.phase === 'playing') playGroup(); }, begin: () => nextGroup(),
   hear: d => Audio_.play([[d.v]]), introshow: d => { lesson.shown.add(+d.v); drawLesson(); },
   type: d => type(d.v), submit: () => { if (!lesson?.ending && lesson?.typed.length && lesson.phase !== 'review') score(); }, hint,
@@ -2170,8 +2179,8 @@ const ACT = {
   // Spacing can never be faster than the letters. Spacing that was normal stays normal when the letters change.
   qcw: d => { const {c, w} = theirs(), n = Math.min(40, Math.max(5, c + +d.v)); setTheirs(n, w === c ? n : Math.min(w, n)); qso ? drawSpeed() : render(); },
   qwpm: d => { const {c, w} = theirs(); setTheirs(c, Math.min(c, Math.max(3, w + +d.v))); qso ? drawSpeed() : render(); }, qwpmsame: () => { setTheirs(0, 0); render(); },
-  qtype: d => { qsoSetup.type = d.v; render(); }, qrole: d => { qsoSetup.youRun = d.v === '1'; render(); }, qstart: () => { document.querySelectorAll('[data-log]').forEach(i => i.value = ''); Audio_.stop(); startQso(); },
-  qend: () => { if (qso.e.done || !qso.air.some(x => x.who === 'me')) return closeStage(); qso.ending = true; if (qso.sending && Audio_.cur) { qso.cut = true; Audio_.stop(); } drawQso(); $('[data-act=qstay]').focus({preventScroll: true}); }, qstay: () => { const q = qso; q.ending = false; drawQso(); if (q.cut) { q.cut = false; partnerSends(q.lastSay, true); } },
+  qtype: d => { qsoSetup.type = d.v; render(); }, qrole: d => { qsoSetup.youRun = d.v === '1'; render(); }, qstart: () => { document.querySelectorAll('[data-log]').forEach(i => i.value = ''); const t = $('#qtype'); if (t) t.value = ''; Audio_.stop(); startQso(); },
+  qend: () => { if (qso.e.done || !qso.air.some(x => x.who === 'me')) return closeStage(); allUp(); qso.ending = true; if (qso.sending && Audio_.cur) { qso.cut = true; Audio_.stop(); } drawQso(); $('[data-act=qstay]').focus({preventScroll: true}); }, qstay: () => { const q = qso; q.ending = false; drawQso(); if (q.cut) { q.cut = false; partnerSends(q.lastSay, true); } },
   qshow: () => { qso.show = !qso.show; drawQso(); }, qtip: () => { showTip = !showTip; drawQso(); }, qcheck: () => {
     saveLog(); const q = qso; q.result = q.e.check(q.log); q.first ??= q.result.filter(x => x.ok).length;      // the score is from the first check, before the answers were shown
     if (q.closed && !q.logged) { if (q.log.call?.trim()) { q.logged = true; addLog(q, q.e.p, q.log, q.first); q.saved = 'Saved in your practice log.'; } else q.saved = 'Not saved. Enter their call first.'; }
@@ -2197,11 +2206,11 @@ const ACT = {
   },
   syncnow: async () => { const go = S().syncCode && (S().syncUrl || ownServer()), o = $('#syncstat'); if (o) o.textContent = !S().syncCode ? 'Enter the sync code first.' : !go ? 'Enter the server address first.' : 'Syncing…'; if (go) { await sync(); drawSync(); } },
   import: () => $('#file').click(),
-  reset: () => { if (note !== 'reset') { note = 'reset'; return render(); } const d = JSON.parse(JSON.stringify(DEFAULTS)); db.stats = d.stats; db.level = d.level; db.best = d.best; db.epoch = stamp(); for (const x in d.level) for (const o in d.level[x]) touch(`level.${x}.${o}`); syncSoon(200); custom = {rx: null, tx: null}; note = 'Progress erased.'; save(); render(); }
+  reset: () => { if (note !== 'reset') { const y = scrollY; note = 'reset'; render(); return scrollTo(0, y); } const d = JSON.parse(JSON.stringify(DEFAULTS)); db.stats = d.stats; db.level = d.level; db.best = d.best; db.epoch = stamp(); for (const x in d.level) for (const o in d.level[x]) touch(`level.${x}.${o}`); syncSoon(200); custom = {rx: null, tx: null}; note = 'Progress erased.'; save(); render(); }
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) { if (!['bandtest', 'band', 'noisekind', 'qcw', 'qwpm', 'qwpmsame'].includes(b.dataset.act)) sampleStop(); ACT[b.dataset.act](b.dataset, b); } });
 addEventListener('pointerup', e => { if (e.target.type === 'range' && stage.contains(e.target)) e.target.blur(); });
-document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id !== 'qform' || !qso || qso.busy) return; const i = $('#qtype'); if (!i.value.trim()) return; Audio_.stop(); qso.buf = i.value.toUpperCase(); i.value = ''; over(); });
+document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id !== 'qform' || !qso || qso.busy || qso.ending) return; const i = $('#qtype'); if (!i.value.trim()) return; Audio_.stop(); qso.buf = i.value.toUpperCase(); i.value = ''; over(); });
 document.addEventListener('input', e => {
   if (e.target.dataset.draft) { draft[e.target.dataset.draft] = e.target.value.trim(); return; }
   const k = e.target.dataset.set; if (!k) return; const el = e.target;

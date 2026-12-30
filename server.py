@@ -58,8 +58,8 @@ def ask_ai(data: Path, messages: list) -> str:
     conf = dict(AI_DEFAULT)
     try:
         conf.update({"extra": {}, **json.loads((data / "ai.json").read_text(encoding="utf-8"))})
-        conf["url"] = conf["url"].strip()      # a pasted address often ends in a space
-        if not (isinstance(conf["extra"], dict) and isinstance(conf["model"], str) and conf["model"].strip() and re.fullmatch(r"https?://[^\s/]\S*", conf["url"])):
+        conf["url"], conf["model"] = conf["url"].strip(), conf["model"].strip()      # a pasted value often ends in a space
+        if not (isinstance(conf["extra"], dict) and conf["model"] and re.fullmatch(r"https?://[^\s/]\S*", conf["url"])):
             raise ValueError
     except FileNotFoundError:
         pass

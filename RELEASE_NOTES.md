@@ -8,6 +8,7 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 
 | Version | Date | Main change |
 |---|---|---|
+| [1.2.3](#123) | Dec 30, 2026 | Fixes and speedups from a review of 1.2.2 |
 | [1.2.2](#122) | Dec 30, 2026 | Fixes from a review of 1.2.1 |
 | [1.2.1](#121) | Dec 29, 2026 | Fixes from a review of 1.2.0 |
 | [1.2.0](#120) | Dec 29, 2026 | Scan to sync inside the app, signal-to-noise readout, Escape key |
@@ -44,6 +45,32 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 | [0.2.0](#020) | Dec 20, 2026 | AI partner through the server |
 | [0.1.1](#011) | Dec 20, 2026 | Sync settings and tablet layout |
 | [0.1.0](#010) | Dec 20, 2026 | First version |
+
+## 1.2.3
+
+December 30, 2026
+
+Fixes and speedups from an outside review of 1.2.2.
+
+**QSOs and lessons**
+
+- Text you have half typed in **Or type it** stays when you tap **What do I send?** or **End**, or when a message appears above it. The on-screen paddles also stay in place, so a paddle you are holding is not cut off.
+- Paddles and **Send** do nothing while "End this QSO?" or "Stop this lesson?" is on screen. What you typed is kept. A paddle you are holding when the question comes up stops sending.
+- `GA` is read as Georgia after a name or a Field Day class, not as "good afternoon". A repeated `BKG 73 73` is no longer listed as "best regards".
+- The AI partner's replies are no longer thrown away when they contain `DE` for Delaware.
+- The Timing line no longer goes missing in a long paddle test or free sending session.
+
+**Speed**
+
+- On an iPhone or iPad, received code is prepared about four times as fast before it plays.
+- The Receive page no longer slows down with **Exchanges** and **Only characters I've learned** both chosen at a low level.
+- Band noise and static are made once and used again, so coming back to the app is quicker.
+- The list of codes beside a QSO is no longer redrawn with every word, so you can scroll or select in it while they send.
+
+**Sync and server**
+
+- Scanning a QR code works even when the saved server address is not a valid one. Before, the page stayed on the camera picture.
+- A space before or after the model name in `ai.json` is ignored.
 
 ## 1.2.2
 
