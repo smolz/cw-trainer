@@ -1396,7 +1396,7 @@ const setChars = cs => cs.map(c => Core.PROSIGNS.includes(c) ? `<span style="tex
 let tab = 'rx', custom = {rx: null, tx: null}, qsoSetup = {type: 'pota', youRun: false}, lesson = null, qso = null, note = '';
 
 /* ---------- help ---------- */
-const APP_VERSION = '1.2.3';      // shown at the bottom of Settings; raise it for each release
+const APP_VERSION = '1.2.4';      // shown at the bottom of Settings; raise it for each release
 if (APP_VERSION.includes('beta')) { document.title = 'CW Trainer beta'; document.querySelector('meta[name=apple-mobile-web-app-title]').content = document.title; }      // the name under the icon on an iPhone or iPad
 let backTo = 'rx', helpAt = '';
 // What the browser says about the sound, for finding out why there is none
@@ -1637,7 +1637,7 @@ async function scanStart() {
     const v = $('#cam'); if (!v || tab !== 'set' || !stage.hidden || document.hidden) return scanStop(); if (Date.now() > end) return scanStop('No QR code was found. Try again, or enter the number.');
     if (v.srcObject !== me.stream) { v.srcObject = me.stream; v.play().catch(() => {}); $('#camnote').textContent = 'Point the camera at the QR code on the other device.'; }
     if (v.readyState >= 2 && v.videoWidth) {
-      const k = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight)); cw = Math.round(v.videoWidth * k), ch = Math.round(v.videoHeight * k); if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; } cx.drawImage(v, 0, 0, cv.width, cv.height);
+      const k = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight)), cw = Math.round(v.videoWidth * k), ch = Math.round(v.videoHeight * k); if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; } cx.drawImage(v, 0, 0, cv.width, cv.height);
       let hit; try { hit = jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, {inversionAttempts: 'dontInvert'}); } catch (e) { return scanStop('The QR reader stopped working. Enter the number instead.'); }
       if (hit?.data && scanned(hit.data)) return;
     }

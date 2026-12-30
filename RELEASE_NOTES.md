@@ -8,6 +8,7 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 
 | Version | Date | Main change |
 |---|---|---|
+| [1.2.4](#124) | Dec 30, 2026 | A small code cleanup |
 | [1.2.3](#123) | Dec 30, 2026 | Fixes and speedups from a review of 1.2.2 |
 | [1.2.2](#122) | Dec 30, 2026 | Fixes from a review of 1.2.1 |
 | [1.2.1](#121) | Dec 29, 2026 | Fixes from a review of 1.2.0 |
@@ -45,6 +46,12 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 | [0.2.0](#020) | Dec 20, 2026 | AI partner through the server |
 | [0.1.1](#011) | Dec 20, 2026 | Sync settings and tablet layout |
 | [0.1.0](#010) | Dec 20, 2026 | First version |
+
+## 1.2.4
+
+December 30, 2026
+
+- A small code cleanup in the QR scanner, with a test for it. Nothing works differently.
 
 ## 1.2.3
 
