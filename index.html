@@ -1489,7 +1489,7 @@ const setChars = cs => cs.map(c => Core.PROSIGNS.includes(c) ? `<span style="tex
 let tab = 'rx', custom = {rx: null, tx: null}, qsoSetup = {type: 'pota', youRun: false}, lesson = null, qso = null, note = '';
 
 /* ---------- help ---------- */
-const APP_VERSION = '1.3.0-beta.6';      // shown at the bottom of Settings; raise it for each release
+const APP_VERSION = '1.3.0-beta.7';      // shown at the bottom of Settings; raise it for each release
 if (APP_VERSION.includes('beta')) { document.title = 'CW Trainer beta'; document.querySelector('meta[name=apple-mobile-web-app-title]').content = document.title; }      // the name under the icon on an iPhone or iPad
 let backTo = 'rx', helpAt = '';
 // What the browser says about the sound, for finding out why there is none
@@ -1587,7 +1587,7 @@ function voiceHtml() {
   const all = voices(), by = {}, name = c => { try { return new Intl.DisplayNames(['en'], {type: 'region'}).of(c); } catch (e) { return c; } };
   for (const v of all) { const m = v.lang.replace('_', '-').match(/-([A-Z]{2}|\d{3})\b/i); (by[m ? name(m[1].toUpperCase()) : 'Other'] ||= []).push(v); }
   const gone = S().headVoice && !S().headVoice.startsWith('accent:') && !all.some(v => v.voiceURI === S().headVoice); if (!all.length) voiceWait();
-  return `<div class="field" id="voicebox"><label for="s-headVoice">Voice</label><select id="s-headVoice" data-set="headVoice"><option value="">Default</option><optgroup label="Accent">${Object.entries(ACCENT_VOICES).map(([k, n]) => `<option value="accent:${k}" ${S().headVoice === 'accent:' + k ? 'selected' : ''}>${n}</option>`).join('')}</optgroup>${Object.keys(by).sort().map(k => `<optgroup label="${esc(k)}">${by[k].sort((a, b) => a.name.localeCompare(b.name)).map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === S().headVoice ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</optgroup>`).join('')}</select><button class="btn" data-act="sayit">Hear it</button><span class="small muted">${gone && all.length ? 'The voice you chose is not on this device now, so the default is used. ' : ''}${all.length ? `This device offers ${all.length} English voice${all.length > 1 ? 's' : ''}.` : 'This device has not listed its voices, so choose an accent.'} The choice is for this device only.</span></div>`;
+  return `<div class="field" id="voicebox"><label for="s-headVoice">Voice</label><select id="s-headVoice" data-set="headVoice"><option value="">Default</option><optgroup label="Accent">${Object.entries(ACCENT_VOICES).map(([k, n]) => `<option value="accent:${k}" ${S().headVoice === 'accent:' + k ? 'selected' : ''}>${n}</option>`).join('')}</optgroup>${Object.keys(by).sort().map(k => `<optgroup label="${esc(k)}">${by[k].sort((a, b) => a.name.localeCompare(b.name)).map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === S().headVoice ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</optgroup>`).join('')}</select><button class="btn" data-act="sayit">Hear it</button><span class="small muted">${gone && all.length ? 'The voice you chose is not on this device now, so the default is used. ' : ''}${all.length ? `This device offers ${all.length} English voice${all.length > 1 ? 's' : ''}.` : 'This device has not listed its voices, so choose an accent.'} The voice is always at full volume; use the Volume slider in a lesson to set the Morse against it. For this device only.</span></div>`;
 }
 let voiceT = 0, voiceN = 0;
 const voiceDraw = () => { const o = $('#voicebox'); if (o && document.activeElement?.id !== 's-headVoice' && voices().length) o.outerHTML = voiceHtml(); };
@@ -1599,7 +1599,7 @@ function wordsHtml(dir = 'rx') {
   if (wordEx[dir]?.key !== key) wordEx[dir] = {key, ex: Core.makeWords(s.wordKind, 3, wordAllow(dir))};
   const ex = wordEx[dir].ex, what = s.wordKind === 'exch' ? 'exchanges' : s.wordKind === 'abbr' ? 'abbreviations' : 'words';
   const headCtl = rx && s.wordHead ? `<div class="field" style="margin-top:.5rem"><label for="s-headAuto">Hands-free pause</label><input type="range" id="s-headAuto" data-set="headAuto" min="0" max="10" step="1" value="${s.headAuto}"><output id="o-headAuto">${s.headAuto ? s.headAuto + ' s' : 'manual'}</output><span class="small muted">0 waits for you to tap Show answer. Above 0 reveals and moves on by itself.</span></div>
-    ${'speechSynthesis' in window ? `<label class="one" id="head-speak"${s.headAuto ? '' : ' hidden'}><input type="checkbox" data-set="headSpeak" ${s.headSpeak ? 'checked' : ''}><span>Speak the answer<span class="muted small">Reads each answer aloud after the pause</span></span></label>${s.headAuto && s.headSpeak ? voiceHtml() : ''}<div id="spkbox"><b>Voice check</b> <span class="muted small">(in this beta only)</span><div class="row" style="margin:.5rem 0"><button class="btn" data-act="sayplain">Plain voice</button><button class="btn" data-act="sayit">My voice</button></div><p id="saylog" class="small" role="status" style="min-height:2.5rem"></p><b>Speech check</b> <span class="muted small">(in this beta only) Two V's, a voice, then ten V's with a number on screen. Which ones are quiet?</span><div class="row" style="margin:.5rem 0">${['A', 'B', 'C', 'D'].map(v => `<button class="btn" data-act="spk" data-v="${v}">${v}</button>`).join('')}</div><div id="spkn" role="status" style="font-size:1.5rem;font-weight:700;min-height:2.25rem"></div></div>` : ''}` : '';
+    ${'speechSynthesis' in window ? `<label class="one" id="head-speak"${s.headAuto ? '' : ' hidden'}><input type="checkbox" data-set="headSpeak" ${s.headSpeak ? 'checked' : ''}><span>Speak the answer<span class="muted small">Reads each answer aloud after the pause</span></span></label>${s.headAuto && s.headSpeak ? voiceHtml() : ''}` : ''}` : '';
   return `<h2>Words and exchanges</h2><div class="panel">
     <div class="seg wrap" role="group" aria-label="What to ${rx ? 'copy' : 'send'}">${Object.entries(Core.WORDSETS).map(([k, v]) => `<button data-act="wordkind" data-v="${k}" aria-pressed="${s.wordKind === k}">${v.name}</button>`).join('')}</div>
     ${rx ? `<label class="one"><input type="checkbox" data-set="wordHead" ${s.wordHead ? 'checked' : ''}><span>Head copy<span class="muted small">Listen without typing, then show the answer and say whether you had it</span></span></label>${headCtl}
@@ -1853,45 +1853,30 @@ function startConf(dir) {
   stage.hidden = false; Audio_.noise(); if (dir === 'tx') openKey(txSink); nextGroup();
 }
 // Head copy: show the answer, then say whether it was right. With Hands-free pause > 0, reveals and moves on by itself.
-// An iPhone or iPad only lets a page speak later on if it first spoke in a tap, so Start speaks something silent
-function askSpeak() { try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u); } catch (e) {} }
-// Says a few words straight from a tap, and shows what the device reports
-function sayTest(own) {
-  const S_ = window.speechSynthesis, o = $('#saylog'), t0 = performance.now(), log = [], add = t => { log.push(`${((performance.now() - t0) / 1000).toFixed(1)} s ${t}`); if (o) o.textContent = `${head}. ${log.join(', ')}`; };
-  let type = 'none'; try { type = navigator.audioSession?.type || type; } catch (e) {}
-  const all = (() => { try { return S_.getVoices(); } catch (e) { return []; } })(), head = `${own ? 'My voice' : 'Plain'}: ${all.length} voices, ${voices().length} English; session ${type}; ${navigator.standalone ? 'Home Screen app' : 'browser'}; before: ${['speaking', 'pending', 'paused'].filter(k => S_[k]).join(' ') || 'idle'}`;
-  if (S_.paused) S_.resume(); const u = window.spkU = new SpeechSynthesisUtterance('Thanks for the call');
-  if (own) { pickVoice(u); u.volume = S().vol / 100; }
-  let any = false; for (const k of ['start', 'end', 'error']) u['on' + k] = e => { any = true; add(k === 'error' ? 'error ' + e.error : k); };
-  S_.speak(u); add('asked'); setTimeout(() => { if (!any) add(`no answer (${['speaking', 'pending', 'paused'].filter(k => S_[k]).join(' ') || 'idle'})`); }, 4000);
+// An iPhone or iPad only lets a page speak later on if it first spoke in a tap, so the first Start speaks something silent
+let spoke = false;
+function askSpeak() { if (!spoke) sayNow(' ', null, 0); }
+// While a voice speaks, an iPhone or iPad turns the rest of the app down by about 15 dB, and only brings it back about 2.6 seconds later
+// (measured from a recording; WebKit bug 278598). Nothing the page does shortens that, so the next Morse waits for it.
+let hushT = 0;
+const HUSH = APPLE_TOUCH ? 2900 : 0, hushed = () => Math.max(0, hushT - performance.now());
+// Only cancels when something is being said: in Safari, cancelling just before speaking can lose the new words too
+function stopSpeak() { try { const s = window.speechSynthesis; if (s && (s.speaking || s.pending)) { s.cancel(); hushT = performance.now() + HUSH; } } catch (e) {} }
+// The voice is always at full volume, because it is much quieter than the Morse. The volume slider then sets the Morse against it.
+function sayNow(text, done, volume = 1) {
+  try {
+    stopSpeak(); const u = window.lastSaid = pickVoice(new SpeechSynthesisUtterance(text)), over = () => { hushT = performance.now() + HUSH; done?.(); };      // kept in window.lastSaid: Safari can forget it, and then never says that it ended
+    u.volume = volume; u.onend = u.onerror = over; window.speechSynthesis.speak(u); hushT = performance.now() + HUSH; spoke = true;
+  } catch (e) { done?.(); }
 }
-// SPEECH CHECK, for this beta only. An iPad turns the Morse down around a voice; these are four ways of getting its loudness back.
-let spkRun = 0;
-async function speechCheck(way) {
-  const me = ++spkRun, wait = ms => new Promise(r => setTimeout(r, ms)), on = () => me === spkRun && !document.hidden && !lesson, show = t => { const o = $('#spkn'); if (o) o.textContent = t; };
-  const vee = async () => { const t = performance.now(); await Audio_.play([['V']], Core.timing(20, 20)); await wait(Math.max(0, 800 - (performance.now() - t))); };
-  const type = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (e) {} };
-  stopSpeak(); Audio_.on(); Mute.ask();
-  for (let i = 0; i < 2; i++) { if (!on()) return; show(`${way}: before`); await vee(); }
-  if (!on()) return; show(`${way}: voice`); Audio_.stop();
-  if (way === 'B' || way === 'C') { Mute.pause(); Audio_.tone?.pause(); try { await Audio_.ctx.suspend(); } catch (e) {} }
-  if (way === 'C') type('auto');
-  await new Promise(res => { const t = setTimeout(res, 6000), u = window.spkU = new SpeechSynthesisUtterance('this frequency is busy'); pickVoice(u); u.volume = S().vol / 100; u.onend = u.onerror = () => { clearTimeout(t); res(); }; window.speechSynthesis.speak(u); });
-  if (way === 'D') { Mute.pause(); Audio_.tone?.pause(); try { await Audio_.ctx.suspend(); } catch (e) {} await wait(300); }
-  if (way !== 'A') { Mute.ask(); Audio_.on(); }
-  for (let i = 1; i <= 10; i++) { if (!on()) return; show(`${way}: ${i}`); await vee(); }
-  if (on()) show(`${way}: done`);
-}
-// Only when something is being said: in Safari, cancelling just before speaking can lose the new words too
-function stopSpeak() { try { const s = window.speechSynthesis; if (s && (s.speaking || s.pending)) s.cancel(); } catch (e) {} }
 function speakAnswer(L, i) {
   if (!S().headSpeak || !('speechSynthesis' in window)) return Promise.resolve();
   const raw = L.items[i] || '', mean = Core.wordMeans(L.set, raw);
   const text = mean || raw.toLowerCase();      // what it means, or the word itself
   return new Promise(res => {
     let done = false; const fin = () => { if (!done) { done = true; clearTimeout(t); res(); } };
-    const t = setTimeout(fin, Math.max(2200, text.length * 140));
-    try { stopSpeak(); const u = new SpeechSynthesisUtterance(text); pickVoice(u); u.volume = S().vol / 100; u.onend = u.onerror = fin; window.speechSynthesis.speak(u); } catch (e) { fin(); }
+    const t = setTimeout(fin, Math.max(4000, text.length * 160));      // in case the device never says that it ended
+    sayNow(text, fin);
   });
 }
 // L.turn: which wait counts. Play again and Show now start a new one, so an earlier one no longer does anything.
@@ -1902,7 +1887,7 @@ async function headReveal(L, i) {
   if (lesson !== L || L.i !== i || L.phase !== 'answer' || L.ending) return;
   const k = L.turn = (L.turn || 0) + 1; L.phase = 'review'; drawLesson();
   if (S().headSpeak) await speakAnswer(L, i);
-  if (lesson === L && L.i === i && L.turn === k) headOn(L, S().headSpeak ? 1000 : 1800);
+  if (lesson === L && L.i === i && L.turn === k) headOn(L, S().headSpeak ? Math.max(1000, hushed() - groupPause() - 350) : 1800);
 }
 function headShow() { const L = lesson; if (!L?.head || L.ending || !['playing', 'answer'].includes(L.phase)) return; Audio_.stop(); stopSpeak(); if (handsFree(L)) { L.phase = 'answer'; return void headReveal(L, L.i); } L.phase = 'review'; drawLesson(); }
 function headMark(good) {
@@ -1934,7 +1919,7 @@ function nextGroup() {
     const i = L.i; L.begun = -1; L.phase = 'playing';
     L.tone = S().rxPitchVar ? Math.min(1000, Math.max(300, S().tone + Math.round((Math.random() * 2 - 1) * 140))) : S().tone;
     drawLesson();
-    const step = () => { if (lesson !== L || L.i !== i || L.phase !== 'playing' || L.begun === i) return; if (away() || L.paused) return void setTimeout(step, 250); playGroup(); }; setTimeout(step, 350);
+    const step = () => { if (lesson !== L || L.i !== i || L.phase !== 'playing' || L.begun === i) return; if (away() || L.paused) return void setTimeout(step, 250); if (hushed()) return void setTimeout(step, hushed()); playGroup(); }; setTimeout(step, 350);
   }
 }
 async function playGroup() {
@@ -2380,7 +2365,11 @@ const ACT = {
   type: d => type(d.v), submit: () => { if (!lesson?.ending && lesson?.typed.length && lesson.phase !== 'review') score(); }, hint,
   replay: () => { const L = lesson; if (L.phase === 'wait') return; holdNext(); stopSpeak(); L.paused = false; if (L.dir === 'rx' && L.phase !== 'review') { L.phase = 'playing'; L.reveal = 0; drawLesson(); playGroup(); } else {
     const hands = handsFree(L), i = L.i, k = hands ? L.turn = (L.turn || 0) + 1 : 0; if (hands) drawLesson();
-    Audio_.play(L.parts?.[i] || [L.groups[i]], lessonTiming(L), {tone: L.tone || S().tone}).then(() => { if (hands && lesson === L && L.i === i && L.turn === k) headOn(L, 1800); });      // hands-free waits until it was heard
+    const go = () => {      // hands-free waits for the iPad's volume to come back, and moves on only when this was heard
+      if (hands) { if (lesson !== L || L.i !== i || L.turn !== k) return; if (hushed() || L.paused || L.ending || away()) return void setTimeout(go, 150); }
+      Audio_.play(L.parts?.[i] || [L.groups[i]], lessonTiming(L), {tone: L.tone || S().tone}).then(() => { if (hands && lesson === L && L.i === i && L.turn === k) headOn(L, 1800); });
+    };
+    go();
   } },
   clear: () => { const L = lesson; keyer?.reset(); L.typed = []; L.pats = []; L.live = ''; L.times = []; L.mark = keyLog.length; drawLesson(); },
   next: () => { if (lesson?.phase === 'review') { Audio_.stop(); lesson.i++; nextGroup(); } },
@@ -2391,7 +2380,7 @@ const ACT = {
   padtest: openTest, testwpm: d => { setSendWpm(S().sendWpm + +d.v); drawTest(); },
   testswap: () => { db.set.swap = !db.set.swap; keyer?.reset(); save(); drawTest(); },
   free: openFree, freeclear: () => { free.text = ''; freshFist(free); keyer?.reset(); drawFree(); },
-  sayit: () => sayTest(true), sayplain: () => sayTest(false), spk: d => void speechCheck(d.v), snd: d => { Audio_.stop(); Audio_.on(); Audio_[d.v]([['K']], Core.timing(20, 20)); const o = $('#sndinfo'); setTimeout(() => { if (o) o.innerHTML = soundInfo(); }, 400); },
+  sayit: () => sayNow('Thanks for the call'), snd: d => { Audio_.stop(); Audio_.on(); Audio_[d.v]([['K']], Core.timing(20, 20)); const o = $('#sndinfo'); setTimeout(() => { if (o) o.innerHTML = soundInfo(); }, 400); },
   testtone: () => Audio_.play(Core.tokenize('CQ DE ' + (S().call || 'TEST'))),
   mwpm: d => { setSendWpm(S().sendWpm + +d.v); drawSpeed(); },
   // Spacing can never be faster than the letters. Spacing that was normal stays normal when the letters change.
@@ -2444,7 +2433,7 @@ document.addEventListener('input', e => {
     applySend();
   }
   if (!stage.hidden && (k === 'cw' || k === 'eff')) drawRxSpeed();
-  if (k === 'headVoice') { save(); stopSpeak(); try { const u = window.spkU = pickVoice(new SpeechSynthesisUtterance('Thanks for the call')); u.volume = S().vol / 100; speechSynthesis.speak(u); } catch (e) {} voiceN = 0; if (!voices().length) voiceWait(); return; }      // lets you hear it, and some devices list their voices only after that
+  if (k === 'headVoice') { save(); sayNow('Thanks for the call'); voiceN = 0; if (!voices().length) voiceWait(); return; }      // lets you hear it, and some devices list their voices only after that
   if (k === 'headAuto') { const sp = $('#head-speak'); if (sp) sp.hidden = !db.set.headAuto; }
   if (['callExtras', 'callLearned', 'wordHead', 'headSpeak', 'wordLearned', 'rxLadder', 'qsoMatch'].includes(k)) { touch('set.' + k); save(); syncSoon(); const y = scrollY; render(); scrollTo(0, y); return; }
   if (['noise', 'rxNoise', 'qrn', 'bandRx', 'tone'].includes(k)) Audio_.noise(); if (k === 'qrn' || k === 'noise') { const w = $('.bandd summary'); if (w) w.textContent = 'Band conditions: ' + bandWords(); } if (['noise', 'rxNoise', 'tone'].includes(k)) drawNoise(); if (k === 'vol') { Audio_.level(); drawVol(); }

@@ -127,6 +127,8 @@ On the Receive page, below the levels, pick one of three sets. The Send page has
 
 **Hands-free pause** appears when Head copy is on. At 0 you tap to see each answer. Above 0, the answer appears after that many seconds and the lesson goes on by itself, counting each one as right unless you tap **Missed it**. **Pause** holds the lesson. **Speak the answer** also reads out what it means.
 
+**Voice** sets who speaks. Choose an accent, or one of the voices your device offers; **Hear it** plays it. The voice is always at full volume, so use the Volume slider in a lesson to set the Morse against it. The choice is kept on each device. An iPhone or iPad offers only the voices that came with it, not Siri's or ones you downloaded. It also turns the Morse down for a few seconds around a voice, so the app waits for it to come back before the next one.
+
 **Only characters I've learned** is on to begin with, so there may be few words at the first levels.
 
 Typed answers count toward each character's results. Head copy keeps a score for the lesson only. Neither one passes a level.
