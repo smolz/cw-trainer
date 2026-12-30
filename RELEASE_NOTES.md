@@ -8,6 +8,7 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 
 | Version | Date | Main change |
 |---|---|---|
+| [1.2.1](#121) | In progress | Fixes from a review of 1.2.0 |
 | [1.2.0](#120) | Dec 29, 2026 | Scan to sync inside the app, signal-to-noise readout, Escape key |
 | [1.1.0](#110) | Dec 29, 2026 | Themes, band conditions, words, contest pileup and practice log |
 | [1.0.1](#101) | Dec 29, 2026 | Weak character lessons and lesson pace fixed |
@@ -42,6 +43,33 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 | [0.2.0](#020) | Dec 20, 2026 | AI partner through the server |
 | [0.1.1](#011) | Dec 20, 2026 | Sync settings and tablet layout |
 | [0.1.0](#010) | Dec 20, 2026 | First version |
+
+## 1.2.1
+
+In progress
+
+Fixes from an outside review of 1.2.0.
+
+**Lessons and QSOs**
+
+- Leaving the app right after an answer no longer plays the next group while it is out of sight. The group, or your partner's reply in a QSO, now waits until you are back.
+- In a Brass Knuckle Gang QSO, `EN EN` is accepted as the answer to `PROPER R?`.
+- `TNX RPT`, `TU RPT`, `FB RPT` and similar are read as thanks for the report. `RPT`, `PSE RPT` and `AGN` still ask for a repeat.
+- A chat with your own words ends when `SK` or `E E` is followed by call signs or `K`, and `73 DEGREES` or `73 YRS` no longer ends it.
+
+**Screen**
+
+- On phones, the last button in Band noise and Text size was partly cut off. A row of buttons that does not fit now goes on to a second row. This was also checked with the larger text sizes, where other rows and two pages were too wide.
+
+**Progress and settings**
+
+- Importing a progress file brings back a practice log that was cleared after the file was made.
+- A damaged progress file no longer changes anything while the app says "Nothing was changed". Damaged entries in an otherwise good file are skipped.
+- Out-of-range values from a file or another device are refused for more settings, such as the pileup size and volume.
+
+**Server**
+
+- A space at the end of the address in `ai.json` is ignored. A broken-off answer from the AI service, or a wrong address, now gives a clear message.
 
 ## 1.2.0
 December 29, 2026

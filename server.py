@@ -15,6 +15,7 @@ Phones and tablets need HTTPS to install the app and run it offline.
 """
 import argparse
 import hmac
+import http.client
 import json
 import os
 import re
@@ -57,11 +58,12 @@ def ask_ai(data: Path, messages: list) -> str:
     conf = dict(AI_DEFAULT)
     try:
         conf.update({"extra": {}, **json.loads((data / "ai.json").read_text(encoding="utf-8"))})
-        if not (isinstance(conf["extra"], dict) and isinstance(conf["model"], str) and re.match(r"https?://[^\s/]", str(conf["url"]))):
+        conf["url"] = conf["url"].strip()      # a pasted address often ends in a space
+        if not (isinstance(conf["extra"], dict) and isinstance(conf["model"], str) and conf["model"].strip() and re.fullmatch(r"https?://[^\s/]\S*", conf["url"])):
             raise ValueError
     except FileNotFoundError:
         pass
-    except (OSError, ValueError, TypeError):
+    except (OSError, ValueError, TypeError, AttributeError):
         raise AiError(503, "The server's ai.json file is not valid.") from None
     body = json.dumps({"model": conf["model"], "messages": messages, **conf["extra"]}).encode()
     for attempt in (1, 2):
@@ -83,7 +85,7 @@ def ask_ai(data: Path, messages: list) -> str:
                 raise AiError(502, "The AI provider is busy.") from None
         except (KeyError, IndexError, ValueError, TypeError):
             raise AiError(502, "The AI provider sent a reply this server could not read.") from None
-        except OSError:                    # no internet, DNS failure or timeout
+        except (OSError, http.client.HTTPException):      # no internet, DNS failure, timeout, or an answer that broke off
             if attempt == 2:
                 raise AiError(504, "The server could not reach the AI provider.") from None
         time.sleep(1)
