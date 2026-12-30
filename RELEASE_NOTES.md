@@ -55,7 +55,7 @@ Fixes from an outside review of 1.2.1.
 
 - In Exchanges, you can now mark the first character of a later word as missed. The **Missed one** button always counts. With a keyboard, the first Space between two words is just a space, and a second one means missed. Before, both did nothing there.
 - **Clear** in a sending lesson also clears the dits and dahs on screen and the timing. Before, the Timing line could describe what you sent before Clear. The line also no longer goes missing in a long sending session.
-- On an iPhone or iPad, the answer after a mistake stays on screen until you have tapped to turn the sound back on.
+- On an iPhone or iPad, the answer after a mistake stays on screen until you have tapped to turn the sound back on, and the screen says so.
 
 **QSOs**
 

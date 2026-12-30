@@ -1390,7 +1390,7 @@ const setChars = cs => cs.map(c => Core.PROSIGNS.includes(c) ? `<span style="tex
 let tab = 'rx', custom = {rx: null, tx: null}, qsoSetup = {type: 'pota', youRun: false}, lesson = null, qso = null, note = '';
 
 /* ---------- help ---------- */
-const APP_VERSION = '1.2.2-beta.1';      // shown at the bottom of Settings; raise it for each release
+const APP_VERSION = '1.2.2-beta.2';      // shown at the bottom of Settings; raise it for each release
 if (APP_VERSION.includes('beta')) { document.title = 'CW Trainer beta'; document.querySelector('meta[name=apple-mobile-web-app-title]').content = document.title; }      // the name under the icon on an iPhone or iPad
 let backTo = 'rx', helpAt = '';
 // What the browser says about the sound, for finding out why there is none
@@ -1848,7 +1848,7 @@ function drawLesson() {
   let mid;
   // After answering, codes go under their own letters: the right ones (After I answer, While it plays, Show code, or a sending mistake), and under "You sent" what was keyed
   const under = i => L.shown.has(i) || (rx ? S().rxShow !== 'off' : bad);
-  if (review) mid = `<div class="chars${size}">${inWordsOf(L.res.res.map((r, i) => chrCode(r.sent, r.ok && !L.hinted.has(i) ? 'ok' : 'no miss', under(i) && Core.MORSE[g[i]])))}</div>${means ? `<p class="muted means" style="margin:0">${esc(means)}</p>` : ''}${bad ? `<div class="muted">${rx ? 'You copied' : 'You sent'}</div><div class="chars mid${size}">${L.typed.length ? inWordsOf(L.typed.map((c, i) => chrCode(c === '#' ? '■' : c, '', !rx && L.pats[i]))) : '–'}</div>${!rx ? timingHtml(L.times?.[L.res.res.findIndex(x => !x.ok)] || L.times?.at(-1)) : ''}` : ''}`;
+  if (review) mid = `${lost ? `<div class="muted" role="status">${TAP}</div>` : ''}<div class="chars${size}">${inWordsOf(L.res.res.map((r, i) => chrCode(r.sent, r.ok && !L.hinted.has(i) ? 'ok' : 'no miss', under(i) && Core.MORSE[g[i]])))}</div>${means ? `<p class="muted means" style="margin:0">${esc(means)}</p>` : ''}${bad ? `<div class="muted">${rx ? 'You copied' : 'You sent'}</div><div class="chars mid${size}">${L.typed.length ? inWordsOf(L.typed.map((c, i) => chrCode(c === '#' ? '■' : c, '', !rx && L.pats[i]))) : '–'}</div>${!rx ? timingHtml(L.times?.[L.res.res.findIndex(x => !x.ok)] || L.times?.at(-1)) : ''}` : ''}`;
   else if (rx) mid = `<div class="chars${size}">${inWordsOf(L.typed.map(c => chr(c)))}<span class="cursor"></span></div><div class="muted" role="status">${lost ? TAP : L.phase === 'playing' ? 'Listen' : 'What did you hear?'}</div>`;
   else mid = `<div class="chars">${g.map((c, i) => chr(c, i < L.typed.length ? (L.typed[i] === c ? 'ok' : 'no') : '')).join('')}</div><div class="muted">Send this</div><div class="livecode" aria-live="off">${L.live ? codeHtml(L.live) : L.pats?.at(-1) && L.phase === 'answer' ? codeHtml(L.pats.at(-1)) : ''}</div>`;
   // Dits and dahs to show: any asked for with Show code, as each plays (While it plays), after answering (After I answer), and the right ones after a sending mistake
@@ -2118,7 +2118,7 @@ function drawCodes() {
 }
 function saveLog() { document.querySelectorAll('[data-log]').forEach(i => { if (qso) qso.log[i.dataset.log] = i.value; }); }
 function statusQ() {
-  const e = $('#qstat'), h = $('#qhint'), q = qso; if (!q) return; if (e) e.textContent = lost ? TAP : q.status;
+  const e = $('#qstat'), h = $('#qhint'), q = qso; if (!q) return; if (e) e.textContent = q.ending ? 'Paused' : lost ? TAP : q.status;
   // The hint stays on and follows the QSO. It waits while they send, because it can contain what you are meant to copy.
   if (h) h.textContent = q.e.done ? 'Nothing more. The QSO is finished.' : /^(They are|Waiting)/.test(q.status) ? 'Listen…' : q.e.suggest(q.air.filter(x => x.who === 'them').pop()?.t);
   const m = $('#qmean'), t = h?.textContent || ''; if (m) m.textContent = /^(Listen|Nothing)/.test(t) ? '' : Core.plain(t) + (t.includes('<') ? ' (Letters in < > are sent as one character, with no gap.)' : '');
