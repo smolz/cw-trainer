@@ -8,7 +8,7 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 
 | Version | Date | Main change |
 |---|---|---|
-| [1.2.3](#123) | In progress | Fixes and speedups from a review of 1.2.2 |
+| [1.2.3](#123) | Dec 30, 2026 | Fixes and speedups from a review of 1.2.2 |
 | [1.2.2](#122) | Dec 30, 2026 | Fixes from a review of 1.2.1 |
 | [1.2.1](#121) | Dec 29, 2026 | Fixes from a review of 1.2.0 |
 | [1.2.0](#120) | Dec 29, 2026 | Scan to sync inside the app, signal-to-noise readout, Escape key |
@@ -48,7 +48,7 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 
 ## 1.2.3
 
-In progress
+December 30, 2026
 
 Fixes and speedups from an outside review of 1.2.2.
 
