@@ -8,7 +8,7 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 
 | Version | Date | Main change |
 |---|---|---|
-| [1.2.1](#121) | In progress | Fixes from a review of 1.2.0 |
+| [1.2.1](#121) | Dec 29, 2026 | Fixes from a review of 1.2.0 |
 | [1.2.0](#120) | Dec 29, 2026 | Scan to sync inside the app, signal-to-noise readout, Escape key |
 | [1.1.0](#110) | Dec 29, 2026 | Themes, band conditions, words, contest pileup and practice log |
 | [1.0.1](#101) | Dec 29, 2026 | Weak character lessons and lesson pace fixed |
@@ -46,7 +46,7 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 
 ## 1.2.1
 
-In progress
+December 29, 2026
 
 Fixes from an outside review of 1.2.0.
 
