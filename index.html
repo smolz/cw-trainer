@@ -68,19 +68,19 @@ p{margin:0 0 .75rem} .muted{color:var(--muted)} .small{font-size:.88rem}
 .btn.main{background:var(--brass-fill);border-color:var(--brass-fill);color:var(--on-brass);font-weight:650}
 .btn.plain{background:none;border-color:transparent;color:var(--brass);padding:.625rem .5rem;text-decoration:underline;text-underline-offset:3px}
 .btn[disabled]{opacity:.5;cursor:default}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:.5rem;overflow:hidden;background:var(--panel)}
+.seg{display:inline-flex;flex-wrap:wrap;max-width:100%;border:1px solid var(--line);border-radius:.5rem;overflow:hidden;background:var(--panel)}
 .seg button{border:0;background:none;padding:.5625rem 1rem;min-height:2.75rem;white-space:nowrap}
 .plog>div{display:grid;grid-template-columns:6.5rem 1fr auto auto;gap:.25rem .75rem;padding:.4rem 0;border-top:1px solid var(--line);align-items:baseline} .plog>div:first-child{border-top:0} .plog b{font-family:var(--mono)} @media (max-width:480px){.plog>div{grid-template-columns:1fr auto}}
 .pairbox{display:flex;flex-wrap:wrap;gap:1rem 1.25rem;align-items:center;margin-bottom:.75rem} .pairbox>div{flex:1 1 15rem} .cam{display:block;width:100%;max-width:26rem;aspect-ratio:4/3;object-fit:cover;background:#000;border-radius:.625rem} .qr{width:min(13rem,70vw);border-radius:.5rem;flex:none} .pin,.pinin,#pairpin{font-family:var(--mono);font-weight:700;letter-spacing:.06em} .pin{font-size:2rem} #pairpin{font-size:1.375rem;width:9.5rem} .byhand{margin-top:.75rem} .byhand summary{cursor:pointer;padding:.625rem 0;color:var(--muted)}
 #update{position:fixed;left:.75rem;right:.75rem;bottom:calc(4.75rem + env(safe-area-inset-bottom));max-width:30rem;margin:0 auto;z-index:5;display:flex;align-items:center;gap:.625rem;padding:.75rem;background:var(--panel);color:var(--ink);border:2px solid var(--brass);border-radius:14px} #update>span{flex:1} #update .small{display:block} body.busy>#update{display:none}
 .bandd{margin-top:1.25rem} .bandd summary{cursor:pointer;font-weight:650;padding:.625rem 0;min-height:2.75rem}
-.opt{display:flex;flex-direction:column;align-items:flex-start;gap:.375rem;margin-top:.75rem} .opt .seg{max-width:100%} @media (max-width:359px){.opt .seg button{padding:.5rem .5rem;font-size:.9375rem}}
+.opt{display:flex;flex-direction:column;align-items:flex-start;gap:.375rem;margin-top:.75rem} @media (max-width:480px){.seg:not(.wrap) button{flex:1 1 auto}} @media (max-width:359px){.opt .seg button{padding:.5rem .5rem;font-size:.9375rem}}      /* a row of buttons that does not fit goes on to a second row */
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
 .seg.wrap{display:flex;flex-wrap:wrap;gap:.375rem;border:0;background:none;overflow:visible} .seg.wrap button{border:1px solid var(--line);border-radius:.5rem;background:var(--panel);min-height:2.25rem;padding:.3125rem .625rem;font-size:.9375rem} .callg .btn{min-height:2.25rem;padding:.3125rem .75rem} .seg.wrap button[aria-pressed=true]{background:var(--ink)}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);
   padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav div{max-width:47.5rem;margin:0 auto;display:flex}
-nav button{flex:1;border:0;background:none;padding:1.125rem 2px;font-size:.92rem;color:var(--muted);border-top:3px solid transparent}
+nav button{flex:1;min-width:0;border:0;background:none;padding:1.125rem 2px;font-size:min(.92rem,4.6vw);color:var(--muted);border-top:3px solid transparent}
 nav button[aria-current=page]{color:var(--ink);font-weight:650;border-top-color:var(--brass-fill)}
 
 /* levels */
@@ -189,7 +189,7 @@ input[type=checkbox]{width:1.375rem;height:1.375rem;accent-color:var(--brass-fil
 .qso .nz.sn{flex-direction:column;align-items:stretch;gap:0}
 .nz{display:flex;align-items:center;gap:.625rem;flex:1 1 11.25rem;min-height:2.75rem} .nz span{white-space:nowrap}
 .both{display:flex;gap:.625rem 1.125rem;flex-wrap:wrap}
-@media (max-width:480px){.both{gap:.5rem;flex-wrap:nowrap;justify-content:space-between;width:100%} .both .theirs{gap:2px} .both .theirs .btn{min-width:2.375rem} .both .theirs output{min-width:0} .both .theirs span{font-size:.8rem}}
+@media (max-width:480px){.both{gap:.5rem;justify-content:space-between;width:100%} .both .theirs{gap:2px} .both .theirs .btn{min-width:2.375rem} .both .theirs output{min-width:0} .both .theirs span{font-size:.8rem}}
 .theirs{display:flex;align-items:center;gap:.5rem;flex:none;text-align:center} .theirs .btn{font-size:1.3rem;line-height:1;min-width:2.75rem;padding:.5rem}
 .theirs span,.theirs output{display:block;white-space:nowrap;line-height:1.25} .theirs output{font:700 1.05rem var(--mono);min-width:5.75rem}
 .dock{position:sticky;bottom:0;background:var(--bg);box-shadow:-.5rem 0 0 var(--bg),.5rem 0 0 var(--bg);padding:2px 0 .375rem;z-index:1} .dock .pads{margin-top:.25rem} .dock .pad{height:clamp(6rem,17vh,11.25rem)} .qso>.panel[role]{margin-top:.5rem} .qso .panel{padding:.75rem;margin-bottom:.625rem} .qso .logf{grid-template-columns:repeat(auto-fit,minmax(5.5rem,1fr))}
@@ -515,10 +515,10 @@ const Core = (() => {
   // Whether a transmission says goodbye or roger. Only whole words count, so KEENE, TULSA or ASK is not a goodbye. Words run together,
   // such as RTU73, count too, and a transmission sent with no spaces at all is searched as one string.
   // 73 as a goodbye, and not part of a longer number (IC 7300) or a temperature (73 F)
-  const bye73 = t => /(^|[^0-9])73(?![0-9])(?!\s*(F|FT|DEG|W)(\s|$))/.test(t);
-  // The end of a chat: 73, or SK or E E as the last thing sent
-  const chatOver = raw => {
-    const t = raw.toUpperCase().replace(/[<>.,=]/g, ' ').trim(), w = t.split(/\s+/);
+  const bye73 = t => /(^|[^0-9])73(?![0-9])(?!\s*(F|FT|FEET|DEG|DEGS|DEGREES|W|WATTS|YR|YRS|YEARS|MPH|PCT)(\s|$))/.test(t);
+  // The end of a chat: 73, or SK or E E as the last thing sent apart from call signs and K
+  const chatOver = (raw, ...calls) => {
+    const t = noCalls(raw.toUpperCase().replace(/[<>.,=]/g, ' '), ...calls).replace(/(\s+(DE|KN?|BK|AR))+\s*$/, '').trim(), w = t.split(/\s+/);
     return bye73(t) || /(^|\s)E\s+E$/.test(t) || (w.length === 1 && t.length > 8 ? /(SK|EE)$/ : /^(TU|TNX|TKS|GL|ES|CUL)*(SK|EE)$/).test(w[w.length - 1]);
   };
   function signs(raw, ...calls) {
@@ -567,8 +567,8 @@ const Core = (() => {
     }
     // A request for a repeat: AGN, RPT, or a short transmission with a question mark
     request(t) {
-      // Not in "CU AGN" (see you again) or "TNX FER RPT" (thanks for the report)
-      if (!/AGN|RPT/.test(t.replace(/CU(L|LTR)?AGN/g, ' ').replace(/(TU|TNX|TKS)(FER|FR)(UR|THE)?RPT/g, ' ')) && !(t.includes('?') && t.length <= 14)) return null;
+      // Not in "CU AGN" (see you again), or where RPT means report: "TNX FER UR RPT", "FB RPT"
+      if (!/AGN|RPT/.test(t.replace(/CU(L|LTR)?AGN/g, ' ').replace(/(TU|TNX|TKS|TKU|FB|FER|GUD|GD|NICE|SOLID|UR|THE)RPT/g, ' ')) && !(t.includes('?') && t.length <= 14)) return null;
       const p = this.p, has = r => r.test(t);
       if (has(/NAME|OP/)) return `${p.name} ${p.name}`;
       if (has(/STATE|QTH|(^|[^R])ST\?/)) return this.type === 'rag' ? `${p.qth} ${p.state}` : `${p.state} ${p.state}`;
@@ -625,7 +625,7 @@ const Core = (() => {
         if (this.over < 2) { const s = this.overs()[this.over++]; if (this.over === 2) this.phase = 'bye'; return {say: s}; }
       }
       if (this.youRun && !this.proper(t) && this.asked++ < 1) return {say: 'PROPER R?'};
-      if (this.youRun) return bye || roger ? {say: '73 E E', done: true} : {say: '?'};
+      if (this.youRun) return bye || roger || this.type === 'bkg' && this.proper(t) ? {say: '73 E E', done: true} : {say: '?'};      // EN EN alone is a roger there
       const miss = this.missing(this.hear(t)); if (miss && this.asked++ < 2) return {say: miss};
       this.phase = 'bye';
       return {say: this.type === 'sst' || this.type === 'fd' ? `TU ${p.call} ${{sst:'SST', fd:'FD'}[this.type]}` : `<BK> ${this.rgr} TU ${this.type === 'pota' ? m.state + ' ' : ''}73 DE ${p.call} E E`};
@@ -949,7 +949,7 @@ const DEFAULTS = {
 };
 const merge = (d, s) => { const o = {...d}; for (const k in s || {}) o[k] = d[k] && typeof d[k] === 'object' && !Array.isArray(d[k]) ? merge(d[k], s[k]) : s[k]; return o; };
 // Limits for numbers from a file, from sync or from storage. Wider than the sliders, but nothing here can break the sound or a lesson.
-const LIMITS = {cw: [1, 100], eff: [1, 100], sendWpm: [1, 100], sendEff: [1, 100], tone: [100, 3000], groups: [1, 500], maxLen: [1, 20], pileSize: [1, 12], textSize: [50, 300], pass: [1, 100]};
+const LIMITS = {cw: [1, 100], eff: [1, 100], sendWpm: [1, 100], sendEff: [1, 100], tone: [100, 3000], groups: [1, 500], maxLen: [1, 20], pileSize: [1, 7], qsoCw: [0, 100], qsoWpm: [0, 100], vol: [0, 100], noise: [0, 100], rxNoise: [0, 100], qrn: [0, 100], missWait: [0, 60], textSize: [50, 300], pass: [1, 100]};
 const inLimits = (k, v) => Number.isFinite(v) && v >= (LIMITS[k]?.[0] ?? 0) && v <= (LIMITS[k]?.[1] ?? Infinity);
 let db, saveFailed = false;
 // A page opened as a file: Chrome (seen in version 158) now and then gives it another, empty storage, and the right one again after a reload.
@@ -997,7 +997,19 @@ function fromDoc(d) {
   if (Object.keys(extra).length) db.extra = extra; else delete db.extra;
   save();
 }
-const goodDoc = d => d && typeof d === 'object' && Number.isFinite(d.epoch) && d.stats?.rx && d.stats?.tx && d.best?.rx && d.best?.tx && d.latest && typeof d.latest === 'object';
+const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x), isTwo = e => Array.isArray(e) && e.length === 2 && e.every(Number.isFinite), areTwos = a => Array.isArray(a) && a.every(isTwo);
+// True for a progress document. Damaged entries inside it are dropped, so that the rest can be used.
+const goodDoc = d => {
+  if (!isObj(d) || !Number.isFinite(d.epoch) || !isObj(d.latest) || !['rx', 'tx'].every(x => isObj(d.stats?.[x]) && isObj(d.best?.[x]))) return false;
+  const drop = (o, ok) => { for (const k in o) if (!ok(o[k])) delete o[k]; };
+  drop(d.latest, e => Array.isArray(e) && e.length === 2 && Number.isFinite(e[1]));
+  for (const x of ['rx', 'tx']) {
+    drop(d.stats[x], c => isObj(c) && areTwos(c.r) && (c.m === undefined || areTwos(c.m)) && isObj(c.c) && Object.values(c.c).every(isTwo) && isObj(c.x) && Object.values(c.x).every(m => isObj(m) && Object.values(m).every(Number.isFinite)));
+    drop(d.best[x], isObj); for (const o in d.best[x]) { drop(d.best[x][o], isObj); for (const l in d.best[x][o]) drop(d.best[x][o][l], Number.isFinite); }
+  }
+  if (d.log !== undefined) d.log = Array.isArray(d.log) ? d.log.filter(e => isObj(e) && e.id && Number.isFinite(e.t)) : [];
+  return true;
+};
 let joined = false;      // just connected, so Settings on screen have to be drawn again
 let syncMsg = '', syncing = false, syncAgain = false, syncT = 0;
 const syncSoon = (ms = 3000) => { clearTimeout(syncT); syncT = setTimeout(sync, ms); };
@@ -1367,7 +1379,7 @@ const setChars = cs => cs.map(c => Core.PROSIGNS.includes(c) ? `<span style="tex
 let tab = 'rx', custom = {rx: null, tx: null}, qsoSetup = {type: 'pota', youRun: false}, lesson = null, qso = null, note = '';
 
 /* ---------- help ---------- */
-const APP_VERSION = '1.2.0';      // shown at the bottom of Settings; raise it for each release
+const APP_VERSION = '1.2.1';      // shown at the bottom of Settings; raise it for each release
 if (APP_VERSION.includes('beta')) { document.title = 'CW Trainer beta'; document.querySelector('meta[name=apple-mobile-web-app-title]').content = document.title; }      // the name under the icon on an iPhone or iPad
 let backTo = 'rx', helpAt = '';
 // What the browser says about the sound, for finding out why there is none
@@ -1714,7 +1726,8 @@ const groupPause = () => Math.max(650, rxTiming().wordGap * 1000 - 430);
 function nextGroup() {
   const L = lesson; L.typed = []; L.pats = []; L.shown = new Set(); L.hinted = new Set(); L.res = null; L.live = ''; L.reveal = 0; L.heard = null; L.tap = null; L.times = []; L.mark = keyLog.length;
   if (L.i >= L.groups.length) return finish();
-  if (L.dir === 'tx') { L.phase = 'answer'; if (keyer) keyer.reset(); drawLesson(); } else { const i = L.i; L.begun = -1; L.phase = 'playing'; drawLesson(); setTimeout(() => { if (lesson === L && L.i === i && L.phase === 'playing' && L.begun !== i) playGroup(); }, 350); }
+  if (L.dir === 'tx') { L.phase = 'answer'; if (keyer) keyer.reset(); drawLesson(); } else { const i = L.i; L.begun = -1; L.phase = 'playing'; drawLesson();
+    const step = () => { if (lesson !== L || L.i !== i || L.phase !== 'playing' || L.begun === i) return; if (away()) return void setTimeout(step, 250); playGroup(); }; setTimeout(step, 350); }
 }
 async function playGroup() {
   const L = lesson, i = L.i; if (L.ending) return; L.begun = i; const playing = Audio_.play(L.parts?.[i] || [L.groups[i]]);
@@ -1766,8 +1779,9 @@ function autoNext(L) {
   tick();
 }
 const holdNext = () => { const L = lesson; if (L?.phase === 'review' && L.auto !== null && L.auto !== undefined) { L.auto = null; const b = $('[data-act=next]'); if (b) b.textContent = 'Next'; } };
-// Does something a little later in the same group, but not while "Stop this lesson?" is on screen
-function later(L, phase, ms, go) { const i = L.i, step = () => { if (lesson !== L || L.i !== i || L.phase !== phase) return; if (L.ending) return void setTimeout(step, 250); go(); }; setTimeout(step, ms); }
+// Does something a little later in the same group, but not while "Stop this lesson?" is on screen or the app is out of sight
+const away = () => document.hidden || !!lost;      // another app or tab is in front, or the sound waits for a tap: nothing new may start, because no one would hear it
+function later(L, phase, ms, go) { const i = L.i, step = () => { if (lesson !== L || L.i !== i || L.phase !== phase) return; if (L.ending || away()) return void setTimeout(step, 250); go(); }; setTimeout(step, ms); }
 function score() {
   const L = lesson, g = L.groups[L.i]; if (L.phase === 'review') return; if (L.phase === 'playing') Audio_.stop();
   const a = Core.align(g, L.typed), ms = responseMs(L); L.res = a; let ok = !a.extra;
@@ -2014,7 +2028,7 @@ function over() {
 }
 function replySoon(q, say) {
   q.busy = true; q.status = 'They are about to reply'; statusQ();
-  setTimeout(() => { if (qso !== q) return; q.busy = false; if (q.buf) { q.held = say; armOver(); } else partnerSends(say); }, 700);
+  const step = () => { if (qso !== q) return; if (away()) return void setTimeout(step, 250); q.busy = false; if (q.buf) { q.held = say; armOver(); } else partnerSends(say); }; setTimeout(step, 700);
 }
 async function aiCall(msgs) {
   const s = S(), own = !!s.aiUrl, ac = new AbortController(), t = setTimeout(() => ac.abort(), own ? 60000 : 40000);
@@ -2037,13 +2051,13 @@ async function askAi(t, plan) {
     const a = await aiCall(q.msgs); if (qso !== q) return;
     if (Core.aiOk(q.e, a)) { say = q.e.p.rst === '5NN' ? a.replace(/\b599\b/g, '5NN') : a; if (q.e.done && !/73|E ?E|TU|SK/.test(a)) q.e.done = false; if (q.e.type !== 'rag' && q.e.phase === 'bye' && /\?$/.test(a)) q.e.phase = 'ex'; } else q.swaps = (q.swaps || 0) + 1;
   } catch (e) { if (qso !== q) return; q.ai = false; q.aiNote = `${e.message} The built-in partner is answering.`; drawQso(); }
-  say = say || plan; q.busy = false; if (say) q.msgs.push({role: 'assistant', content: Core.aiIn(say)});
+  say = say || plan; while (away()) { await new Promise(r => setTimeout(r, 250)); if (qso !== q) return; } q.busy = false; if (say) q.msgs.push({role: 'assistant', content: Core.aiIn(say)});
   if (q.buf) { q.held = say; return armOver(); } say ? partnerSends(say) : yourTurn();
 }
 // Keeps the built-in partner in step while the AI talks, for hints, the log check and taking over. A ragchew runs until you send 73.
 function planned(e, t) {
   if (e.type !== 'rag' || e.over < 1 || e.phase === 'bye' || /QRS/.test(Core.compact(t).split(e.p.call).join(' ').split(e.me.call).join(' '))) return e.receive(t);
-  if (Core.chatOver(t)) { e.over = 2; e.phase = 'bye'; return {say: e.last = e.overs()[1]}; }
+  if (Core.chatOver(t, e.p.call, e.me.call)) { e.over = 2; e.phase = 'bye'; return {say: e.last = e.overs()[1]}; }
   e.chat = (e.chat || 0) + 1; return {say: e.last = e.overs()[0]};
 }
 const LABEL = {call: 'Call', rst: 'Report', state: 'State', ref: 'Summit', name: 'Name', class: 'Class', section: 'Section', number: 'Number', bkg: 'BKG number', qth: 'QTH'};
@@ -2191,15 +2205,17 @@ document.addEventListener('input', e => {
   save(); syncSoon();
 });
 document.addEventListener('change', async e => {
-  if (e.target.id !== 'file' || !e.target.files[0]) return;
+  if (e.target.id !== 'file' || !e.target.files[0]) return; const before = JSON.stringify(db);
   try {
     const j = JSON.parse(await e.target.files[0].text()); if (!goodDoc(j)) throw 0;
     // A file is always added to what is here, whatever was erased before or since. That differs from sync, where erasing wins on every device.
+    // The same for a log that was cleared since: the date it was cleared goes back to just before the file's first contact
+    const first = Math.min(...(j.log || []).map(e => e.e || e.t)); if (first <= db.set.logFrom) { db.set.logFrom = first - 1; touch('set.logFrom'); }
     const other = j.epoch !== db.epoch; fromDoc(Core.mergeDoc(toDoc(), {...j, epoch: db.epoch}));
     // Erasing also set the levels back, with a newer date than the file's, so those are raised to the file's here
     if (other) for (const k in j.latest) { const [a, x, o] = k.split('.'), v = j.latest[k][0]; if (a === 'level' && levelOk(x, o, v) && v > db.level[x][o]) { db.level[x][o] = v; touch(k); } }
     save(); custom = {rx: null, tx: null}; note = 'Progress added to what was here.'; syncSoon(200);
-  } catch (x) { note = 'That file is not a CW Trainer progress file. Nothing was changed.'; }
+  } catch (x) { db = JSON.parse(before); note = 'That file is not a CW Trainer progress file. Nothing was changed.'; }
   render();
 });
 // Escape does what the Stop, End or Close button does. In the question that follows, it keeps going. In a text box it leaves the box first.
