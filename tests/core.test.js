@@ -106,6 +106,10 @@ T('confusions and dedicated contrast groups', () => {
   }
   const singles = C.makeConfGroups(pairs, [1, 1, 1, 1], rng);
   assert(singles.every(g => g.length === 1 && ['H', '5', 'B', '6'].includes(g[0])));
+  // Once both characters of a pair have 20 clean tries in a row, the pair leaves the list
+  for (let i = 0; i < 20; i++) { C.record(st, 'H', true, 'H', 'a', 40 + i); C.record(st, '5', true, '5', 'b', 40 + i); }
+  const after = C.confusions(st, C.ALL, 2, 6);
+  assert.equal(after.length, 1); assert.equal(after[0].a, 'B'); assert.equal(after[0].b, '6');
 });
 T('fistStats computes WPM, dah:dit ratio and letter/word gaps', () => {
   assert.equal(C.fistStats([]), null);
