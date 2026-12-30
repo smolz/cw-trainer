@@ -76,6 +76,8 @@ Groups start at one character and climb to five, then vary at random. 90% passes
 
 **Single letters only** sends one character at a time. To work on a single letter, turn it on, pick the letter under **Build your own drill**, and start the drill.
 
+**Vary pitch between groups** moves each group up or down by as much as 140 Hz, so you do not get used to one tone. Play again keeps the pitch of the group.
+
 ### During a lesson
 
 ![A lesson after a mistake, with the right answer and its code above what was typed](docs/images/receive-lesson.png)
@@ -113,7 +115,7 @@ If it feels too fast, lower the spacing first and keep the letters fast. Slow le
 
 ![Words and exchanges on the Receive page](docs/images/words.png)
 
-On the Receive page, below the levels, pick one of three sets:
+On the Receive page, below the levels, pick one of three sets. The Send page has the same sets to send.
 
 | Set | What you copy |
 |---|---|
@@ -123,9 +125,15 @@ On the Receive page, below the levels, pick one of three sets:
 
 **Head copy** asks for no typing. Listen, say it to yourself, show the answer, and mark it **Got it** or **Missed it**. With a keyboard, Enter shows the answer and then means got it, and Space means missed it.
 
+**Hands-free pause** appears when Head copy is on. At 0 you tap to see each answer. Above 0, the answer appears after that many seconds and the lesson goes on by itself, counting each one as right unless you tap **Missed it**. **Pause** holds the lesson. **Speak the answer** also reads out what it means.
+
 **Only characters I've learned** is on to begin with, so there may be few words at the first levels.
 
 Typed answers count toward each character's results. Head copy keeps a score for the lesson only. Neither one passes a level.
+
+### Speed ladder
+
+Turn on **Speed ladder** for typed words or for call signs. The lesson starts at your character speed, goes up 1 wpm after two right in a row, and down 1 after a miss. The score screen shows the fastest speed you copied, and your best so far. Your speed settings do not change.
 
 ## 6. Call signs
 
@@ -149,15 +157,32 @@ You can send with:
 - a straight key, or
 - a real paddle through a VBand-type USB adapter.
 
-Those adapters act as a keyboard: left Ctrl is dit and right Ctrl is dah. The `[` and `]` keys work too. Your dits and dahs appear as you key. **Hear it** plays the group, and **Clear** starts it over.
+Those adapters act as a keyboard: left Ctrl is dit and right Ctrl is dah. The `[` and `]` keys work too, and you can [choose other keys](#keyboard-keys). Your dits and dahs appear as you key. **Hear it** plays the group, and **Clear** starts it over.
 
 **Speed** is how fast the paddles make dits and dahs. **Spacing** decides how long a pause ends a letter or a word. Set it lower than the speed if letters get split while you think. Both are separate from the receiving speeds.
+
+**Words and exchanges** on the Send page gives you abbreviations, words and phrases to send. You do not have to leave exact gaps between the words.
 
 **Free sending** on the Send page decodes anything you send, with no lesson.
 
 ### Test a paddle
 
 A web page cannot tell when you plug in an adapter. Use **Test a paddle** on the Send page to see what arrives from each side. You can change the speed and key type there, and swap dit and dah.
+
+### Your rhythm
+
+After a few characters, free sending and the paddle test show how evenly you send, with what to aim for:
+
+| Reading | Meaning |
+|---|---|
+| **Fist** (straight key) | Your speed, how long your dahs are next to your dits (3 to 1 is standard), and the gap between letters. |
+| **Rhythm** (paddles) | The gaps between letters and words. The app makes the dits and dahs, so those are always even. |
+
+Gaps are counted in dits. The number to aim for follows your sending spacing, so it is higher when the spacing is slower than the speed.
+
+### Keyboard keys
+
+If your keyboard has no right Ctrl, choose other keys in Settings, under Sending: Z and X, Space (for a straight key), or two keys of your own. This is kept on each device. Left and right Ctrl always work, so an adapter needs no change. Letters typed in a box are only typed.
 
 ### Key types
 
@@ -239,11 +264,12 @@ Set these on the QSO page before you start, or in Settings. **Listen** plays a s
 | **Band noise** | **Generated** is hiss shaped like a narrow CW filter. **20 m band** is a recording made directly from a receiver on 20 meters. **Radio speaker** is HF noise recorded in front of a radio's speaker. The slider shows the signal-to-noise ratio. |
 | **Other stations (QRM)** | One, two or three stations near your frequency. |
 | **Fading (QSB)** | The other station fades down and back up. Deep fading can drop below the noise. |
+| **Their sending** | **Machine** is perfectly even. **Human** and **Straight key** are uneven, as from a real operator. |
 | **Static crashes (QRN)** | Bursts of static that can hide a dit. |
 
 **S/N** is the signal-to-noise ratio: how far the station is above the noise, in dB, as heard through a 400 Hz filter. 20 dB is easy copy. At 0 dB they are equally strong. It counts the noise slider only, not static crashes, fading or other stations.
 
-QSOs always use what you set here. Receiving lessons use QRM, QSB and QRN only if you turn on **Use in receiving lessons too**. Your answers still count, so expect lower accuracy.
+QSOs always use what you set here. Receiving lessons use QRM, QSB, QRN and Their sending only if you turn on **Use in receiving lessons too**. Your answers still count, so expect lower accuracy.
 
 ## 9. Progress and weak characters
 
@@ -258,6 +284,8 @@ Each character shows three figures, with receiving and sending tracked separatel
 **A character is weak** after three tries if it is below 90%. In receiving it is also weak if it is slow: over a second, and at least half as long again as your usual character.
 
 **When practice takes a character off the list,** the score screen at the end of the lesson says so.
+
+**Most often mistaken** lists the pairs you mix up, such as H for 5. **Drill confused pairs** plays groups made of one pair at a time. A pair leaves the list once you have had both characters right 20 times in a row.
 
 **How times are measured:** from the end of the sound to your key press, for right answers to a character sent on its own. Single letters only fills them in fastest. Wireless headphones can make the times longer.
 
@@ -276,6 +304,7 @@ Each character shows three figures, with receiving and sending tracked separatel
 | Noise level in QSOs | 0 to 100% | 0 |
 | Other stations (QRM) | Off, Light, Medium, Heavy | Off |
 | Fading (QSB) | Off, Light, Deep | Off |
+| Their sending | Machine, Human, Straight key | Machine |
 | Static crashes (QRN) | 0 to 100% | 0 |
 | Use in receiving lessons too | On or off | Off |
 | Groups per lesson | 10 to 60 | 25 |
@@ -287,6 +316,7 @@ Each character shows three figures, with receiving and sending tracked separatel
 | Sending speed | 5 to 40 wpm | 18 |
 | Sending spacing | 3 to 40 wpm | 10 |
 | Swap paddles | On or off | Off |
+| Keyboard keys | Ctrl and [ ], Z and X, Space, or your own; for this device only | Ctrl and [ ] |
 
 **Themes:** Auto follows your device's light or dark setting. The others are Light, Dark, Night red (keeps your night vision), Terminal (green on black), Console (amber on black), Midnight navy, Earth and Bright.
 

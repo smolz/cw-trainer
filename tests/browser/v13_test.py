@@ -34,15 +34,15 @@ with sync_playwright() as p:
 
     # 3. Speed ladder on Call signs + Vary pitch
     g.evaluate("Object.assign(db.set, {cw: 18, eff: 18, rxLadder: true, rxPitchVar: true, groups: 5, missWait: 0}); startLesson('rx', 'calls')")
-    assert g.evaluate("lesson.ladder && lesson.curCw === 18 && lesson.peak === 18")
+    assert g.evaluate("lesson.ladder && lesson.curCw === 18 && lesson.peak === 0")
     g.evaluate("lesson.phase = 'answer'; lesson.typed = lesson.groups[0].slice(); score()")
     assert g.evaluate("lesson.curCw === 18 && lesson.streak === 1")
     g.evaluate("lesson.i = 1; nextGroup(); lesson.phase = 'answer'; lesson.typed = lesson.groups[1].slice(); score()")
-    assert g.evaluate("lesson.curCw === 19 && lesson.peak === 19 && db.set.cw === 18")
+    assert g.evaluate("lesson.curCw === 19 && lesson.peak === 18 && db.set.cw === 18")
     g.evaluate("lesson.i = 2; nextGroup(); lesson.phase = 'answer'; lesson.typed = ['_']; score()")
-    assert g.evaluate("lesson.curCw === 18 && lesson.peak === 19")
+    assert g.evaluate("lesson.curCw === 18 && lesson.peak === 18")
     g.evaluate("lesson.i = lesson.groups.length; finish()")
-    assert g.evaluate("db.best.rx.ladder.calls.peak === 19 && goodDoc(toDoc())")
+    assert g.evaluate("db.best.rx.ladder.calls.peak === 18 && goodDoc(toDoc())")
     g.evaluate("closeStage()")
     print('speed ladder + pitch var ok')
 
