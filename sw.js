@@ -22,9 +22,12 @@ self.addEventListener('fetch', e => {
     const hit = await c.match(page ? './' : e.request, {ignoreSearch: true}), old = page && hit ? hit.clone().text() : null;
     const net = get(page ? './' : e.request).then(async got => {
       if (!got.ok) return got; if (!page) { await c.put(e.request, plain(got.clone())); return got; }
-      const r = plain(got);
-      if (old && await old !== await r.clone().text()) await saveRest(c).catch(() => {});      // a new version may bring new icons or recordings
-      await savePage(c, r); if (hit) for (const w of await self.clients.matchAll({type: 'window'})) w.postMessage('fresh');      // the app checks whether it is a new version
+      const r = plain(got), same = old && await old === await r.clone().text();
+      if (!same) {
+        if (old) await saveRest(c).catch(() => {});      // a new version may bring new icons or recordings
+        await savePage(c, r);
+      }
+      if (hit) for (const w of await self.clients.matchAll({type: 'window'})) w.postMessage('fresh');      // the app checks whether it is a new version
       return r;
     });
     if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
