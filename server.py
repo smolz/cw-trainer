@@ -28,7 +28,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 MAX_BODY = 2_000_000                       # far more than a full history needs
-PUBLIC = {"/", "/index.html", "/sw.js", "/manifest.webmanifest", "/icon-180.png", "/icon-192.png", "/icon-512.png", "/band-noise.m4a", "/qr-reader.js"}
+PUBLIC = {"/", "/index.html", "/sw.js", "/manifest.webmanifest", "/icon-180.png", "/icon-192.png", "/icon-512.png", "/band-noise.m4a", "/band-20m.m4a", "/qr-reader.js"}
 MAX_AI_BODY = 60_000
 AI_DEFAULT = {"url": "https://generativelanguage.googleapis.com/v1beta/openai", "model": "gemini-3.5-flash-lite",
               "extra": {"reasoning_effort": "minimal"}}

@@ -236,7 +236,7 @@ Set these on the QSO page before you start, or in Settings. **Listen** plays a s
 
 | Setting | What it does |
 |---|---|
-| **Band noise** | Generated hiss, or Recorded on the air, a loop of real HF noise. The slider shows the signal-to-noise ratio. |
+| **Band noise** | **Generated** is hiss shaped like a narrow CW filter. **20 m band** is a recording made directly from a receiver on 20 meters. **Radio speaker** is HF noise recorded in front of a radio's speaker. The slider shows the signal-to-noise ratio. |
 | **Other stations (QRM)** | One, two or three stations near your frequency. |
 | **Fading (QSB)** | The other station fades down and back up. Deep fading can drop below the noise. |
 | **Static crashes (QRN)** | Bursts of static that can hide a dit. |
@@ -272,7 +272,7 @@ Each character shows three figures, with receiving and sending tracked separatel
 | Effective speed | 3 to 40 wpm | 10 |
 | Tone | 300 to 1000 Hz | 540 |
 | Volume | 0 to 100% | 60 |
-| Band noise | Generated, or Recorded on the air | Generated |
+| Band noise | Generated, 20 m band, or Radio speaker | Generated |
 | Noise level in QSOs | 0 to 100% | 0 |
 | Other stations (QRM) | Off, Light, Medium, Heavy | Off |
 | Fading (QSB) | Off, Light, Deep | Off |
