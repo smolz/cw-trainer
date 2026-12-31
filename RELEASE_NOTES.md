@@ -8,6 +8,7 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 
 | Version | Date | Main change |
 |---|---|---|
+| [1.3.1](#131) | In progress | Fixes from a review of 1.3.0 |
 | [1.3.0](#130) | Dec 30, 2026 | Speed ladder, hands-free head copy, sending words, drills for mix-ups, uneven sending |
 | [1.2.4](#124) | Dec 30, 2026 | A small code cleanup |
 | [1.2.3](#123) | Dec 30, 2026 | Fixes and speedups from a review of 1.2.2 |
@@ -47,6 +48,21 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 | [0.2.0](#020) | Dec 20, 2026 | AI partner through the server |
 | [0.1.1](#011) | Dec 20, 2026 | Sync settings and tablet layout |
 | [0.1.0](#010) | Dec 20, 2026 | First version |
+
+## 1.3.1
+
+In progress
+
+Fixes from an outside review of 1.3.0.
+
+- With a keyboard or a paddle, a key pressed on the "Sound is paused" card only brings the sound back. Before, it also counted as an answer or keyed the paddle.
+- Recorded voices are saved once and fetched again only with a new version. Before, some servers sent about 1 MB each time the app opened.
+- All clips of a recorded voice share one decoder. An iPhone or iPad allows only a few, and could have fallen back to its own voice.
+- The note under the Voice list is right as soon as you choose another voice, also on a computer.
+- The Voice list appears and disappears with the Hands-free pause slider.
+- The volume slider changes a recorded voice while it speaks, also with band noise on.
+- With Show dits and dahs set to While it plays, there is no Show code button, because the codes are shown anyway.
+- Tapping Show while a hands-free lesson is paused no longer speaks.
 
 ## 1.3.0
 

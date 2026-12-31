@@ -1333,8 +1333,8 @@ const Audio_ = {
   say(x, rate) {
     this.stop(); this.on(); const gain = () => Math.min(1, this.vol() * 2.8);
     const mixed = (h = {}) => {
-      this.stop(); const ctx = this.on(), o = ctx.createBufferSource(), g = ctx.createGain(), b = ctx.createBuffer(1, x.length, rate); b.getChannelData(0).set(x); o.buffer = b; g.gain.value = gain() / Math.max(.001, this.vol()); o.connect(g).connect(this.out);
-      const t0 = ctx.currentTime + .03; o.start(t0); Object.assign(h, {ctx, o, g, t0, end: t0 + x.length / rate, now: () => ctx.currentTime, starts: [], stopped: false, halt: null, revol: null}); h.done ||= new Promise(res => h.fin = res);
+      this.stop(); const ctx = this.on(), o = ctx.createBufferSource(), g = ctx.createGain(), b = ctx.createBuffer(1, x.length, rate); b.getChannelData(0).set(x); o.buffer = b; const own = () => gain() / (this.vol() || 1) || 2.8; g.gain.value = own(); o.connect(g).connect(this.out);
+      const t0 = ctx.currentTime + .03; o.start(t0); Object.assign(h, {ctx, o, g, t0, end: t0 + x.length / rate, now: () => ctx.currentTime, starts: [], stopped: false, halt: null, revol: null, mix: () => g.gain.setTargetAtTime(own(), ctx.currentTime, .015)}); h.done ||= new Promise(res => h.fin = res);
       o.onended = () => { g.disconnect(); if (this.cur === h) this.cur = null; h.fin(!h.stopped); }; this.cur = h; return h.done;
     };
     return APPLE_TOUCH && !this.rough() ? this.playData(x, rate, {starts: [], lead: 0, total: x.length / rate, gain, other: mixed}) : mixed();
@@ -1370,7 +1370,7 @@ const Audio_ = {
     this.cur = h; return h.done;
   },
   // Everything plays through one level control, so moving the slider changes sound that is already playing
-  level() { const h = this.cur; if (h?.revol && h.v !== this.vol()) { clearTimeout(this.volT); this.volT = setTimeout(() => h.revol?.(), 120); } if (this.ctx && !this.stale) this.out.gain.setTargetAtTime(this.vol(), this.ctx.currentTime, .015); },
+  level() { const h = this.cur; h?.mix?.(); if (h?.revol && h.v !== this.vol()) { clearTimeout(this.volT); this.volT = setTimeout(() => h.revol?.(), 120); } if (this.ctx && !this.stale) this.out.gain.setTargetAtTime(this.vol(), this.ctx.currentTime, .015); },
   // Index of the character being heard now, allowing for the delay the browser reports for headphones. -1: none yet
   at(h) { const t = h.now() - h.t0; let i = -1; while (i + 1 < h.starts.length && h.starts[i + 1] <= t) i++; return i; },
   stop() { const h = this.cur; if (!h) return; h.stopped = true; this.cur = null; if (h.halt) return h.halt(); h.fin(false); try { h.g.disconnect(); h.o.stop(); } catch (e) {} },
@@ -1534,7 +1534,7 @@ const setChars = cs => cs.map(c => Core.PROSIGNS.includes(c) ? `<span style="tex
 let tab = 'rx', custom = {rx: null, tx: null}, qsoSetup = {type: 'pota', youRun: false}, lesson = null, qso = null, note = '';
 
 /* ---------- help ---------- */
-const APP_VERSION = '1.3.0';      // shown at the bottom of Settings; raise it for each release
+const APP_VERSION = '1.3.1-beta.1';      // shown at the bottom of Settings; raise it for each release
 if (APP_VERSION.includes('beta')) { document.title = 'CW Trainer beta'; document.querySelector('meta[name=apple-mobile-web-app-title]').content = document.title; }      // the name under the icon on an iPhone or iPad
 let backTo = 'rx', helpAt = '';
 // What the browser says about the sound, for finding out why there is none
@@ -1631,10 +1631,11 @@ const Rec = {
       const n = new DataView(b).getUint32(0, true), list = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); this.state[id] = 'ready'; voiceBox(); return {b, at: 4 + n, list};
     }).catch(e => { delete this.files[id]; this.state[id] = 'failed'; this.tried[id] = Date.now(); voiceBox(); throw e; }));
   },
+  decode(b) { this.dec ||= new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100); return this.dec.decodeAudioData(b); },      // one for all clips: an iPhone or iPad allows only a few
   async clip(id, words) {
     const key = id + ':' + words; if (this.clips.has(key)) return this.clips.get(key);
     const {b, at, list} = await this.load(id), e = list[words]; if (!e) throw Error('not recorded: ' + words);
-    const buf = await new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100).decodeAudioData(b.slice(at + e[0], at + e[0] + e[1])), d = buf.getChannelData(0);
+    const buf = await this.decode(b.slice(at + e[0], at + e[0] + e[1])), d = buf.getChannelData(0);
     let i = 0, j = d.length; while (i < j && Math.abs(d[i]) < .006) i++; while (j > i && Math.abs(d[j - 1]) < .006) j--;      // the quiet that an MP3 adds at both ends
     const x = d.slice(Math.max(0, i - 300), Math.min(d.length, j + 600)); this.clips.set(key, x); return x;
   },
@@ -1645,7 +1646,13 @@ const Rec = {
   },
   async say(id, parts, still = () => true) { const x = await this.samples(id, parts); return still() ? Audio_.say(x, 44100) : false; }
 };
-const voiceBox = () => { const o = $('#voicebox'); if (o && document.activeElement?.id !== 's-headVoice') o.outerHTML = voiceHtml(); };
+// Usually only the note changes. The list is made again when the device has other voices than before, but not while it has the focus, because it may be open.
+const voiceBox = () => {
+  const o = $('#voicebox'), l = $('#s-headVoice'); if (!o) return;
+  if (!l || document.activeElement !== l && +o.dataset.n !== voices().length) return void (o.outerHTML = voiceHtml());
+  const n = $('#voicenote'), t = voiceNote(); if (n.textContent !== t) n.textContent = t;
+};
+addEventListener('focusout', e => { if (e.target.id === 's-headVoice') setTimeout(voiceBox, 300); });
 const SAMPLE = 'thanks for the call';
 function hearVoice() { const id = Rec.id(); Audio_.on(); if (!id) return sayNow('Thanks for the call'); stopSpeak(); Rec.say(id, [SAMPLE], () => !lesson && !qso && !document.hidden).catch(() => sayNow('Thanks for the call')); }
 // The device's own voices. They belong to the device, so the choice is not synced. Some browsers list them only a moment after being asked, or only once
@@ -1657,15 +1664,18 @@ function pickVoice(u) {
   u.lang = v ? v.lang.replace('_', '-') : accent || 'en-US';
   const own = v || accent && voices().find(v => v.lang.replace('_', '-') === accent && v.default) || accent && voices().find(v => v.lang.replace('_', '-') === accent); if (own) u.voice = own; return u;
 }
+function voiceNote() {
+  const id = Rec.id(), want = S().headVoice, all = voices(), gone = want && !want.startsWith('accent:') && !all.some(v => v.voiceURI === want);
+  return (id ? {ready: 'Downloaded, and works offline.', failed: 'It could not be downloaded, so the device\'s own voice is used until it can.'}[Rec.state[id]] || 'Downloading, about 1 MB…' : `${gone && all.length ? 'The voice you chose is not on this device now, so another is used. ' : ''}${APPLE_TOUCH ? 'An iPhone or iPad plays its own voices quietly, and the lesson has to wait about 3 seconds after each. A recorded voice has neither problem.' : ''}`) + ' For this device only.';
+}
 function voiceHtml() {
   if (Rec.id()) Rec.load(Rec.id()).catch(() => {});
   const all = voices(), by = {}, name = c => { try { return new Intl.DisplayNames(['en'], {type: 'region'}).of(c); } catch (e) { return c; } };
   for (const v of all) { const m = v.lang.replace('_', '-').match(/-([A-Z]{2}|\d{3})\b/i); (by[m ? name(m[1].toUpperCase()) : 'Other'] ||= []).push(v); }
-  const gone = S().headVoice && !S().headVoice.startsWith('accent:') && !all.some(v => v.voiceURI === S().headVoice); if (!all.length) voiceWait();
-  const id = Rec.id(), st = Rec.state[id], opt = (v, n, on) => `<option value="${esc(v)}" ${on ? 'selected' : ''}>${esc(n)}</option>`, own = Object.keys(by).sort();
+  if (!all.length) voiceWait();
+  const id = Rec.id(), opt = (v, n, on) => `<option value="${esc(v)}" ${on ? 'selected' : ''}>${esc(n)}</option>`, own = Object.keys(by).sort();
   const recs = location.protocol === 'file:' ? '' : `<optgroup label="Recorded voices">${Object.entries(CLIP_VOICES).map(([k, n]) => opt('rec:' + k, n, k === id)).join('')}</optgroup>`;
-  const note = id ? {ready: 'Downloaded, and works offline.', failed: 'It could not be downloaded, so the device\'s own voice is used until it can.'}[st] || 'Downloading, about 1 MB…' : `${gone && all.length ? 'The voice you chose is not on this device now, so another is used. ' : ''}${APPLE_TOUCH ? 'An iPhone or iPad plays its own voices quietly, and the lesson has to wait about 3 seconds after each. A recorded voice has neither problem.' : ''}`;
-  return `<div class="field" id="voicebox"><label for="s-headVoice">Voice</label><select id="s-headVoice" data-set="headVoice">${recs || opt('', 'Default', !S().headVoice)}${'speechSynthesis' in window ? `<optgroup label="This device: accents">${Object.entries(ACCENT_VOICES).map(([k, n]) => opt('accent:' + k, n, S().headVoice === 'accent:' + k)).join('')}</optgroup>${own.map(k => `<optgroup label="This device: ${esc(k)}">${by[k].sort((a, b) => a.name.localeCompare(b.name)).map(v => opt(v.voiceURI, v.name, v.voiceURI === S().headVoice)).join('')}</optgroup>`).join('')}` : ''}</select><button class="btn" data-act="sayit">Hear it</button><span class="small muted">${note} For this device only.</span></div>`;
+  return `<div class="field" id="voicebox" data-n="${all.length}"><label for="s-headVoice">Voice</label><select id="s-headVoice" data-set="headVoice">${recs || opt('', 'Default', !S().headVoice)}${'speechSynthesis' in window ? `<optgroup label="This device: accents">${Object.entries(ACCENT_VOICES).map(([k, n]) => opt('accent:' + k, n, S().headVoice === 'accent:' + k)).join('')}</optgroup>${own.map(k => `<optgroup label="This device: ${esc(k)}">${by[k].sort((a, b) => a.name.localeCompare(b.name)).map(v => opt(v.voiceURI, v.name, v.voiceURI === S().headVoice)).join('')}</optgroup>`).join('')}` : ''}</select><button class="btn" data-act="sayit">Hear it</button><span class="small muted" id="voicenote" role="status">${esc(voiceNote())}</span></div>`;
 }
 let voiceT = 0, voiceN = 0;
 const voiceDraw = () => { if (voices().length) voiceBox(); };
@@ -1678,7 +1688,7 @@ function wordsHtml(dir = 'rx') {
   if (wordEx[dir]?.key !== key) wordEx[dir] = {key, ex: Core.makeWords(s.wordKind, 3, wordAllow(dir))};
   const ex = wordEx[dir].ex, what = s.wordKind === 'exch' ? 'exchanges' : s.wordKind === 'abbr' ? 'abbreviations' : 'words';
   const headCtl = rx && s.wordHead ? `<div class="field" style="margin-top:.5rem"><label for="s-headAuto">Hands-free pause</label><input type="range" id="s-headAuto" data-set="headAuto" min="0" max="10" step="1" value="${s.headAuto}"><output id="o-headAuto">${s.headAuto ? s.headAuto + ' s' : 'manual'}</output><span class="small muted">0 waits for you to tap Show answer. Above 0 reveals and moves on by itself.</span></div>
-    ${'speechSynthesis' in window || location.protocol !== 'file:' ? `<label class="one" id="head-speak"${s.headAuto ? '' : ' hidden'}><input type="checkbox" data-set="headSpeak" ${s.headSpeak ? 'checked' : ''}><span>Speak the answer<span class="muted small">Reads each answer aloud after the pause</span></span></label>${s.headAuto && s.headSpeak ? voiceHtml() : ''}` : ''}` : '';
+    ${'speechSynthesis' in window || location.protocol !== 'file:' ? `<div id="head-say"${s.headAuto ? '' : ' hidden'}><label class="one" id="head-speak"><input type="checkbox" data-set="headSpeak" ${s.headSpeak ? 'checked' : ''}><span>Speak the answer<span class="muted small">Reads each answer aloud after the pause</span></span></label>${!s.headSpeak ? '' : s.headAuto ? voiceHtml() : '<div id="voicebox"></div>'}</div>` : ''}` : '';      // the empty box is filled when the slider leaves 0, so nothing is downloaded before
   return `<h2>Words and exchanges</h2><div class="panel">
     <div class="seg wrap" role="group" aria-label="What to ${rx ? 'copy' : 'send'}">${Object.entries(Core.WORDSETS).map(([k, v]) => `<button data-act="wordkind" data-v="${k}" aria-pressed="${s.wordKind === k}">${v.name}</button>`).join('')}</div>
     ${rx ? `<label class="one"><input type="checkbox" data-set="wordHead" ${s.wordHead ? 'checked' : ''}><span>Head copy<span class="muted small">Listen without typing, then show the answer and say whether you had it</span></span></label>${headCtl}
@@ -1954,7 +1964,7 @@ async function speakAnswer(L, i, still) {
     const go = () => still() && !L.paused && !L.ending && !away(), late = new Promise((_, no) => setTimeout(() => no(Error('slow')), 8000)), parts = L.set === 'exch' ? Core.spoken(raw) : [mean || raw.toLowerCase()];
     try { const x = await Promise.race([Rec.samples(id, parts), late]); if (go()) await Audio_.say(x, 44100); return; } catch (e) { if (!go()) return; }      // not there: the device's own voice
   }
-  if (!('speechSynthesis' in window)) return;
+  if (!('speechSynthesis' in window) || L.paused) return;
   const text = mean || raw.toLowerCase();      // what it means, or the word itself
   return new Promise(res => {
     let done = false; const fin = () => { if (!done) { done = true; clearTimeout(t); res(); } };
@@ -2038,7 +2048,7 @@ async function playGroup() {
   if (lesson !== L || L.i !== i || !finished) return;
   if (during(L)) showTo(L, L.groups[i].length);
   if (L.phase === 'playing') {
-    L.phase = 'answer'; drawLesson();
+    L.phase = 'answer'; L.left = S().headAuto * 1000; drawLesson();
     if (handsFree(L)) headWait(L);
     else if (L.typed.length >= L.groups[i].length) score();
   }
@@ -2057,6 +2067,7 @@ function hint() {
   holdNext();
   const L = lesson; if (!L || L.head || L.phase === 'intro' || L.phase === 'end') return; const g = L.groups[L.i];
   if (L.phase === 'review') g.forEach((_, i) => L.shown.add(i));
+  else if (L.dir === 'rx' && S().rxShow === 'during') return;      // they are shown anyway, so it is no help and costs nothing
   else if (L.dir === 'rx' && g.length > 1) { if (L.follow) return; L.follow = true; if (L.phase === 'playing') followCode(L); else showTo(L, g.length); }
   else { let i = Math.min(L.typed.length, g.length - 1); while (L.shown.has(i) && i < g.length - 1) i++; L.shown.add(i); L.hinted.add(i); }
   drawLesson();
@@ -2158,7 +2169,7 @@ function drawLesson() {
   const show = new Set(L.shown);
   if (rx && during(L)) for (let i = 0; i < (review ? g.length : L.reveal || 0); i++) show.add(i);
   const codes = review ? '' : `<div class="codes">${[...show].sort((a, b) => a - b).map(i => `<div>${codeHtml(Core.MORSE[g[i]])}</div>`).join('')}</div>`;
-  const ctl = `<div class="row" style="justify-content:center"><button class="btn" data-act="replay">${rx ? 'Play again' : 'Hear it'}</button>${review && g.every((_, i) => under(i)) ? '' : '<button class="btn" data-act="hint">Show code</button>'}${!rx && !review ? `<button class="btn" data-act="clear">Clear</button>` : ''}${bad && (L.auto != null || L.held) ? `<button class="btn" data-act="hold" ${L.held ? 'disabled' : ''}>${L.held ? 'Paused' : 'Pause'}</button>` : ''}${bad ? `<button class="btn main" data-act="next">Next${L.auto != null ? ` (${L.auto + 1})` : ''}</button>` : ''}</div>`;
+  const ctl = `<div class="row" style="justify-content:center"><button class="btn" data-act="replay">${rx ? 'Play again' : 'Hear it'}</button>${(review ? g.every((_, i) => under(i)) : rx && S().rxShow === 'during') ? '' : '<button class="btn" data-act="hint">Show code</button>'}${!rx && !review ? `<button class="btn" data-act="clear">Clear</button>` : ''}${bad && (L.auto != null || L.held) ? `<button class="btn" data-act="hold" ${L.held ? 'disabled' : ''}>${L.held ? 'Paused' : 'Pause'}</button>` : ''}${bad ? `<button class="btn main" data-act="next">Next${L.auto != null ? ` (${L.auto + 1})` : ''}</button>` : ''}</div>`;
   paint(top + tape + `<div class="copy">${mid}${codes}</div>` + ctl + (rx ? keypad(L.pool) : padsHtml()));
   const cnt = $('#cnt'); if (cnt) cnt.textContent = `· ${L.i + 1} of ${L.groups.length}${L.ladder ? ` · ${L.curCw} wpm` : ''}`;
 }
@@ -2541,7 +2552,7 @@ document.addEventListener('input', e => {
   }
   if (!stage.hidden && (k === 'cw' || k === 'eff')) drawRxSpeed();
   if (k === 'headVoice') { save(); hearVoice(); voiceN = 0; if (!voices().length) voiceWait(); setTimeout(voiceBox, 0); return; }      // lets you hear it, and some devices list their voices only after that
-  if (k === 'headAuto') { const sp = $('#head-speak'); if (sp) sp.hidden = !db.set.headAuto; }
+  if (k === 'headAuto') { const sp = $('#head-say'); if (sp) sp.hidden = !db.set.headAuto; if (db.set.headAuto && !$('#s-headVoice')) voiceBox(); }
   if (['callExtras', 'callLearned', 'wordHead', 'headSpeak', 'wordLearned', 'rxLadder', 'qsoMatch'].includes(k)) { touch('set.' + k); save(); syncSoon(); const y = scrollY; render(); scrollTo(0, y); return; }
   if (['noise', 'rxNoise', 'qrn', 'bandRx', 'tone'].includes(k)) Audio_.noise(); if (k === 'qrn' || k === 'noise') { const w = $('.bandd summary'); if (w) w.textContent = 'Band conditions: ' + bandWords(); } if (['noise', 'rxNoise', 'tone'].includes(k)) drawNoise(); if (k === 'vol') { Audio_.level(); drawVol(); }
   if (SHARED.includes(k)) touch('set.' + k);
@@ -2582,6 +2593,7 @@ document.addEventListener('keydown', e => {
   }
   if (e.key === 'Escape' && !stage.hidden && !e.isComposing && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); if (!e.repeat) onEscape(); return; }
   if ((lesson?.ending || qso?.ending) && /^Arrow(Left|Right)$/.test(e.key) && document.activeElement?.closest('[role=alertdialog]')) { e.preventDefault(); return stageIn.querySelector(e.key === 'ArrowLeft' ? '[role=alertdialog] [data-act=quit]' : '[role=alertdialog] .main')?.focus(); }
+  if (covered()) { if (!e.metaKey && !e.altKey && (!e.ctrlKey || isCtrlKey(e))) e.preventDefault(); return; }      // the card is up: this key only brings the sound back, in soundBack
   if (test) testKey(e, true);
   const side = sideOf(e), padMod = !e.metaKey && !e.altKey && (!e.ctrlKey || isCtrlKey(e));
   if (keyer && side && padMod && !(!isCtrlKey(e) && e.target.matches?.('input, textarea'))) { e.preventDefault(); logKey(side, true, e.repeat ? 'repeat, ignored' : ''); if (!e.repeat) paddle(side, true); return; }
@@ -2605,8 +2617,9 @@ document.addEventListener('keyup', e => { if (test) testKey(e, false); const sid
 const TAP = 'Tap the screen to turn the sound back on';
 let lost = null;
 // A card over the lesson or QSO, so it is clear why nothing happens. It covers the page, so that this tap does not press anything else.
+const covered = () => !!lost && (qso ? !qso.closed && !qso.ending : !!lesson && !lesson.ending && !['intro', 'end'].includes(lesson.phase));
 function tapCard(now) {
-  const on = !!lost && (qso ? !qso.closed && !qso.ending : !!lesson && !lesson.ending && !['intro', 'end'].includes(lesson.phase)); let e = $('#tapcard');
+  const on = covered(); let e = $('#tapcard');
   if (on && !e && now !== true) { clearTimeout(tapCard.w); tapCard.w = setTimeout(() => tapCard(true), 250); return; }      // not when the same tap that started a lesson is already bringing the sound back
   if (on && !e) { e = document.createElement('button'); e.id = 'tapcard'; e.type = 'button'; e.innerHTML = `<span><b>Sound is paused</b>${matchMedia('(pointer: coarse)').matches ? 'Tap anywhere to continue' : 'Click or press a key to continue'}</span>`; document.body.append(e); }
   if (e) { clearTimeout(tapCard.t); e.classList.toggle('off', !on); if (!on) tapCard.t = setTimeout(() => e.remove(), 400); }      // stays a moment, so the end of the tap does not land on what is under it
@@ -2621,7 +2634,7 @@ function soundBack(e) {
   if (e.key === 'Escape' || escaping) return;      // stopping is not a reason to turn the sound back on
   if (Audio_.ctx && !Audio_.stale) Mute.play();
   if (!lost && !(Audio_.ctx && Audio_.ctx.state !== 'running')) return;
-  const ctx = Audio_.on(); if (!lost) return; const pad = !!e.target.closest?.('.pad, input, [data-act]');
+  const ctx = Audio_.on(); if (!lost) return; const pad = !(e.type === 'keydown' ? covered() : $('#tapcard')) && !!e.target.closest?.('.pad, input, [data-act]');
   ctx.resume().then(() => {
     if (!lost || ctx !== Audio_.ctx || ctx.state !== 'running') return; const {cut} = lost; lost = null; tapCard(); Audio_.noise();
     if (qso) { const t = qso.air.filter(x => x.who === 'them').pop()?.t; if (cut && qso.ending) qso.cut = true; else if (cut && t && !pad && !qso.buf && !qso.busy) partnerSends(qso.lastSay || t, true); else if (!qso.busy && !Audio_.cur) yourTurn(); }

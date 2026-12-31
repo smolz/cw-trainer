@@ -6,6 +6,9 @@ const get = f => fetch(f, {cache: 'no-cache'});
 // A page that came through a redirect cannot be used to open the app later, so it is saved as an ordinary one
 const plain = r => r.redirected ? new Response(r.body, {status: r.status, statusText: r.statusText, headers: r.headers}) : r;
 const savePage = (c, r) => Promise.all([c.put('./', r.clone()), c.put('index.html', r.clone())]);
+// Voices and recordings are large and only change with a new version, so a saved one is used without asking the server
+const LASTING = /\/(voice|band)-[\w-]+\.(bin|m4a)$/;
+const renewVoices = async c => { for (const q of await c.keys()) if (/\/voice-[\w-]+\.bin$/.test(new URL(q.url).pathname)) await get(q.url).then(r => r.ok && c.put(q, plain(r))).catch(() => {}); };
 const saveRest = c => Promise.all(REST.map(f => get(f).then(r => { if (!r.ok) throw new Error(f); return c.put(f, plain(r)); })));
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(async c => {
@@ -20,11 +23,12 @@ self.addEventListener('fetch', e => {
   if (e.request.mode === 'navigate' && !page) return;      // another page below this folder, such as a second copy of the app
   e.respondWith(caches.open(CACHE).then(async c => {
     const hit = await c.match(page ? './' : e.request, {ignoreSearch: true}), old = page && hit ? hit.clone().text() : null;
+    if (hit && LASTING.test(u.pathname)) return hit;
     const net = get(page ? './' : e.request).then(async got => {
       if (!got.ok) return got; if (!page) { await c.put(e.request, plain(got.clone())); return got; }
       const r = plain(got), same = old && await old === await r.clone().text();
       if (!same) {
-        if (old) await saveRest(c).catch(() => {});      // a new version may bring new icons or recordings
+        if (old) await Promise.all([saveRest(c).catch(() => {}), renewVoices(c)]);      // a new version may bring new icons or recordings
         await savePage(c, r);
       }
       if (hit) for (const w of await self.clients.matchAll({type: 'window'})) w.postMessage('fresh');      // the app checks whether it is a new version
