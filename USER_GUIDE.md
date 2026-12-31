@@ -375,7 +375,7 @@ python3 server.py
 
 | Problem | What to do |
 |---|---|
-| **No sound** | Check the volume in the app and on the device. After switching apps, tap the screen once. If it stays quiet, close the app and open it again. |
+| **No sound** | Check the volume in the app and on the device. After switching apps, a card says that the sound is paused; tap anywhere to continue. If it stays quiet, close the app and open it again. |
 | **Still no sound** | Help, Fixing problems has a **Sound check** with two sounds. Which one you hear shows which part is failing. |
 | **Sound is late** | That is Bluetooth. It does no harm when receiving. For sending, use the speaker or wired headphones. |
 | **The paddle does nothing** | Run Test a paddle. If nothing arrives, try the adapter on a computer. Some phones do not pass it to web apps. |

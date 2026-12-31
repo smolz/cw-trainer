@@ -94,6 +94,10 @@ nav button[aria-current=page]{color:var(--ink);font-weight:650;border-top-color:
 .step .btn{flex:none}
 
 /* lesson */
+#tapcard{position:fixed;inset:0;z-index:20;width:100%;border:0;padding:1rem;background:#000a;display:flex;align-items:center;justify-content:center;font:inherit;cursor:pointer;transition:opacity .15s}
+#tapcard.off{opacity:0}
+#tapcard span{display:block;max-width:24rem;padding:1.5rem 2rem;background:var(--panel);color:var(--ink);border:3px solid var(--brass-fill);border-radius:14px;font-size:1.25rem;line-height:1.5;text-align:center}
+#tapcard b{display:block;font-size:1.6rem}
 #stage{position:fixed;inset:0;background:var(--bg);z-index:10;display:flex;flex-direction:column;overflow:auto;
   padding:calc(.75rem + env(safe-area-inset-top)) .875rem calc(.75rem + env(safe-area-inset-bottom))}
 #stage[hidden]{display:none}
@@ -1525,7 +1529,7 @@ const setChars = cs => cs.map(c => Core.PROSIGNS.includes(c) ? `<span style="tex
 let tab = 'rx', custom = {rx: null, tx: null}, qsoSetup = {type: 'pota', youRun: false}, lesson = null, qso = null, note = '';
 
 /* ---------- help ---------- */
-const APP_VERSION = '1.3.0-beta.11';      // shown at the bottom of Settings; raise it for each release
+const APP_VERSION = '1.3.0-beta.12';      // shown at the bottom of Settings; raise it for each release
 if (APP_VERSION.includes('beta')) { document.title = 'CW Trainer beta'; document.querySelector('meta[name=apple-mobile-web-app-title]').content = document.title; }      // the name under the icon on an iPhone or iPad
 let backTo = 'rx', helpAt = '';
 // What the browser says about the sound, for finding out why there is none
@@ -2099,7 +2103,7 @@ function finish() {
   if (L.ladder && L.peak) { const b = db.best.rx.ladder ||= {}, k = b[L.kind] ||= {}; L.prevPeak = k.peak || 0; k.peak = Math.max(L.prevPeak, L.peak); }
   custom[L.dir] = null; save(); drawLesson(); syncSoon(200);
 }
-function closeStage() { Audio_.stop(); stopSpeak(); closeKey(); clearTimeout(qso?.timer); clearTimeout(qso?.idleT); clearTimeout(test?.timer); lesson = null; qso = null; test = null; Audio_.noise(); drawCodes(); stage.hidden = true; link.later ? openLink() : render(); syncSoon(200); }
+function closeStage() { Audio_.stop(); stopSpeak(); closeKey(); clearTimeout(qso?.timer); clearTimeout(qso?.idleT); clearTimeout(test?.timer); lesson = null; qso = null; test = null; tapCard(); Audio_.noise(); drawCodes(); stage.hidden = true; link.later ? openLink() : render(); syncSoon(200); }
 const EXTRA = ['custom', 'calls', 'words', 'conf'];      // lessons outside the levels: no best score and no next step
 const txSink = {
   down() { if (lesson?.phase === 'intro') { nextGroup(); } },
@@ -2107,6 +2111,7 @@ const txSink = {
   char(c, p) { const L = lesson; if (!L || L.ending || L.phase !== 'answer') return; L.live = ''; L.typed.push(c); L.pats.push(p); L.times.push(keyLog.slice(L.mark)); L.mark = keyLog.length; sendPadLog(c, p, L.groups[L.i][L.typed.length - 1], L.times.at(-1)); drawLesson(); if (L.typed.length >= L.groups[L.i].length) score(); }
 };
 function drawLesson() {
+  tapCard();
   const L = lesson, rx = L.dir === 'rx', g = L.groups[L.i] || [], name = {new: 'New characters', all: 'Everything so far', weak: 'Weak characters', custom: 'Your drill', conf: 'Confused pairs', calls: 'Call signs', words: Core.WORDSETS[L.set]?.name}[L.kind];
   // Stop asks first once you have started. Keep going sits where Stop was, so a second accidental tap is harmless.
   const top = L.ending ? `<div class="row between" role="alertdialog" aria-label="Stop this lesson?" style="flex-wrap:nowrap"><b>Stop this lesson?</b><div class="row" style="flex-wrap:nowrap"><button class="btn" data-act="quit">Quit</button><button class="btn main" data-act="lstay">Keep going</button></div></div>`
@@ -2421,7 +2426,7 @@ function drawCodes() {
 }
 function saveLog() { document.querySelectorAll('[data-log]').forEach(i => { if (qso) qso.log[i.dataset.log] = i.value; }); }
 function statusQ() {
-  const e = $('#qstat'), h = $('#qhint'), q = qso; if (!q) return; if (e) e.textContent = q.ending ? 'Paused' : lost ? TAP : q.status;
+  const e = $('#qstat'), h = $('#qhint'), q = qso; if (!q) return; tapCard(); if (e) e.textContent = q.ending ? 'Paused' : lost ? TAP : q.status;
   // The hint stays on and follows the QSO. It waits while they send, because it can contain what you are meant to copy.
   if (h) h.textContent = q.e.done ? 'Nothing more. The QSO is finished.' : /^(They are|Waiting)/.test(q.status) ? 'Listen…' : q.e.suggest(q.air.filter(x => x.who === 'them').pop()?.t);
   const m = $('#qmean'), t = h?.textContent || ''; if (m) m.textContent = /^(Listen|Nothing)/.test(t) ? '' : Core.plain(t) + (t.includes('<') ? ' (Letters in < > are sent as one character, with no gap.)' : '');
@@ -2594,10 +2599,18 @@ document.addEventListener('keyup', e => { if (test) testKey(e, false); const sid
 // Sound that was cut off is replayed on the first tap, because browsers only start sound from a tap
 const TAP = 'Tap the screen to turn the sound back on';
 let lost = null;
+// A card over the lesson or QSO, so it is clear why nothing happens. It covers the page, so that this tap does not press anything else.
+function tapCard(now) {
+  const on = !!lost && (qso ? !qso.closed && !qso.ending : !!lesson && !lesson.ending && !['intro', 'end'].includes(lesson.phase)); let e = $('#tapcard');
+  if (on && !e && now !== true) { clearTimeout(tapCard.w); tapCard.w = setTimeout(() => tapCard(true), 250); return; }      // not when the same tap that started a lesson is already bringing the sound back
+  if (on && !e) { e = document.createElement('button'); e.id = 'tapcard'; e.type = 'button'; e.innerHTML = `<span><b>Sound is paused</b>${matchMedia('(pointer: coarse)').matches ? 'Tap anywhere to continue' : 'Click or press a key to continue'}</span>`; document.body.append(e); }
+  if (e) { clearTimeout(tapCard.t); e.classList.toggle('off', !on); if (!on) tapCard.t = setTimeout(() => e.remove(), 400); }      // stays a moment, so the end of the tap does not land on what is under it
+}
 function soundLost() {
   sampleStop();
   noTime(); if (!Audio_.ctx || Audio_.stale) return; const cut = !!Audio_.cur; Audio_.stop(); Audio_.quiet(); Audio_.hush(); Audio_.stale = true; lost = {cut};
   if (qso) { clearTimeout(qso.idleT); statusQ(); } else if (lesson) drawLesson();
+  tapCard();
 }
 function soundBack(e) {
   if (e.key === 'Escape' || escaping) return;      // stopping is not a reason to turn the sound back on
@@ -2605,7 +2618,7 @@ function soundBack(e) {
   if (!lost && !(Audio_.ctx && Audio_.ctx.state !== 'running')) return;
   const ctx = Audio_.on(); if (!lost) return; const pad = !!e.target.closest?.('.pad, input, [data-act]');
   ctx.resume().then(() => {
-    if (!lost || ctx !== Audio_.ctx || ctx.state !== 'running') return; const {cut} = lost; lost = null; Audio_.noise();
+    if (!lost || ctx !== Audio_.ctx || ctx.state !== 'running') return; const {cut} = lost; lost = null; tapCard(); Audio_.noise();
     if (qso) { const t = qso.air.filter(x => x.who === 'them').pop()?.t; if (cut && qso.ending) qso.cut = true; else if (cut && t && !pad && !qso.buf && !qso.busy) partnerSends(qso.lastSay || t, true); else if (!qso.busy && !Audio_.cur) yourTurn(); }
     else if (lesson?.dir === 'rx' && lesson.phase === 'playing') { drawLesson(); if (!Audio_.cur) playGroup(); } else if (lesson) drawLesson();
   }).catch(() => {});

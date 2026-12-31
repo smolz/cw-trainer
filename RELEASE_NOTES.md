@@ -74,6 +74,7 @@ In progress
 
 **Other**
 
+- After you switch apps in a lesson or QSO, a card says that the sound is paused and that a tap continues.
 - Moving a slider saves once instead of at every step.
 - The app no longer rewrites its saved copy each time it opens when nothing changed.
 - Sync keeps data from newer versions that this one does not know.
