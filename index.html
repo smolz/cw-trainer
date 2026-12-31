@@ -1444,15 +1444,15 @@ function sideOf(e) {
 }
 let bindPick = '';      // 'L' or 'R' while waiting for a key press in Settings
 const isCtrlKey = e => e.code === 'ControlLeft' || e.code === 'ControlRight' || e.key === 'Control';
-// The gaps are counted in dits. What to aim for depends on the spacing setting.
+// The gaps are counted in dits. Standard is 3 and 7. With a slower spacing setting, anything from there up to that spacing is fine.
 function fistHtml(elms) {
-  const f = Core.fistStats(elms); if (!f) return ''; const apart = f.apart ? `<p class="small timing">Your letters are far enough apart to be read as separate words. Close them up, or set a lower sending spacing.</p>` : ''; const tm = sendTiming(), gap = (n, x, to) => x ? `${n} gap ${x.toFixed(1)}× a dit (aim for ${(to / tm.dit).toFixed(1).replace('.0', '')})` : '';
+  const f = Core.fistStats(elms); if (!f) return ''; const apart = f.apart ? `<p class="small timing">Your letters are far enough apart to be read as separate words. Close them up, or set a lower sending spacing.</p>` : ''; const tm = sendTiming(), top = to => Math.round(to / tm.dit), gap = (n, x, std, to) => x ? `${n} gap ${x.toFixed(1)}× a dit (aim for ${std}${top(to) > std ? ` to ${top(to)}` : ''})` : '';
   if (S().key === 'straight') {
     const rNote = f.ratio ? (f.ratio < 2.5 ? ' (dahs too short, aim for 3)' : f.ratio > 3.5 ? ' (dahs too long, aim for 3)' : '') : '';
-    const bits = [`~${f.wpm} wpm`, f.ratio ? `Dah to dit ${f.ratio.toFixed(1)}:1${rNote || ' (aim for 3)'}` : '', gap('Letter', f.chGap, tm.charGap)].filter(Boolean);
+    const bits = [`~${f.wpm} wpm`, f.ratio ? `Dah to dit ${f.ratio.toFixed(1)}:1${rNote || ' (aim for 3)'}` : '', gap('Letter', f.chGap, 3, tm.charGap)].filter(Boolean);
     return `<p class="small muted timing">Fist: ${bits.join(' · ')}</p>${apart}`;
   }
-  const bits = [`Keyer ${S().sendWpm} wpm`, gap('Letter', f.chGap, tm.charGap), gap('Word', f.wdGap, tm.wordGap)].filter(Boolean);
+  const bits = [`Keyer ${S().sendWpm} wpm`, gap('Letter', f.chGap, 3, tm.charGap), gap('Word', f.wdGap, 7, tm.wordGap)].filter(Boolean);
   return bits.length > 1 ? `<p class="small muted timing">Rhythm: ${bits.join(' · ')}</p>${apart}` : '';
 }
 const allUp = () => { if (keyer) { paddle('L', false); paddle('R', false); } padDown.L = padDown.R = false; };
@@ -1534,7 +1534,7 @@ const setChars = cs => cs.map(c => Core.PROSIGNS.includes(c) ? `<span style="tex
 let tab = 'rx', custom = {rx: null, tx: null}, qsoSetup = {type: 'pota', youRun: false}, lesson = null, qso = null, note = '';
 
 /* ---------- help ---------- */
-const APP_VERSION = '1.3.0-beta.13';      // shown at the bottom of Settings; raise it for each release
+const APP_VERSION = '1.3.0-beta.14';      // shown at the bottom of Settings; raise it for each release
 if (APP_VERSION.includes('beta')) { document.title = 'CW Trainer beta'; document.querySelector('meta[name=apple-mobile-web-app-title]').content = document.title; }      // the name under the icon on an iPhone or iPad
 let backTo = 'rx', helpAt = '';
 // What the browser says about the sound, for finding out why there is none

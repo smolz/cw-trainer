@@ -184,6 +184,8 @@ After a few characters, free sending and the paddle test show how evenly you sen
 | **Fist** (straight key) | Your speed, how long your dahs are next to your dits (3 to 1 is standard), and the gap between letters. |
 | **Rhythm** (paddles) | The gaps between letters and words. The app makes the dits and dahs, so those are always even. |
 
+Standard gaps are 3 dits between letters and 7 between words. If your sending spacing is lower than your speed, the aim is a range, from the standard gap up to the one for that spacing.
+
 The app finds the word gaps by comparing your gaps with each other, over your last 60 dits and dahs. If your letters are so far apart that they would be read as separate words, it says so. In **Test a paddle**, a line between two letters marks a gap that was read as a new word.
 
 Gaps are counted in dits. The number to aim for follows your sending spacing, so it is higher when the spacing is slower than the speed.
