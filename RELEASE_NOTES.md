@@ -8,7 +8,7 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 
 | Version | Date | Main change |
 |---|---|---|
-| [1.3.1](#131) | In progress | Fixes from a review of 1.3.0 |
+| [1.3.1](#131) | Dec 30, 2026 | Fixes from a review of 1.3.0 |
 | [1.3.0](#130) | Dec 30, 2026 | Speed ladder, hands-free head copy, sending words, drills for mix-ups, uneven sending |
 | [1.2.4](#124) | Dec 30, 2026 | A small code cleanup |
 | [1.2.3](#123) | Dec 30, 2026 | Fixes and speedups from a review of 1.2.2 |
@@ -51,7 +51,7 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 
 ## 1.3.1
 
-In progress
+December 30, 2026
 
 Fixes from an outside review of 1.3.0.
 
