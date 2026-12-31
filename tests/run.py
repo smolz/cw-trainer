@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-FILES = ["index.html", "server.py", "sw.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "band-noise.m4a", "band-20m.m4a", "qr-reader.js"]
+FILES = ["index.html", "server.py", "sw.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "band-noise.m4a", "band-20m.m4a", "qr-reader.js", "voice-emma.bin", "voice-lewis.bin", "voice-heart.bin", "voice-michael.bin"]
 LIMIT = 400                                 # seconds for one test
 # Gives each new page a made-up station, and the speeds and tone the checks were written for, because a fresh copy of the app has none. Once per tab: Chrome sometimes shows a file an empty storage after a reload, which the app itself sorts out.
 STATION = '''from playwright.sync_api import Browser

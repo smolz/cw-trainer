@@ -52,3 +52,5 @@ The `tests` folder has automatic checks of the lessons, contacts, sound, sync an
 MIT. See [LICENSE](LICENSE).
 
 `qr-reader.js` is [jsQR](https://github.com/cozmo/jsQR), under the Apache License 2.0. See [qr-reader.LICENSE.txt](qr-reader.LICENSE.txt).
+
+The recorded voices (`voice-*.bin`) were made with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), a speech model under the Apache License 2.0. They are not recordings of people.
