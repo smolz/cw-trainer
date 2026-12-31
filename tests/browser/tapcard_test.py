@@ -1,0 +1,21 @@
+# The card that says the sound is paused, after leaving the app in a QSO or a lesson
+from playwright.sync_api import sync_playwright
+UA='Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.3 Mobile/15E148 Safari/604.1'
+bad=[]
+def check(n,ok,x=''): print('pass  ' if ok else 'BROKEN',n,'' if ok else x); ok or bad.append(n)
+LEAVE="()=>{for(const v of [true,false]){Object.defineProperty(document,'hidden',{configurable:true,get:()=>v});document.dispatchEvent(new Event('visibilitychange'))}}"
+with sync_playwright() as p:
+    b=p.chromium.launch(channel='chrome',args=['--autoplay-policy=no-user-gesture-required']); errs=[]
+    g=b.new_context(viewport={'width':1106,'height':830},has_touch=True,is_mobile=True,color_scheme='dark',user_agent=UA).new_page(); g.on('pageerror',lambda e:errs.append(str(e))); g.goto('file://@APP@/index.html')
+    card=lambda:g.evaluate("(e=>e&&!e.classList.contains('off')?e.innerText:'')($('#tapcard'))"); gone=lambda:g.wait_for_function("!$('#tapcard')",timeout=3000)
+    g.evaluate(LEAVE); check('not on an ordinary page',card()=='',card())
+    g.evaluate("Object.assign(db.set,{fist:2,vol:0,callLearned:false,call:'W9XYZ',name:'SAM',state:'OR',qsoCw:18,qsoWpm:18});qsoSetup={type:'pota',youRun:false};ACT.qstart()"); g.wait_for_function("Audio_.cur&&qso.sending",timeout=30000); g.wait_for_timeout(1200)
+    n=g.evaluate("qso.air.length"); check('nothing while all is well',card()==''); g.evaluate(LEAVE); g.wait_for_timeout(600); check('QSO: the card is there',"Sound is paused" in card() and 'Tap anywhere' in card(),card()); g.screenshot(path='@TMP@/tapcard-qso.png')
+    pt=g.evaluate("(r=>[r.x+r.width/2,r.y+r.height/2])(($('[data-act=qstop]')||$('[data-act=qend]')||$('.pad')).getBoundingClientRect())"); g.touchscreen.tap(*pt); g.wait_for_function("Audio_.cur",timeout=4000); gone()
+    check('QSO: one tap anywhere brings it back, they send again, and nothing under it was pressed',g.evaluate("!lost&&!qso.ending&&!qso.buf&&qso.sending") and g.evaluate("qso.air.length")==n,g.evaluate("[!!lost,qso.ending,qso.buf,qso.air.length]")); g.evaluate("closeStage()")
+    g.evaluate("Object.assign(db.set,{fist:0,cw:20,eff:20,wordHead:false,callCountries:['us']});startCalls()"); g.wait_for_function("Audio_.cur"); g.wait_for_timeout(500); g.evaluate(LEAVE); g.wait_for_timeout(500); check('lesson: the card is there','Sound is paused' in card())
+    k=g.evaluate("(r=>[r.x+r.width/2,r.y+r.height/2])([...document.querySelectorAll('.keys button,[data-act=key]')].at(5)?.getBoundingClientRect()||$('[data-act=replay]').getBoundingClientRect())"); g.touchscreen.tap(*k); g.wait_for_function("Audio_.cur",timeout=4000); gone(); check('lesson: the call plays again and no key was typed',g.evaluate("lesson.phase==='playing'&&lesson.typed.length===0"),g.evaluate("[lesson.phase,lesson.typed]"))
+    g.wait_for_function("lesson.phase==='answer'",timeout=20000); g.evaluate("for(const c of lesson.groups[0])type(c)"); g.wait_for_function("lesson.i===1&&Audio_.cur",timeout=20000); g.evaluate(LEAVE); g.wait_for_timeout(150); g.keyboard.press('Escape'); g.wait_for_timeout(500); check('Escape asks about stopping, without the card over it',card()=='' and g.evaluate("lesson.ending")==True,[card(),g.evaluate("lesson.ending")]); g.click('[data-act=lstay]'); g.wait_for_function("Audio_.cur",timeout=5000); check('Keep going goes on',g.evaluate("!lost"))
+    g.evaluate(LEAVE); g.wait_for_timeout(150); g.evaluate("closeStage()"); gone(); check('it goes away with the lesson',True)
+    g.set_viewport_size({'width':375,'height':600}); g.evaluate("window.cards=0;new MutationObserver(()=>{if($('#tapcard'))cards++}).observe(document.body,{childList:true});tab='rx';render()"); g.locator('[data-act=lesson][data-kind=calls]').first.tap(); g.wait_for_function("Audio_.cur",timeout=9000); check('the tap on Start brings the sound back by itself, with no card',g.evaluate("cards")==0 and g.evaluate("!lost"),g.evaluate("cards")); g.evaluate(LEAVE); g.wait_for_timeout(600); check('it fits a phone',g.evaluate("(r=>r.x>=0&&r.right<=innerWidth)($('#tapcard span').getBoundingClientRect())")); g.screenshot(path='@TMP@/tapcard-phone.png')
+    check('no page had an error',not errs,errs); print(len(bad),'broken:',bad); b.close()

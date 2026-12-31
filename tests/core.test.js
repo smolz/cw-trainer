@@ -52,7 +52,7 @@ T('slow characters join the weak list and leave it', () => {
   add('U', 6, 500); add('U', 4, null, false); add('A', 5, 2000); assert.deepEqual(C.weak(s, C.ALL), ['U', 'M', 'A']);
   let n = 0; while (C.slow(s, ['M']).length) { add('M', 1, 700); n++; } console.log('   fast answers needed to clear', n); assert(n <= 6);
   const f = {}; for (const [c, ms] of [['K', 300], ['M', 300], ['R', 900]]) for (let i = 0; i < 3; i++) C.record(f, c, true, c, 'a', t++, ms); assert.deepEqual(C.slow(f, C.ALL), []); });
-T('keyer: a late lift adds an element in mode A, not in one at a time', () => {
+T('keyer: a late lift adds an element, and quick taps are remembered', () => {
   // ms clock; each step: [time, 'p'|'r', element]. 18 wpm, dit 66.7 ms
   const run = (type, steps) => {
     let now = 0, q = [], out = ''; const io = {now: () => now, timer: (f, ms) => { const t = {at: now + Math.max(0, ms), f}; q.push(t); return t; }, clear: t => { q = q.filter(x => x !== t); },
@@ -62,18 +62,15 @@ T('keyer: a late lift adds an element in mode A, not in one at a time', () => {
   };
   // G: hold dah for two dahs, press dit during the second, lift dah late (after the dit ends), then dit
   const G = [[0, 'p', '-'], [400, 'p', '.'], [430, 'r', '.'], [720, 'r', '-']];
-  assert.equal(run('iambicA', G), '--.-'); assert.equal(run('single', G), '--.');
+  assert.equal(run('iambicA', G), '--.-');
   // P: dit, then dah held for two (dit lifted late), dit pressed with dah still held, dah lifted late
   const P = [[0, 'p', '.'], [60, 'p', '-'], [150, 'r', '.'], [560, 'p', '.'], [590, 'r', '.'], [800, 'r', '-']];
-  assert.equal(run('single', P), '.--.'); assert.equal(run('iambicB', P), '.--.-');
+  assert.equal(run('iambicB', P), '.--.-');
   // clean single taps still work, and holding one paddle repeats it
-  assert.equal(run('single', [[0, 'p', '-'], [50, 'r', '-'], [400, 'p', '.'], [430, 'r', '.']]), '-.');
-  assert.equal(run('single', [[0, 'p', '.'], [450, 'r', '.']]), '....');
-  // G with the lifting dah finger touching again 20 ms after it lets go: still G. A deliberate dah 150 ms later still counts (K).
-  assert.equal(run('single', [[0, 'p', '-'], [400, 'p', '.'], [430, 'r', '.'], [480, 'r', '-'], [500, 'p', '-'], [515, 'r', '-']]), '--.');
-  assert.equal(run('single', [[0, 'p', '-'], [150, 'p', '.'], [170, 'r', '-'], [190, 'r', '.'], [320, 'p', '-'], [400, 'r', '-']]), '-.-');
+  assert.equal(run('iambicA', [[0, 'p', '-'], [50, 'r', '-'], [400, 'p', '.'], [430, 'r', '.']]), '-.');
+  assert.equal(run('iambicA', [[0, 'p', '.'], [450, 'r', '.']]), '....');
   // a quick tap of the other paddle during an element is remembered
-  assert.equal(run('single', [[0, 'p', '-'], [40, 'p', '.'], [70, 'r', '.'], [100, 'r', '-']]), '-.'); });
+  assert.equal(run('iambicA', [[0, 'p', '-'], [40, 'p', '.'], [70, 'r', '.'], [100, 'r', '-']]), '-.'); });
 T('merge: order does not matter, repeat changes nothing, nothing lost', () => {
   const mk = (dev, t0, n) => { const d = {epoch: 0, stats: {rx: {}, tx: {}}, best: {rx: {koch: {0: {new: rng()}}}, tx: {}}, latest: {'set.cw': [10 + n, t0]}}; for (let i = 0; i < n; i++) C.record(d.stats.rx, C.ALL[Math.floor(rng() * 5)], rng() > .4, 'M', dev, t0 + i * 3); return d; };
   const a = mk('a', 1000, 40), b = mk('b', 1001, 30), c = mk('c', 1002, 25), M = C.mergeDoc, eq = (x, y) => assert.equal(C.canon(x), C.canon(y));
@@ -88,5 +85,82 @@ T('procedure words inside a call sign are not requests', () => { const me = {cal
   for (const call of ['W7AGN', 'KA9RPT', 'W1QRS', 'K5CQ', 'N4TU', 'W5NN', 'K7SK', 'WB2QTH', 'W1QRZ', 'KC1RST', 'W7TNX']) for (const t in C.TYPES) for (const run of [false, true]) { const q = new C.Qso(t, run, me); q.p.call = call; if (q.cq) q.cq = q.cq.replace(/DE \S+ \S+/, `DE ${call} ${call}`); let last = '', k = 0; while (!q.done && k++ < 12) { const r = q.receive(q.suggest(last)); assert(!r.slower, call + ' was read as QRS'); if (r.say) last = r.say; } assert(q.done, `${call} ${t} ${run} got stuck`); } });
 T('weak list of one does not fill the lesson', () => { const st = {}; for (const c of C.learned('koch', 4)) for (let i = 0; i < 10; i++) C.record(st, c, true, c, 'd', i, c === 'T' ? 1600 : 850);
   assert.deepEqual(C.weak(st, C.learned('koch', 4)), ['T']); const b = C.lessonBags('weak', 'koch', 4, st).filter(x => x.chars.length), sum = b.reduce((n, x) => n + x.p, 0); assert(b[0].p / sum < .4, 'share ' + b[0].p / sum); });
+T('confusions and dedicated contrast groups', () => {
+  const st = {};
+  for (let i = 0; i < 4; i++) C.record(st, 'H', false, '5', 'a', i + 1);
+  for (let i = 0; i < 2; i++) C.record(st, '5', false, 'H', 'b', i + 10);
+  for (let i = 0; i < 3; i++) C.record(st, 'B', false, '6', 'a', i + 20);
+  C.record(st, 'K', false, 'M', 'a', 30);      // below min=2
+  const pairs = C.confusions(st, C.ALL, 2, 6);
+  assert.equal(pairs.length, 2);
+  assert.deepEqual({a: pairs[0].a, b: pairs[0].b, n: pairs[0].n, ab: pairs[0].ab, ba: pairs[0].ba}, {a: 'H', b: '5', n: 6, ab: 4, ba: 2});
+  assert.equal(pairs[1].a, 'B'); assert.equal(pairs[1].b, '6'); assert.equal(pairs[1].n, 3);
+  const groups = C.makeConfGroups(pairs, [2, 3, 4, 2, 3, 4], rng);
+  assert.equal(groups.length, 6);
+  for (const g of groups) {
+    const u = [...new Set(g)].sort().join('');
+    assert(u === '5H' || u === '6B', 'each contrast group tests one pair with both chars: ' + g.join(''));
+  }
+  const singles = C.makeConfGroups(pairs, [1, 1, 1, 1], rng);
+  assert(singles.every(g => g.length === 1 && ['H', '5', 'B', '6'].includes(g[0])));
+  // Once both characters of a pair have 20 clean tries in a row, the pair leaves the list
+  for (let i = 0; i < 20; i++) { C.record(st, 'H', true, 'H', 'a', 40 + i); C.record(st, '5', true, '5', 'b', 40 + i); }
+  const after = C.confusions(st, C.ALL, 2, 6);
+  assert.equal(after.length, 1); assert.equal(after[0].a, 'B'); assert.equal(after[0].b, '6');
+});
+T('fistStats computes WPM, dah:dit ratio and letter/word gaps', () => {
+  assert.equal(C.fistStats([]), null);
+  // 20 wpm (dit = 60 ms, dah = 180 ms, elGap = 60 ms, chGap = 180 ms, wdGap = 420 ms)
+  const elms = []; let t = 0;
+  const push = (pat, sep) => { [...pat].forEach((e, i) => { const d = e === '.' ? 60 : 180; elms.push({e, t, d, sep: i ? 'el' : sep}); t += d + (i < pat.length - 1 ? 60 : 0); }); };
+  push('.-', 'wd'); t += 180; push('-...', 'ch'); t += 180; push('-.-.', 'ch'); t += 420; push('-.', 'wd'); t += 180; push('--', 'ch');
+  const f = C.fistStats(elms);
+  assert.equal(f.wpm, 20);
+  assert(Math.abs(f.ratio - 3) < 0.05, 'ratio ' + f.ratio);
+  assert(Math.abs(f.elGap - 1) < 0.05, 'elGap ' + f.elGap);
+  assert(Math.abs(f.chGap - 3) < 0.05, 'chGap ' + f.chGap);
+  assert(Math.abs(f.wdGap - 7) < 0.05, 'wdGap ' + f.wdGap);
+});
+T('letter and word gaps are told apart by comparing them, not by a fixed limit', () => {
+  const dit = 66.7, key = (words, lg, wg, seed, wob = 0) => {      // lg, wg: gaps in dits. The app calls anything over 5 dits a new word.
+    const elms = [], r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, n = () => Math.exp(wob * (r() + r() + r() + r() - 2) * 1.73); let t = 0;
+    words.forEach((w, k) => [...w].forEach((c, j) => { const g = !k && !j ? 0 : (j ? lg : wg) * n(); t += g * dit; [...C.MORSE[c]].forEach((e, i) => { const d = e === '.' ? dit : 3 * dit; elms.push({e, t, d, sep: i ? 'el' : g > 5 ? 'wd' : 'ch'}); t += d + (i < C.MORSE[c].length - 1 ? dit : 0); }); }));
+    return C.fistStats(elms.slice(-60));
+  };
+  const near = (x, y, by) => assert(x !== null && Math.abs(x / y - 1) < by, `${x} instead of ${y}`), W = ['CQ', 'CQ', 'DE', 'W9XYZ', 'W9XYZ'];
+  let f = key(W, 3, 7, 5); near(f.chGap, 3, .02); near(f.wdGap, 7, .02); assert.equal(f.apart, false);
+  f = key(W, 7, 14, 5); near(f.chGap, 7, .02); near(f.wdGap, 14, .02); assert.equal(f.apart, true);      // all of these were called word gaps before
+  f = key(['W9XYZ', 'W9XYZ'], 6, 6, 5); near(f.chGap, 6, .02); assert.equal(f.wdGap, null);
+  f = key(['W9XYZ', 'W9XYZ', 'W9XYZ'], 4, 40, 5); near(f.chGap, 4, .02); assert.equal(f.wdGap, null);      // a rest is not a word gap
+  let bad = 0; for (let s = 1; s <= 300; s++) { const q = key(W, 4.5, 11, s * 7919, .2); if (!(q.wdGap && Math.abs(q.chGap / 4.5 - 1) < .25 && Math.abs(q.wdGap / 11 - 1) < .35)) bad++; }
+  assert(bad < 15, bad + ' of 300 uneven tries were read wrong');
+  bad = 0; for (let s = 1; s <= 300; s++) { const q = key(['W9XYZQRST'], 4.5, 11, s * 7919, .2); if (q.wdGap) bad++; } assert(bad < 30, bad + ' of 300 found words where there were none');
+});
+T('schedule with human/straight-key fist stays valid and varies timing', () => {
+  const words = C.tokenize('CQ DE W1AW K'), tm = C.timing(25, 25), exact = C.schedule(words, tm);
+  for (const fist of [1, 2]) {
+    const s = C.schedule(words, tm, {fist, rng});
+    assert.equal(s.events.length, exact.events.length);
+    assert.equal(s.starts.length, exact.starts.length);
+    for (let i = 0; i < s.events.length; i++) {
+      assert(s.events[i].d >= 0.015, 'min element duration');
+      if (i) assert(s.events[i].t >= s.events[i - 1].t + s.events[i - 1].d + 0.014, 'non-overlapping');
+    }
+    assert(s.events.some((e, i) => Math.abs(e.d - exact.events[i].d) > 0.0005), 'timing differs from machine');
+  }
+});
+T('mergeDoc preserves unknown top-level keys commutatively and ignores unsafe keys', () => {
+  const base = {epoch: 0, stats: {rx: {}, tx: {}}, best: {rx: {}, tx: {}}, latest: {}};
+  const a = {...base, days: {'2026-12-30': {dev1: [120, 40, 1]}}};
+  const b = {...base, extraFlag: 42};
+  const M = C.mergeDoc, eq = (x, y) => assert.equal(C.canon(x), C.canon(y));
+  eq(M(a, b), M(b, a)); eq(M(M(a, b), b), M(a, b));
+  const m = M(a, b);
+  assert.deepEqual(m.days, a.days); assert.equal(m.extraFlag, 42);
+  const bad = JSON.parse('{"epoch":0,"stats":{"rx":{},"tx":{}},"best":{"rx":{},"tx":{}},"latest":{},"__proto__":{"polluted":1},"constructor":123}');
+  const mb = M(base, bad);
+  assert(!Object.prototype.hasOwnProperty.call(mb, 'constructor'));
+  assert.equal(({}).polluted, undefined);
+});
 
 console.log(n, 'tests passed');

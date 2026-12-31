@@ -94,6 +94,10 @@ nav button[aria-current=page]{color:var(--ink);font-weight:650;border-top-color:
 .step .btn{flex:none}
 
 /* lesson */
+#tapcard{position:fixed;inset:0;z-index:20;width:100%;border:0;padding:1rem;background:#000a;display:flex;align-items:center;justify-content:center;font:inherit;cursor:pointer;transition:opacity .15s}
+#tapcard.off{opacity:0}
+#tapcard span{display:block;max-width:24rem;padding:1.5rem 2rem;background:var(--panel);color:var(--ink);border:3px solid var(--brass-fill);border-radius:14px;font-size:1.25rem;line-height:1.5;text-align:center}
+#tapcard b{display:block;font-size:1.6rem}
 #stage{position:fixed;inset:0;background:var(--bg);z-index:10;display:flex;flex-direction:column;overflow:auto;
   padding:calc(.75rem + env(safe-area-inset-top)) .875rem calc(.75rem + env(safe-area-inset-bottom))}
 #stage[hidden]{display:none}
@@ -101,13 +105,13 @@ body.busy>main,body.busy>nav{display:none}
 #stage>.in{max-width:47.5rem;width:100%;margin:0 auto;flex:1 0 auto;display:flex;flex-direction:column}
 .tape{display:flex;align-items:flex-end;gap:2px;height:2.125rem;margin:.625rem 0 .25rem}
 .tape i{flex:1;background:var(--line);border-radius:1px;min-width:1px}
-.tape i.ok{background:var(--good)} .tape i.no{background:var(--bad)} .tape i.now{background:var(--brass-fill)}
+.tape i.ok{background:var(--good)} .tape i.no{background:var(--bad)} .tape i.help{background:repeating-linear-gradient(135deg,var(--good) 0 5px,var(--line) 5px 10px)} .tape i.now{background:var(--brass-fill)}
 .copy{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.75rem;min-height:11.875rem;text-align:center}
 .chars{font:700 clamp(2.4rem,12vw,4rem)/1.15 var(--mono);display:flex;flex-wrap:wrap;justify-content:center;gap:.22em;min-height:1.2em}
 .chars.mid{font-size:clamp(1.5rem,7vw,2.3rem)}
 .chars .wd{display:inline-flex;gap:.22em;margin:0 .22em} .chars.sm{font-size:clamp(1.15rem,5vw,1.8rem);gap:.16em} .chars.sm .wd{gap:.16em;margin:0 .3em} .headbtns{justify-content:center;padding-bottom:1rem} .headbtns .btn{min-height:3.25rem;flex:1 1 7rem;max-width:14rem}
 .chars span.ps{font-size:.6em;align-self:center;text-decoration:overline}
-.chars .ok{color:var(--good)} .chars .no{color:var(--bad)} .chars .no.miss{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.375rem}
+.chars .ok{color:var(--good)} .chars .no{color:var(--bad)} .chars .help{color:var(--good);text-decoration:underline dashed;text-decoration-thickness:3px;text-underline-offset:.375rem} .chars .no.miss{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.375rem}
 .chars .cursor{width:.55em;border-bottom:.25rem solid var(--brass-fill);height:1em}
 .code{display:inline-flex;gap:.3125rem;align-items:center;min-height:.875rem}
 .code i{height:.6875rem;width:.6875rem;border-radius:.375rem;background:var(--brass-fill)} .code i.d{width:2.0625rem}
@@ -125,7 +129,7 @@ body.busy>main,body.busy>nav{display:none}
 .pad .code i{transform:scale(1.5);margin:0 .375rem} .pad.on{background:var(--brass-fill);border-color:var(--brass-fill)}
 .pad.on .code i{background:var(--on-brass)}
 
-.sent{min-height:3.625rem;gap:.875rem} .sent b{font:700 1.5rem var(--mono)}
+.sent{min-height:3.625rem;gap:.875rem} .sent b{font:700 1.5rem var(--mono)} .sent .wend{padding-right:.875rem;border-right:2px solid var(--line)}
 .speed{justify-content:center;margin-bottom:.75rem} .speed .btn{font-size:1.4rem;line-height:1;min-width:3.25rem} .speed output{min-width:6rem;text-align:center;font:700 1.25rem var(--mono)}
 .lamps{display:flex;gap:.75rem;width:100%;max-width:32.5rem}
 .lamp{flex:1;border:2px solid var(--line);border-radius:.875rem;background:var(--panel);padding:1.125rem .625rem;min-height:8rem;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:.5rem}
@@ -266,16 +270,19 @@ const Core = (() => {
     const total = (60 * charWpm - 37.2 * effWpm) / (charWpm * effWpm);
     return {dit, charGap: 3 * total / 19, wordGap: 7 * total / 19};
   }
-  function schedule(words, tm) {
-    let t = 0; const ev = [], starts = [];
-    words.forEach((w, wi) => {
-      if (wi) t += tm.wordGap;
-      w.forEach((tok, ci) => {
-        if (ci) t += tm.charGap;
+  function schedule(words, tm, opt = null) {
+    let t = 0; const ev = [], starts = [], fist = opt?.fist || 0, rng = opt?.rng || Math.random;
+    const w = fist ? (opt.weight ?? (rng() * 2 - 1) * (fist === 2 ? .18 : .07)) : 0, j = fist === 2 ? .11 : fist === 1 ? .04 : 0, gj = fist === 2 ? .18 : fist === 1 ? .08 : 0;
+    const jit = (v, r) => r ? Math.max(.015, v * (1 + (rng() * 2 - 1) * r)) : v;
+    words.forEach((wd, wi) => {
+      if (wi) t += jit(tm.wordGap * (1 - w * .3), gj);
+      wd.forEach((tok, ci) => {
+        if (ci) t += jit(tm.charGap * (1 - w * .3) * (fist === 2 && rng() < .1 ? 1.25 : 1), gj);
         starts.push(t);
         [...MORSE[tok]].forEach((e, ei) => {
-          if (ei) t += tm.dit;
-          const d = e === '.' ? tm.dit : 3 * tm.dit; ev.push({t, d}); t += d;
+          if (ei) t += jit(tm.dit * (1 - w * .5), j);
+          const base = e === '.' ? tm.dit * (1 - w * .4) : 3 * tm.dit * (1 + w * .6), d = jit(base, j);
+          ev.push({t, d}); t += d;
         });
       });
     });
@@ -355,6 +362,60 @@ const Core = (() => {
     for (const d of Object.values(s.x)) for (const k in d) sum[k] = (sum[k] || 0) + d[k];
     return (Object.entries(sum).sort((a, b) => b[1] - a[1])[0] || [null])[0];
   };
+  // Most often confused character pairs across all devices, combining A->B and B->A. The counts are for all time, so a pair is left out
+  // once neither character has a miss in its last 20 tries.
+  function confusions(stats, pool = ALL, min = 2, max = 6) {
+    const allow = new Set(pool), dir = {}, pair = {}, missed = c => !!stats[c]?.r?.some(e => !e[1]);
+    for (const a of pool) {
+      const s = stats[a]; if (!s?.x) continue;
+      for (const d of Object.values(s.x)) for (const b in d) {
+        if (!allow.has(b) || b === a || !(d[b] > 0)) continue;
+        dir[a + '\0' + b] = (dir[a + '\0' + b] || 0) + d[b];
+        const k = a < b ? a + '\0' + b : b + '\0' + a; pair[k] = (pair[k] || 0) + d[b];
+      }
+    }
+    return Object.entries(pair).filter(([k, n]) => n >= min && k.split('\0').some(missed)).map(([k, n]) => {
+      const [x, y] = k.split('\0'), xy = dir[x + '\0' + y] || 0, yx = dir[y + '\0' + x] || 0;
+      return xy >= yx ? {a: x, b: y, n, ab: xy, ba: yx} : {a: y, b: x, n, ab: yx, ba: xy};
+    }).sort((p, q) => q.n - p.n || (p.a + p.b < q.a + q.b ? -1 : 1)).slice(0, max);
+  }
+  // Contrast groups for confused pairs: each group uses one pair only, and any group of 2+ includes both characters.
+  function makeConfGroups(pairs, plan, rng = Math.random) {
+    if (!pairs.length) return []; let bag = [];
+    const next = () => { if (!bag.length) bag = shuffle(pairs, rng); return bag.pop(); };
+    return plan.map(len => {
+      const {a, b} = next(); if (len <= 1) return [rng() < .5 ? a : b];
+      const g = [a, b]; while (g.length < len) g.push(rng() < .5 ? a : b); return shuffle(g, rng);
+    });
+  }
+  // Which gaps are between letters and which between words, by comparing them with each other. A fixed limit would call wide letter gaps words.
+  // The best place to divide them, on a scale of ratios. No clear difference means that they are all between letters.
+  function splitGaps(gs) {
+    if (gs.length < 3) return [gs, []];
+    const s = [...gs].sort((a, b) => a.gap - b.gap), top = middle(s.map(g => g.gap)) * 3, x = s.map(g => Math.log(Math.min(g.gap, top))), mean = a => a.reduce((n, v) => n + v, 0) / a.length;
+    let best = null;
+    for (let k = Math.ceil(s.length / 2); k < s.length; k++) {      // words have at least as many gaps inside as between them
+      const lo = x.slice(0, k), hi = x.slice(k), a = mean(lo), b = mean(hi), err = lo.reduce((n, v) => n + (v - a) ** 2, 0) + hi.reduce((n, v) => n + (v - b) ** 2, 0);
+      if (!best || err < best.err) best = {err, k, far: b - a};
+    }
+    return best.far > Math.log(1.6) ? [s.slice(0, best.k), s.slice(best.k)] : [s, []];
+  }
+  // Sending rhythm from recent keyed elements [{e: '.'|'-', t: startMs, d: durMs, sep: 'el'|'ch'|'wd'}].
+  function fistStats(elms) {
+    if (!elms || elms.length < 6) return null;
+    const dits = elms.filter(x => x.e === '.' && x.d > 0).map(x => x.d), dahs = elms.filter(x => x.e === '-' && x.d > 0).map(x => x.d);
+    const ditMs = dits.length >= 2 ? middle(dits) : dahs.length >= 2 ? middle(dahs) / 3 : null; if (!ditMs) return null;
+    const dahMs = dahs.length >= 2 ? middle(dahs) : null, ratio = dits.length >= 2 && dahMs ? dahMs / ditMs : null;
+    const unit = ratio ? (ditMs + dahMs / 3) / 2 : ditMs, wpm = Math.round(1200 / unit);
+    const elG = [], between = [];
+    for (let i = 1; i < elms.length; i++) {
+      const gap = elms[i].t - (elms[i - 1].t + elms[i - 1].d); if (!(gap > 0)) continue;
+      if (elms[i].sep === 'el') { if (gap < ditMs * 6) elG.push(gap); } else if (gap < ditMs * 30) between.push({gap, wd: elms[i].sep === 'wd'});      // longer than that is a rest
+    }
+    const [chG, wdG] = splitGaps(between), mid = x => middle(x.map(g => g.gap)) / ditMs;
+    return {wpm, ditMs, ratio, elGap: elG.length >= 3 ? middle(elG) / ditMs : null, chGap: chG.length >= 2 ? mid(chG) : null, wdGap: chG.length >= 2 && wdG.length ? mid(wdG) : null,
+      apart: chG.length >= 2 && chG.filter(g => g.wd).length > chG.length / 3};      // apart: letters so far apart that they are read as separate words
+  }
 
   /* Merge two copies of the progress. Same result in any order, and merging twice changes nothing.
      Tries: union by time. Counts: each device's own highest count. Best scores: highest. Levels and settings: latest change. */
@@ -375,11 +436,23 @@ const Core = (() => {
     return out;
   }
   function mergeBest(a, b) { const o = clone(a); for (const k in b) o[k] = typeof b[k] === 'object' ? mergeBest(o[k] || {}, b[k]) : Math.max(o[k] ?? 0, b[k]); return o; }
+  const KNOWN_DOC = new Set(['epoch', 'stats', 'best', 'latest', 'log']);
+  const SAFE_KEY = k => /^[a-zA-Z_]\w*$/.test(k) && k !== '__proto__' && k !== 'constructor' && k !== 'prototype';
   function mergeDoc(a, b) {
     const latest = {...a.latest}; for (const k in b.latest) { const x = latest[k], y = b.latest[k]; if (!x || y[1] > x[1] || (y[1] === x[1] && JSON.stringify(y[0]) > JSON.stringify(x[0]))) latest[k] = y; }
     const log = a.log || b.log ? {log: mergeLog(a.log, b.log)} : {};
-    if (a.epoch !== b.epoch) { const w = clone(a.epoch > b.epoch ? a : b); return {epoch: w.epoch, stats: w.stats, best: w.best, latest, ...log}; }   // progress was erased on one device
-    return {epoch: a.epoch, latest, ...log, stats: {rx: mergeStats(a.stats.rx, b.stats.rx), tx: mergeStats(a.stats.tx, b.stats.tx)}, best: mergeBest(a.best, b.best)};
+    // Preserve unknown top-level keys from newer versions so mixed-version sync does not drop them.
+    const extra = {};
+    for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+      if (KNOWN_DOC.has(k) || !SAFE_KEY(k)) continue;
+      const ha = a[k] !== undefined, hb = b[k] !== undefined;
+      if (ha && !hb) extra[k] = clone(a[k]);
+      else if (hb && !ha) extra[k] = clone(b[k]);
+      else if (a.epoch !== b.epoch) extra[k] = clone(a.epoch > b.epoch ? a[k] : b[k]);
+      else extra[k] = clone(canon(b[k]) > canon(a[k]) ? b[k] : a[k]);
+    }
+    if (a.epoch !== b.epoch) { const w = clone(a.epoch > b.epoch ? a : b); return {epoch: w.epoch, stats: w.stats, best: w.best, latest, ...log, ...extra}; }   // progress was erased on one device
+    return {epoch: a.epoch, latest, ...log, ...extra, stats: {rx: mergeStats(a.stats.rx, b.stats.rx), tx: mergeStats(a.stats.tx, b.stats.tx)}, best: mergeBest(a.best, b.best)};
   }
   const canon = o => o && typeof o === 'object' ? Array.isArray(o) ? '[' + o.map(canon) + ']' : '{' + Object.keys(o).sort().map(k => k + ':' + canon(o[k])) + '}' : JSON.stringify(o);
 
@@ -397,7 +470,7 @@ const Core = (() => {
     return [{chars: w, p: share}, {chars: conf, p: mix}, {chars: rest, p: 1 - share - mix}];
   }
 
-  /* ---------- Keyer: iambic A, iambic B, single (one paddle at a time), straight. Times in ms. io supplies the clock, timers and tone. ---------- */
+  /* ---------- Keyer: iambic A, iambic B, straight. Times in ms. io supplies the clock, timers and tone. ---------- */
   const BOUNCE = 20;
   class Keyer {
     constructor(io, cfg) { this.io = io; this.cfg = cfg; this.reset(); }
@@ -407,17 +480,12 @@ const Core = (() => {
       const io = this.io; [this.t1, this.t2, this.t3, ...Object.values(this.re || {})].forEach(t => t && io.clear(t));
       this.re = {}; this.upAt = {};
       this.t1 = this.t2 = this.t3 = 0;
-      this.held = {'.': false, '-': false}; this.mem = {'.': false, '-': false}; this.stale = new Set(); this.staleUp = {};
+      this.held = {'.': false, '-': false}; this.mem = {'.': false, '-': false};
       this.busy = false; this.squeezed = false; this.pattern = ''; this.est = this.dit; this.downAt = null; this.downs = new Set();
     }
     press(e) {
       if (this.cfg.type === 'straight') { this.downs.add(e); if (this.downAt === null) this.down(); return; }
       this.held[e] = true;
-      // Single: a paddle still held when the other is pressed is ignored until it is let go, so a finger that lifts late adds nothing.
-      const o = e === '.' ? '-' : '.', single = this.cfg.type === 'single';
-      // A late-lifting finger can lose contact and touch again for a moment. Within 45 ms of letting go of an ignored paddle, that is not a new press.
-      if (single && this.io.now() - (this.staleUp[e] ?? -1e9) < 45 && (this.busy || this.held[o])) { this.stale.add(e); return; }
-      this.stale.delete(e); if (single && this.held[o]) this.stale.add(o);
       // Contacts chatter for a few ms as they open or close. A press this soon after a release is not a new tap.
       if (this.io.now() - (this.upAt[e] ?? -1e9) < BOUNCE) {
         this.io.clear(this.re[e]);
@@ -430,8 +498,7 @@ const Core = (() => {
     release(e) {
       if (this.cfg.type === 'straight') { this.downs.delete(e); if (!this.downs.size && this.downAt !== null) this.up(); return; }
       if (this.held[e]) this.upAt[e] = this.io.now();
-      if (this.stale.has(e)) this.staleUp[e] = this.io.now();
-      this.held[e] = false; this.stale.delete(e);
+      this.held[e] = false;
     }
     start(e, at) {
       this.stopGap(); this.cur = e; this.mem[e] = false; this.busy = true;
@@ -442,9 +509,7 @@ const Core = (() => {
     }
     decide() {
       this.t1 = 0; const o = this.cur === '.' ? '-' : '.', c = this.cur; let n = null;
-      const live = x => this.held[x] && !this.stale.has(x);
-      if (this.cfg.type === 'single') n = this.mem[o] ? o : this.mem[c] || live(c) ? c : live(o) ? o : null;
-      else if (this.mem[o] || this.held[o]) n = o;
+      if (this.mem[o] || this.held[o]) n = o;
       else if (this.mem[c] || this.held[c]) n = c;
       else if (this.cfg.type === 'iambicB' && this.squeezed) n = o;
       if (n) this.start(n, Math.max(this.next, this.io.now())); else { this.busy = false; this.gap(this.toneEnd, this.dit); }
@@ -935,10 +1000,32 @@ ${rag ? '- After the first two turns, chat like a real operator: answer what the
     else all = WORDSETS[kind].list.filter(w => !allow || tokenize(PROSIGNS.includes(w) ? `<${w}>` : w).flat().every(x => allow.has(x)));
     if (all.length < 3) return []; const out = []; while (out.length < n) out.push(...shuffle(all, rnd)); return out.slice(0, n);
   }
+  /* ---------- What the recorded voices say. Exchanges are made up as they go, so they are joined from short clips. ---------- */
+  const SAY = {'CQ CQ DE': 'calling any station, this is', 'CQ POTA DE': 'calling any station, parks on the air, this is', 'CQ SOTA DE': 'calling any station, summits on the air, this is', 'CQ SST DE': 'calling any station, slow speed contest, this is', 'CQ TEST': 'calling any station, contest', 'TU DE': 'thank you, this is',
+    'TNX FER CALL': 'thanks for the call', 'TNX FER QSO': 'thanks for the contact', 'TU 73': 'thank you, best regards', '73 ES TNX': 'best regards, and thanks', 'HW CPY?': 'how do you copy?', 'UR SIG GUD': 'your signal is good', 'PSE RPT': 'please repeat', 'UR NR?': 'what is your number?', 'SOLID CPY': 'solid copy', 'HPE CU AGN': 'hope to see you again',
+    'R R UR': 'received, your signal report is', 'GE UR': 'good evening, your signal report is', UR: 'your signal report is', 'NAME HR IS': 'my name is', NAME: 'my name is', OP: 'operator', 'QTH NR': 'my location is near', QTH: 'my location is', RIG: 'my radio is', 'ES ANT': 'and my antenna is', ANT: 'antenna', PWR: 'power', W: 'watts', WX: 'the weather is', F: 'degrees', REF: 'summit reference', NR: 'number', FB: 'great', GM: 'good morning', K: 'over'};
+  const SPOTS = {OR: 'Oregon', WA: 'Washington', ID: 'Idaho', MT: 'Montana', UT: 'Utah', AZ: 'Arizona', CO: 'Colorado', MN: 'Minnesota', IA: 'Iowa', KS: 'Kansas', MO: 'Missouri', TX: 'Texas', OK: 'Oklahoma', LA: 'Louisiana', TN: 'Tennessee', GA: 'Georgia', NC: 'North Carolina', VA: 'Virginia', OH: 'Ohio', MI: 'Michigan', WI: 'Wisconsin', IN: 'Indiana', IL: 'Illinois', PA: 'Pennsylvania', ME: 'Maine', VT: 'Vermont', CT: 'Connecticut', NH: 'New Hampshire', DE: 'Delaware', AR: 'Arkansas'};
+  const TENS = ['', 'ten', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'], ANTS = {EFHW: 'end fed half wave', DIPOLE: 'dipole', VERTICAL: 'vertical', LOOP: 'loop', HEXBEAM: 'hex beam'}, SKY = {SUNNY: 'sunny', RAIN: 'rain', CLOUDY: 'cloudy', SNOW: 'snow', WINDY: 'windy'}, REPORTS = ['599', '589', '579', '559', '449', '339'];
+  const cap = x => x[0] + x.slice(1).toLowerCase(), oneWord = x => ANTS[x] || SKY[x] || SPOTS[x] || (NAMES.includes(x) || PLACES.some(p => p[2] === x) ? cap(x) : '');
+  function spoken(raw) {
+    const w = raw.split(' '), out = [];
+    for (let i = 0; i < w.length; i++) {
+      if (i && w[i] === w[i - 1]) continue;
+      const n = [3, 2, 1].find(n => i + n <= w.length && SAY[w.slice(i, i + n).join(' ')] && !(w[i] === 'K' && i < w.length - 1)), x = w[i], num = x.replace(/N/g, '9');
+      if (n) { out.push(SAY[w.slice(i, i + n).join(' ')]); i += n - 1; }
+      else if (oneWord(x)) out.push(oneWord(x));
+      else if (/^[1-5][1-9N][1-9N]$/.test(x) && REPORTS.includes(num)) out.push(num);
+      else if (/^\d{1,3}$/.test(x) && (w[i - 1] === 'PWR' || w[i + 1] === 'F')) { if (+x === 100) out.push('one hundred'); else { if (x[1]) out.push(TENS[+x[0]]); if (x[1] !== '0') out.push(x.at(-1)); } }
+      else out.push(...x);
+    }
+    return out;
+  }
+  // Every clip a recorded voice needs
+  const allClips = () => [...new Set([...Object.values(ABBR), ...COMMON.map(x => x.toLowerCase()), ...Object.values(SAY), ...Object.values(SPOTS), ...PLACES.map(p => cap(p[2])), ...NAMES.map(cap), ...Object.values(ANTS), ...Object.values(SKY), ...REPORTS, ...TENS.slice(1), 'one hundred', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/'])];
   const wordTokens = w => tokenize(PROSIGNS.includes(w) ? `<${w}>` : w);
   const wordMeans = (kind, w) => kind === 'abbr' ? ABBR[w] : kind === 'exch' ? plain(w) : '';
 
-  return {weakMark, offWeak, chatOver, qr, PILE, Pileup, sentSpeed, logOk, mergeLog, adif, WORDSETS, makeWords, wordTokens, wordMeans, MORSE, DECODE, PROSIGNS, ORDERS, ALL, TYPES, learned, tokenize, timing, schedule, rampPlan, makeGroups, align, record, acc, pace, slow, missed, tries, weak, topConf, mergeDoc, canon, lessonBags, Keyer, gapLimits, Qso, aiPrompt, aiIn, aiOk, CODES, codesIn, plain, cleanAi, compact, CALLS, CALL_GROUPS, makeCall};
+  return {weakMark, offWeak, chatOver, qr, PILE, Pileup, sentSpeed, logOk, mergeLog, adif, WORDSETS, makeWords, wordTokens, wordMeans, spoken, allClips, MORSE, DECODE, PROSIGNS, ORDERS, ALL, TYPES, learned, tokenize, timing, schedule, rampPlan, makeGroups, makeConfGroups, confusions, fistStats, align, record, acc, pace, slow, missed, tries, weak, topConf, mergeDoc, canon, lessonBags, Keyer, gapLimits, Qso, aiPrompt, aiIn, aiOk, CODES, codesIn, plain, cleanAi, compact, CALLS, CALL_GROUPS, makeCall};
 })();
 if (typeof module !== 'undefined') module.exports = Core;
 </script>
@@ -952,14 +1039,14 @@ const pct = x => x === null || x === undefined ? '' : Math.round(x * 100) + '%';
 /* ---------- saved data ---------- */
 const KEY = 'cwtrainer.v1';
 const DEFAULTS = {
-  set: {order:'koch', cw:18, eff:10, tone:540, vol:60, groups:25, maxLen:5, rxOne:false, missWait:2, callCountries:['us'], callExtras:false, callLearned:false, wordKind:'abbr', wordHead:false, wordLearned:true, rxNoise:0, rxShow:'off', noiseKind:'gen', qrn:0, qrm:0, qsb:0, bandRx:false, theme:'auto', accent:'gold', textSize:100, random:true, pass:90, key:'iambicA', swap:false, sendWpm:18, sendEff:10, padLog:false,
+  set: {order:'koch', cw:18, eff:10, tone:540, vol:60, groups:25, maxLen:5, rxOne:false, rxPitchVar:false, rxLadder:false, missWait:2, callCountries:['us'], callExtras:false, callLearned:false, wordKind:'abbr', wordHead:false, headAuto:0, headSpeak:false, headVoice:'', wordLearned:true, rxNoise:0, rxShow:'off', noiseKind:'gen', qrn:0, qrm:0, qsb:0, fist:0, bandRx:false, theme:'auto', accent:'gold', textSize:100, random:true, pass:90, key:'iambicA', keyBind:'default', keyL:'', keyR:'', swap:false, sendWpm:18, sendEff:10, padLog:false,
     call:'', name:'', state:'', qth:'', class:'1D', section:'', number:'', bkg:'', qsoWpm:0, qsoCw:0, qsoMatch:false, pileSize:3, logFrom:0, noise:0, ai:false, aiUrl:'', aiModel:'', aiKey:'', syncUrl:'', syncCode:''},
   dev: '', epoch: 0, ts: {},
   stats: {rx:{}, tx:{}}, level: {rx:{koch:0, licw:0}, tx:{koch:0, licw:0}}, best: {rx:{}, tx:{}}
 };
 const merge = (d, s) => { const o = {...d}; for (const k in s || {}) o[k] = d[k] && typeof d[k] === 'object' && !Array.isArray(d[k]) ? merge(d[k], s[k]) : s[k]; return o; };
 // Limits for numbers from a file, from sync or from storage. Wider than the sliders, but nothing here can break the sound or a lesson.
-const LIMITS = {cw: [1, 100], eff: [1, 100], sendWpm: [1, 100], sendEff: [1, 100], tone: [100, 3000], groups: [1, 500], maxLen: [1, 20], pileSize: [1, 7], qsoCw: [0, 100], qsoWpm: [0, 100], vol: [0, 100], noise: [0, 100], rxNoise: [0, 100], qrn: [0, 100], missWait: [0, 60], textSize: [50, 300], pass: [1, 100]};
+const LIMITS = {cw: [1, 100], eff: [1, 100], sendWpm: [1, 100], sendEff: [1, 100], tone: [100, 3000], groups: [1, 500], maxLen: [1, 20], pileSize: [1, 7], qsoCw: [0, 100], qsoWpm: [0, 100], vol: [0, 100], noise: [0, 100], rxNoise: [0, 100], qrn: [0, 100], missWait: [0, 60], headAuto: [0, 15], textSize: [50, 300], pass: [1, 100]};
 const inLimits = (k, v) => Number.isFinite(v) && v >= (LIMITS[k]?.[0] ?? 0) && v <= (LIMITS[k]?.[1] ?? Infinity);
 let db, saveFailed = false;
 // A page opened as a file: Chrome (seen in version 158) now and then gives it another, empty storage, and the right one again after a reload.
@@ -971,10 +1058,14 @@ try {
 } catch (e) {}
 try { db = merge(DEFAULTS, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { db = merge(DEFAULTS, {}); }
 db = JSON.parse(JSON.stringify(db));
+if (!['iambicA', 'iambicB', 'straight'].includes(db.set.key)) db.set.key = DEFAULTS.set.key;      // there was a mode called single until 1.3.0
 for (const k in DEFAULTS.set) if (typeof DEFAULTS.set[k] === 'number' && !inLimits(k, db.set[k])) { db.set[k] = DEFAULTS.set[k]; if (db.ts['set.' + k]) db.ts['set.' + k] = Date.now(); }      // a number an older version spoiled
 if (db.set.missWait === 5 && !db.ts['set.missWait']) db.set.missWait = 2;      // the old default, never changed by hand
 if (db.set.aiUrl === 'http://localhost:11434/v1' && !db.set.aiModel) db.set.aiUrl = '';      // the old default; empty now means the app's own server
-function save() { if (leaving) return; try { localStorage.setItem(KEY, JSON.stringify(db)); saveFailed = false; } catch (e) { saveFailed = true; } }
+let saveT = 0;
+function save() { clearTimeout(saveT); saveT = 0; if (leaving) return; try { localStorage.setItem(KEY, JSON.stringify(db)); saveFailed = false; } catch (e) { saveFailed = true; } }
+const saveSoon = () => { clearTimeout(saveT); saveT = setTimeout(save, 150); };
+addEventListener('pagehide', () => { if (saveT) save(); });
 if (!db.dev) { db.dev = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(16).padStart(2, '0')).join(''); save(); }
 const S = () => db.set;
 // Station details saved before they were part of sync get a time now, so other devices receive them
@@ -982,29 +1073,35 @@ queueMicrotask(() => { let n = 0; for (const k of ['call', 'name', 'state', 'qth
 let lastT = 0; const stamp = () => lastT = Math.max(Date.now(), lastT + 1);      // never repeats, so two tries never look like one
 
 /* ---------- sync ---------- */
-const SHARED = ['order', 'cw', 'eff', 'tone', 'groups', 'maxLen', 'rxOne', 'missWait', 'callCountries', 'callExtras', 'callLearned', 'wordKind', 'wordHead', 'wordLearned', 'rxNoise', 'rxShow', 'noiseKind', 'qrn', 'qrm', 'qsb', 'bandRx', 'theme', 'accent', 'random', 'pass', 'sendWpm', 'sendEff', 'call', 'name', 'state', 'qth', 'class', 'section', 'number', 'bkg', 'qsoWpm', 'qsoCw', 'qsoMatch', 'pileSize', 'logFrom', 'noise'];
-function toDoc() {
+const SHARED = ['order', 'cw', 'eff', 'tone', 'groups', 'maxLen', 'rxOne', 'rxPitchVar', 'rxLadder', 'missWait', 'callCountries', 'callExtras', 'callLearned', 'wordKind', 'wordHead', 'headAuto', 'headSpeak', 'wordLearned', 'rxNoise', 'rxShow', 'noiseKind', 'qrn', 'qrm', 'qsb', 'fist', 'bandRx', 'theme', 'accent', 'random', 'pass', 'sendWpm', 'sendEff', 'call', 'name', 'state', 'qth', 'class', 'section', 'number', 'bkg', 'qsoWpm', 'qsoCw', 'qsoMatch', 'pileSize', 'logFrom', 'noise'];
+const KNOWN_TOP = new Set(['epoch', 'stats', 'best', 'latest', 'log']);
+const safeTopKey = k => /^[a-zA-Z_]\w*$/.test(k) && k !== '__proto__' && k !== 'constructor' && k !== 'prototype';
+function toDoc(remote = null) {
   const latest = {};
   for (const k in db.ts) { const [a, b, c] = k.split('.'); latest[k] = [a === 'set' ? db.set[b] : db.level[b][c], db.ts[k]]; }
   for (const k in db.extra) if (!latest[k] || db.extra[k][1] > latest[k][1]) latest[k] = db.extra[k];
-  return {epoch: db.epoch, stats: db.stats, best: db.best, latest, ...(db.log?.length ? {log: db.log} : {})};
+  const doc = {epoch: db.epoch, stats: db.stats, best: db.best, latest, ...(db.log?.length ? {log: db.log} : {})};
+  if (db.docExtra) for (const k in db.docExtra) if (safeTopKey(k) && !KNOWN_TOP.has(k) && !(remote && k in remote)) doc[k] = db.docExtra[k];
+  return doc;
 }
 const sameKind = (v, d) => typeof v === typeof d && v !== null && Array.isArray(v) === Array.isArray(d) && (!Array.isArray(v) || v.every(x => typeof x === 'string'));
 // Settings with a fixed set of values, so an unknown one from a damaged file or a newer version is ignored
-const CHOICES = {order: () => Object.keys(Core.ORDERS), wordKind: () => Object.keys(Core.WORDSETS), noiseKind: () => ['gen', ...Object.keys(RECORDINGS)], rxShow: () => ['off', 'after', 'during'], theme: () => THEMES.map(t => t[0]), accent: () => ACCENTS.map(a => a[0]), qrm: () => [0, 1, 2, 3], qsb: () => [0, 1, 2]};
+const CHOICES = {order: () => Object.keys(Core.ORDERS), wordKind: () => Object.keys(Core.WORDSETS), noiseKind: () => ['gen', ...Object.keys(RECORDINGS)], rxShow: () => ['off', 'after', 'during'], theme: () => THEMES.map(t => t[0]), accent: () => ACCENTS.map(a => a[0]), qrm: () => [0, 1, 2, 3], qsb: () => [0, 1, 2], fist: () => [0, 1, 2], keyBind: () => ['default', 'zx', 'space', 'custom']};
 const usable = (k, v) => sameKind(v, DEFAULTS.set[k]) && (typeof v !== 'number' || inLimits(k, v)) && (!CHOICES[k] || CHOICES[k]().includes(v));
 // A setting or choice this version does not have, but which looks sound: a newer version made it. It is kept and passed on, not used.
 const foreign = (k, v) => { const [a, b, c] = k.split('.'); return a === 'set' ? /^\w+$/.test(b || '') && c === undefined && (SHARED.includes(b) ? !!CHOICES[b] && sameKind(v, DEFAULTS.set[b]) : !(b in DEFAULTS.set) && JSON.stringify(v)?.length < 2000) : a === 'level' && !!db.level[b] && /^\w+$/.test(c || '') && Number.isInteger(v) && v >= 0; };
 const levelOk = (x, o, v) => db.level[x]?.[o] !== undefined && Number.isInteger(v) && !!Core.ORDERS[o]?.levels[v];
 function fromDoc(d) {
-  db.epoch = d.epoch; db.stats = d.stats; db.best = d.best; const extra = {};
+  db.epoch = d.epoch; db.stats = d.stats; db.best = d.best; const extra = {}, docExtra = {};
   for (const k in d.latest) {
     const [a, b, c] = k.split('.'), [v, t] = d.latest[k]; if (t < (db.ts[k] || 0)) continue;
     if (a === 'set' && SHARED.includes(b) && usable(b, v)) db.set[b] = v; else if (a === 'level' && levelOk(b, c, v)) db.level[b][c] = v; else { if (t > (db.ts[k] || 0) && foreign(k, v)) extra[k] = [v, t]; continue; }
     db.ts[k] = t;
   }
   db.log = Core.mergeLog(db.log, Array.isArray(d.log) ? d.log : []).filter(e => (e.e || e.t) > db.set.logFrom);      // logFrom: when the log was last cleared. A contact counts from its end, so one that was under way is kept.
+  for (const k in d) if (!KNOWN_TOP.has(k) && safeTopKey(k)) docExtra[k] = d[k];
   if (Object.keys(extra).length) db.extra = extra; else delete db.extra;
+  if (Object.keys(docExtra).length) db.docExtra = docExtra; else delete db.docExtra;
   save();
 }
 const aDate = t => Number.isFinite(t) && Math.abs(t) < 8.64e15;      // the most a Date can hold
@@ -1019,6 +1116,7 @@ const goodDoc = d => {
     drop(d.best[x], isObj); for (const o in d.best[x]) { drop(d.best[x][o], isObj); for (const l in d.best[x][o]) drop(d.best[x][o][l], Number.isFinite); }
   }
   if (d.log !== undefined) d.log = Array.isArray(d.log) ? d.log.filter(e => isObj(e) && e.id && aDate(e.t)).map(e => aDate(e.e) ? e : {...e, e: e.t}) : [];
+  for (const k in d) if (!KNOWN_TOP.has(k)) { let ok = false; try { ok = safeTopKey(k) && (JSON.stringify(d[k])?.length ?? 0) < 200000; } catch (e) {} if (!ok) delete d[k]; }
   return true;
 };
 let joined = false;      // just connected, so Settings on screen have to be drawn again
@@ -1035,7 +1133,7 @@ async function sync() {
     for (let n = 0; ; n++) {
       const r = await call('GET'); if (r.status === 401) throw new Error('The server did not accept the sync code.'); if (!r.ok) throw new Error(`The sync server answered with error ${r.status}.`);
       const {v, doc} = await r.json(); if (doc && !goodDoc(doc)) throw new Error('The data on the sync server is damaged. Nothing was changed.');
-      const before = Core.canon(toDoc()), merged = doc ? Core.mergeDoc(toDoc(), doc) : JSON.parse(JSON.stringify(toDoc()));
+      const before = Core.canon(toDoc()), merged = doc ? Core.mergeDoc(toDoc(doc), doc) : JSON.parse(JSON.stringify(toDoc()));
       fromDoc(merged); const out = toDoc();
       const changed = Core.canon(out) !== before; if (changed) applyLook();
       // Settings are left alone while you are in them, except right after connecting, when all of them may be new
@@ -1120,7 +1218,7 @@ const Audio_ = {
   // Band conditions from Settings: always in a contact, and in a receive lesson when that is turned on
   band(k) { return qso || sample || (S().bandRx && this.lessonOn()) ? +S()[k] || 0 : 0; },
   crashes() { return Math.pow(this.band('qrn') / 100, 1.2); },
-  rough() { return this.ratio() > 0 || ['qrn', 'qrm', 'qsb'].some(k => this.band(k) > 0); },
+  rough() { return this.ratio() > 0 || ['qrn', 'qrm', 'qsb', 'fist'].some(k => this.band(k) > 0); },
   // Signal-to-noise ratio in dB for a noise setting, as heard through a 400 Hz filter on the tone. null: no noise.
   snr(n) {
     if (!n) return null; const R = this.recs[S().noiseKind], c = location.protocol !== 'file:' && !(R?.wait && !R.buf) && RECORDINGS[S().noiseKind]?.cut, t = Math.min(6.999, Math.max(0, (S().tone - 300) / 100)), i = Math.floor(t);
@@ -1205,32 +1303,46 @@ const Audio_ = {
   },
   // On an iPhone or iPad the sound connection used below can go dead while it still says it is running. Received code goes through the
   // ordinary media player there, except with band noise or band conditions on, because they have to be mixed.
-  play(words, tm = rxTiming()) { this.stop(); this.on(); return APPLE_TOUCH && !this.rough() ? this.byPlayer(words, tm) : this.byContext(words, tm); },
+  play(words, tm = rxTiming(), opt = null) { this.stop(); this.on(); return APPLE_TOUCH && !this.rough() && !opt?.fist ? this.byPlayer(words, tm, opt) : this.byContext(words, tm, {}, opt); },
   tone: null, note: '', volT: 0,
-  byPlayer(words, tm) {
-    const {events, total, starts} = Core.schedule(words, tm), rate = 22050, lead = .05, x = new Float32Array(Math.ceil((total + lead + .03) * rate)), w = 2 * Math.PI * S().tone / rate, r = .005 * rate;
+  byPlayer(words, tm, opt = null) {
+    const {events, total, starts} = Core.schedule(words, tm), rate = 22050, lead = .05, x = new Float32Array(Math.ceil((total + lead + .03) * rate)), w = 2 * Math.PI * (opt?.tone || S().tone) / rate, r = .005 * rate;
     const made = {}, beep = n => made[n] ||= Float32Array.from({length: n}, (_, i) => Math.sin(w * i) * Math.min(1, i / r, (n - i) / r));      // one dit and one dah, copied to where they go
     for (const e of events) x.set(beep(Math.round(e.d * rate)), Math.round((lead + e.t) * rate));
+    return this.playData(x, rate, {starts, lead, total, gain: () => this.vol(), other: h => this.byContext(words, tm, h, opt)});
+  },
+  // Plays samples through the media player. gain: how loud, asked again when the volume changes. other: what to do if the player will not start.
+  playData(x, rate, {starts, lead, total, gain, other: instead}) {
     const el = this.tone || (this.tone = player()); let fin, t0 = null, url = '', from = 0;
     const h = {t0: lead, end: lead + total, starts, stopped: false, done: new Promise(res => fin = res), now: () => t0 === null ? -1 : performance.now() / 1000 - t0}; h.fin = fin;
     const over = ok => { clearTimeout(h.wait); el.onplaying = el.onended = el.onpause = null; URL.revokeObjectURL(url); if (this.cur === h) this.cur = null; fin(ok); };
     h.halt = () => { over(false); el.pause(); };
-    const other = why => { if (h.stopped || this.cur !== h) return; this.note = 'media player: ' + why; h.off = true; clearTimeout(h.wait); el.onplaying = el.onended = el.onpause = null; el.pause(); URL.revokeObjectURL(url); this.cur = null; this.byContext(words, tm, h); };      // the same handle goes on, so whoever follows the letters still can
+    const other = why => { if (h.stopped || this.cur !== h) return; this.note = 'media player: ' + why; h.off = true; clearTimeout(h.wait); el.onplaying = el.onended = el.onpause = null; el.pause(); URL.revokeObjectURL(url); this.cur = null; instead(h); };      // the same handle goes on, so whoever follows the letters still can
     el.onplaying = () => { clearTimeout(h.wait); t0 = performance.now() / 1000 - el.currentTime - from; this.note = ''; };
     el.onended = () => over(true);
     el.onpause = () => { if (el.paused && !el.ended && t0 !== null && this.cur === h && !h.stopped) soundLost(); };      // something outside the app stopped it
     // The volume is part of the sound itself, because an iPhone does not let a page set it. A new volume swaps in the rest of the sound.
     const start = () => {
-      const v = h.v = this.vol(); URL.revokeObjectURL(url); url = wavUrl(x.subarray(Math.round(from * rate)), rate, v); clearTimeout(h.wait); h.wait = setTimeout(() => other('did not start'), 2500);
+      const v = h.v = gain(); URL.revokeObjectURL(url); url = wavUrl(x.subarray(Math.round(from * rate)), rate, v); clearTimeout(h.wait); h.wait = setTimeout(() => other('did not start'), 2500);
       el.src = url; el.play().catch(e => { if (e.name !== 'AbortError') other(e.name); });
     };
-    h.revol = () => { if (this.cur !== h || t0 === null || h.v === this.vol()) return; from = Math.min(total + lead, Math.max(0, h.now())); start(); };
+    h.revol = () => { if (this.cur !== h || t0 === null || h.v === gain()) return; from = Math.min(total + lead, Math.max(0, h.now())); start(); };
     this.cur = h; start(); return h.done;
   },
-  byContext(words, tm, h = {}) {
-    this.stop(); const ctx = this.on(), {events, total, starts} = Core.schedule(words, tm);
+  // A recorded voice, played the same way as the Morse. Speech is weaker than a steady tone of the same height, so it gets more room.
+  say(x, rate) {
+    this.stop(); this.on(); const gain = () => Math.min(1, this.vol() * 2.8);
+    const mixed = (h = {}) => {
+      this.stop(); const ctx = this.on(), o = ctx.createBufferSource(), g = ctx.createGain(), b = ctx.createBuffer(1, x.length, rate); b.getChannelData(0).set(x); o.buffer = b; g.gain.value = gain() / Math.max(.001, this.vol()); o.connect(g).connect(this.out);
+      const t0 = ctx.currentTime + .03; o.start(t0); Object.assign(h, {ctx, o, g, t0, end: t0 + x.length / rate, now: () => ctx.currentTime, starts: [], stopped: false, halt: null, revol: null}); h.done ||= new Promise(res => h.fin = res);
+      o.onended = () => { g.disconnect(); if (this.cur === h) this.cur = null; h.fin(!h.stopped); }; this.cur = h; return h.done;
+    };
+    return APPLE_TOUCH && !this.rough() ? this.playData(x, rate, {starts: [], lead: 0, total: x.length / rate, gain, other: mixed}) : mixed();
+  },
+  byContext(words, tm, h = {}, opt = null) {
+    this.stop(); const ctx = this.on(), fist = opt?.fist ?? this.band('fist'), {events, total, starts} = Core.schedule(words, tm, fist ? {fist, weight: opt?.weight} : null);
     const o = ctx.createOscillator(), g = ctx.createGain(), v = 1, t0 = ctx.currentTime + .08, r = .005;
-    o.frequency.value = S().tone; g.gain.value = 0;
+    o.frequency.value = opt?.tone || S().tone; g.gain.value = 0;
     if (this.band('qsb')) { const q = ctx.createGain(), n = Math.max(2, Math.ceil((total + .1) * 20)), c = new Float32Array(n); for (let i = 0; i < n; i++) c[i] = this.fade(t0 + i / (n - 1) * (total + .1)); q.gain.value = c[0]; q.gain.setValueCurveAtTime(c, t0, total + .1); o.connect(g).connect(q).connect(this.out); }
     else o.connect(g).connect(this.out);
     for (const e of events) {
@@ -1247,7 +1359,7 @@ const Audio_ = {
     this.stop(); const ctx = this.on(), t0 = ctx.currentTime + .08, tone = S().tone, out = ctx.createGain(), r = .005, os = []; let end = 0, left = list.length; out.connect(this.out);
     let fin; const h = {ctx, t0, now: () => ctx.currentTime - (ctx.outputLatency || 0), starts: [], done: new Promise(res => fin = res)};
     for (const x of list) {
-      const cw = Math.max(5, c * x.spd), {events, total, starts} = Core.schedule(Core.tokenize(x.t), Core.timing(cw, Math.min(cw, w * x.spd))), o = ctx.createOscillator(), g = ctx.createGain(), v = x.gain / Math.max(1, Math.sqrt(list.length) * .8), a = t0 + x.at;
+      const cw = Math.max(5, c * x.spd), fist = this.band('fist'), {events, total, starts} = Core.schedule(Core.tokenize(x.t), Core.timing(cw, Math.min(cw, w * x.spd)), fist ? {fist} : null), o = ctx.createOscillator(), g = ctx.createGain(), v = x.gain / Math.max(1, Math.sqrt(list.length) * .8), a = t0 + x.at;
       o.frequency.value = tone + x.off * (x.off < 0 ? Math.min(1, (tone - 220) / 260) : 1); g.gain.value = 0; let to = g; if (list.length === 1) h.starts = starts.map(t => t + x.at);      // one station can be followed letter by letter; a low tone leaves less room below it
       if (this.band('qsb')) { const q = ctx.createGain(), n = Math.max(2, Math.ceil((total + .1) * 20)), cv = new Float32Array(n); for (let i = 0; i < n; i++) cv[i] = this.fade(a + x.off + i / (n - 1) * (total + .1)); q.gain.setValueCurveAtTime(cv, a, total + .1); g.connect(q); to = q; }
       o.connect(g); to.connect(out);
@@ -1286,7 +1398,7 @@ function openKey(sink) {
   closeKey(); keySink = sink;
   const s = S(), tm = sendTiming();
   keyer = new Core.Keyer({now: () => performance.now(), timer: (f, ms) => setTimeout(f, Math.max(0, ms)), clear: id => clearTimeout(id),
-    element: (e, at, d) => { if (at !== null) Audio_.element(at, d); if (keySink?.element) keySink.element(e); }, tone: on => Audio_.key(on),
+    element: (e, at, d) => { if (at !== null) Audio_.element(at, d); if (keySink?.element) keySink.element(e, at, d); }, tone: on => Audio_.key(on),
     char: (c, p) => keySink?.char(c, p), word: () => keySink?.word && keySink.word()},
     {type: s.key, wpm: s.sendWpm, ...Core.gapLimits(tm)});
 }
@@ -1315,8 +1427,34 @@ function paddle(side, down) {      // side: 'L' or 'R'
   document.querySelectorAll(`.pad[data-side=${side}]`).forEach(p => p.classList.toggle('on', down));
 }
 const KEYMAP = {ControlLeft:'L', BracketLeft:'L', ControlRight:'R', BracketRight:'R'};
-// Which paddle a key event stands for. Some browsers leave `code` empty and give only the key name and side.
-const sideOf = e => KEYMAP[e.code] || (e.key === 'Control' ? {1: 'L', 2: 'R'}[e.location] : undefined);
+const KEY_PRESETS = {default: ['BracketLeft', 'BracketRight'], zx: ['KeyZ', 'KeyX'], space: ['Space', '']};
+const codeLabel = c => !c ? 'not set' : ({ControlLeft: 'Left Ctrl', ControlRight: 'Right Ctrl', BracketLeft: '[', BracketRight: ']', Space: 'Space', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/'}[c] || c.replace(/^Key|^Digit/, ''));
+const freshFist = o => { if (o) { o.elms = []; o.sep = 'wd'; } };      // the readout starts again
+function activeKeys() {
+  const s = S(); if (s.keyBind === 'custom') return [s.keyL || 'BracketLeft', s.keyR || 'BracketRight'];
+  return KEY_PRESETS[s.keyBind] || KEY_PRESETS.default;
+}
+// Which paddle a key event stands for. Left/Right Ctrl always work for VBand adapters; extra keys follow the chosen binding.
+function sideOf(e) {
+  const [L, R] = activeKeys();
+  if (e.code && e.code === L) return 'L'; if (e.code && e.code === R) return 'R';
+  if (e.code === 'ControlLeft') return 'L'; if (e.code === 'ControlRight') return 'R';
+  if (S().keyBind === 'default' && KEYMAP[e.code]) return KEYMAP[e.code];
+  return e.key === 'Control' ? {1: 'L', 2: 'R'}[e.location] : undefined;
+}
+let bindPick = '';      // 'L' or 'R' while waiting for a key press in Settings
+const isCtrlKey = e => e.code === 'ControlLeft' || e.code === 'ControlRight' || e.key === 'Control';
+// The gaps are counted in dits. Standard is 3 and 7. With a slower spacing setting, anything from there up to that spacing is fine.
+function fistHtml(elms) {
+  const f = Core.fistStats(elms); if (!f) return ''; const apart = f.apart ? `<p class="small timing">Your letters are far enough apart to be read as separate words. Close them up, or set a lower sending spacing.</p>` : ''; const tm = sendTiming(), top = to => Math.round(to / tm.dit), gap = (n, x, std, to) => x ? `${n} gap ${x.toFixed(1)}× a dit (aim for ${std}${top(to) > std ? ` to ${top(to)}` : ''})` : '';
+  if (S().key === 'straight') {
+    const rNote = f.ratio ? (f.ratio < 2.5 ? ' (dahs too short, aim for 3)' : f.ratio > 3.5 ? ' (dahs too long, aim for 3)' : '') : '';
+    const bits = [`~${f.wpm} wpm`, f.ratio ? `Dah to dit ${f.ratio.toFixed(1)}:1${rNote || ' (aim for 3)'}` : '', gap('Letter', f.chGap, 3, tm.charGap)].filter(Boolean);
+    return `<p class="small muted timing">Fist: ${bits.join(' · ')}</p>${apart}`;
+  }
+  const bits = [`Keyer ${S().sendWpm} wpm`, gap('Letter', f.chGap, 3, tm.charGap), gap('Word', f.wdGap, 7, tm.wordGap)].filter(Boolean);
+  return bits.length > 1 ? `<p class="small muted timing">Rhythm: ${bits.join(' · ')}</p>${apart}` : '';
+}
 const allUp = () => { if (keyer) { paddle('L', false); paddle('R', false); } padDown.L = padDown.R = false; };
 addEventListener('blur', allUp);
 addEventListener('contextmenu', e => { if (e.target.closest('.pad')) e.preventDefault(); });
@@ -1396,7 +1534,7 @@ const setChars = cs => cs.map(c => Core.PROSIGNS.includes(c) ? `<span style="tex
 let tab = 'rx', custom = {rx: null, tx: null}, qsoSetup = {type: 'pota', youRun: false}, lesson = null, qso = null, note = '';
 
 /* ---------- help ---------- */
-const APP_VERSION = '1.2.4';      // shown at the bottom of Settings; raise it for each release
+const APP_VERSION = '1.3.0';      // shown at the bottom of Settings; raise it for each release
 if (APP_VERSION.includes('beta')) { document.title = 'CW Trainer beta'; document.querySelector('meta[name=apple-mobile-web-app-title]').content = document.title; }      // the name under the icon on an iPhone or iPad
 let backTo = 'rx', helpAt = '';
 // What the browser says about the sound, for finding out why there is none
@@ -1411,22 +1549,22 @@ const HELP = [
     <h3>Put it on your device</h3><ul><li><b>iPhone or iPad:</b> open it in Safari, tap Share, then Add to Home Screen.</li><li><b>Android:</b> open it in Chrome, open the menu, then Install app or Add to Home screen.</li><li><b>Mac:</b> in Safari, choose File, then Add to Dock. In Chrome, use the install icon in the address bar.</li></ul><p>This needs the web version of the app. A copy saved as a file opens in a computer's browser but cannot be installed.</p>`],
   ['rx', 'Receiving lessons', () => `<p>There are two orders. <b>Koch order</b> adds two characters per level. <b>LICW order</b> is the Long Island CW Club's and adds three. You can switch at any time, and each keeps its own place.</p>
     <p>Each level has up to three steps: the new characters alone, everything so far, and your weak characters. Groups start at one character and climb to five, then vary at random. ${S().pass}% passes. You can jump to any level.</p>
-    <p><b>Single letters only</b> sends one character at a time instead of groups. To work on one letter or a few, turn it on, pick them under Build your own drill, and start the drill.</p>
-    <h3>During a lesson</h3><dl class="hl"><dt>Play again</dt><dd>Repeats the group. It does not count against you.</dd><dt>Show code</dt><dd>Shows the dits and dahs of the character you are stuck on. That character counts as missed, so you get more practice on it.</dd><dt>Missed one</dt><dd>Holds the place of a character you did not catch, so you can type the rest.</dd><dt>Done</dt><dd>Checks your answer early, when you typed fewer characters than were sent.</dd><dt>Next</dt><dd>After a mistake, the right answer stays up, and the lesson goes on by itself after 2 seconds, counting down on the button. Tap Next to go sooner. Play again or Show code stops the countdown so you can study it. Settings, Lessons sets the time; 0 always waits for Next.</dd><dt>Bars at the top</dt><dd>One per group. Taller means longer. Green was right, red had a mistake.</dd></dl>
-    <h3>With a keyboard</h3><p><kbd>Space</kbd> missed one (in Exchanges, one <kbd>Space</kbd> between two words is just a space, and a second one means missed), <kbd>Enter</kbd> done or next, <kbd>←</kbd> play again, <kbd>↓</kbd> show code. <kbd>Esc</kbd> stops a lesson or a QSO; it asks first, and <kbd>Esc</kbd> again keeps going. For prosigns: <kbd>=</kbd> BT, <kbd>+</kbd> AR, <kbd>*</kbd> SK, <kbd>&amp;</kbd> BK.</p><p><b>Show dits and dahs</b> (Receive page) is off by default, so you learn each character by its sound. <b>After I answer</b> shows the code of every character once you have answered, without counting against you. <b>While it plays</b> shows each one as it sounds; it helps at first, but you are reading rather than listening, so your response times are not recorded and your accuracy will look better than by ear alone. When you send, your dits and dahs appear as you key, and after a mistake the right code is shown with what you keyed below it.</p><h3>Words and exchanges</h3><p>On the Receive page, below the levels. <b>CW abbreviations</b> shows what each one means after you answer, <b>Common words</b> are everyday English, and <b>Exchanges</b> are short phrases from contacts, such as a report and state. You can type the spaces between words or leave them out.</p><p><b>Head copy</b> asks for no typing: listen, say it to yourself, show the answer, and mark it <b>Got it</b> or <b>Missed it</b>. With a keyboard, <kbd>Enter</kbd> shows the answer and then means got it, and <kbd>Space</kbd> means missed it. Head copy keeps a score for the lesson but does not change your character results. Typed answers do count toward each character's results. Neither counts toward passing a level.</p><h3>Call signs</h3><p>Copy made-up call signs in the formats used in the countries you pick, as you would hear them on the air. The buttons pick a whole region at once, and busier countries come up more often, so North America is mostly US calls with some Canadian and a few Mexican. Your answers count toward each character's results on the Progress page, but not toward passing a level. <b>Only characters I've learned</b> leaves out any prefix, number or letter you have not reached; every call sign needs a number, so it starts working once you have learned one.</p>`],
+    <p><b>Single letters only</b> sends one character at a time instead of groups. To work on one letter or a few, turn it on, pick them under Build your own drill, and start the drill. <b>Vary pitch between groups</b> shifts each group slightly up or down so you do not lock onto one tone.</p>
+    <h3>During a lesson</h3><dl class="hl"><dt>Play again</dt><dd>Repeats the group. It does not count against you.</dd><dt>Show code</dt><dd>When receiving a group, shows the dits and dahs as they play, or all of them if it has finished. Characters shown before you typed them do not count as right. If you got them right they are green, with a dashed line under them. When sending, or for a character on its own, it shows the one you are stuck on, which counts as missed.</dd><dt>Missed one</dt><dd>Holds the place of a character you did not catch, so you can type the rest.</dd><dt>Done</dt><dd>Checks your answer early, when you typed fewer characters than were sent.</dd><dt>Next</dt><dd>After a mistake, the right answer stays up, and the lesson goes on by itself after 2 seconds, counting down on the button. Tap Next to go sooner. <b>Pause</b> stops the countdown so you can study it, and so do Play again and Show code. Settings, Lessons sets the time; 0 always waits for Next.</dd><dt>Bars at the top</dt><dd>One per group. Taller means longer. Green was right, red had a mistake, and green stripes were right with the code shown.</dd></dl>
+    <h3>With a keyboard</h3><p><kbd>Space</kbd> missed one (in Exchanges, one <kbd>Space</kbd> between two words is just a space, and a second one means missed), <kbd>Enter</kbd> done or next, <kbd>←</kbd> play again, <kbd>↓</kbd> show code. <kbd>Esc</kbd> stops a lesson or a QSO; it asks first, and <kbd>Esc</kbd> again keeps going. For prosigns: <kbd>=</kbd> BT, <kbd>+</kbd> AR, <kbd>*</kbd> SK, <kbd>&amp;</kbd> BK.</p><p><b>Show dits and dahs</b> (Receive page) is off by default, so you learn each character by its sound. <b>After I answer</b> shows the code of every character once you have answered, without counting against you. <b>While it plays</b> shows each one as it sounds; it helps at first, but you are reading rather than listening, so your response times are not recorded and your accuracy will look better than by ear alone. When you send, your dits and dahs appear as you key, and after a mistake the right code is shown with what you keyed below it.</p><h3>Words and exchanges</h3><p>On the Receive page, below the levels. <b>CW abbreviations</b> shows what each one means after you answer, <b>Common words</b> are everyday English, and <b>Exchanges</b> are short phrases from contacts, such as a report and state. You can type the spaces between words or leave them out.</p><p><b>Head copy</b> asks for no typing: listen, say it to yourself, show the answer, and mark it <b>Got it</b> or <b>Missed it</b>. With a keyboard, <kbd>Enter</kbd> shows the answer and then means got it, and <kbd>Space</kbd> means missed it. Raise <b>Hands-free pause</b> above 0 to reveal each answer and move on by itself (and optionally speak it aloud). <b>Speed ladder</b> on Words or Call signs steps up 1 wpm after two right in a row and down 1 on a miss. Head copy keeps a score for the lesson but does not change your character results. Typed answers do count toward each character's results. Neither counts toward passing a level.</p><h3>Call signs</h3><p>Copy made-up call signs in the formats used in the countries you pick, as you would hear them on the air. The buttons pick a whole region at once, and busier countries come up more often, so North America is mostly US calls with some Canadian and a few Mexican. Your answers count toward each character's results on the Progress page, but not toward passing a level. <b>Only characters I've learned</b> leaves out any prefix, number or letter you have not reached; every call sign needs a number, so it starts working once you have learned one.</p>`],
   ['speed', 'Speeds: letters and spacing', () => `<p><b>Letters</b> (Character speed in Settings) is how fast each character is sent. <b>Spacing</b> (Effective speed) is the overall speed once the gaps are counted. Slower spacing gives you time to think without changing how a letter sounds. This is called Farnsworth spacing. It also sets the pause between a right answer and the next group; press <kbd>Enter</kbd> to skip that pause.</p><p><b>When you send</b>, the screen has its own two sliders, which are separate from the receiving ones. <b>Speed</b> (Sending speed in Settings) is how fast the paddles make dits and dahs. <b>Spacing</b> (Sending spacing) decides how long a pause ends a letter or a word. Set it lower than the speed if letters run together or get split while you think.</p>
     <p>If it feels too fast, lower the spacing first. Slow letters tempt you to count dits and dahs, which gets in the way later.</p>`],
-  ['tx', 'Sending and paddles', () => `<p>Use the on-screen paddles, a straight key, or a real paddle through a VBand-type USB adapter. Those adapters act as a keyboard: left Ctrl is dit and right Ctrl is dah. The <kbd>[</kbd> and <kbd>]</kbd> keys work too.</p>
-    <p>A web page cannot tell when you plug one in. Use <b>Test a paddle</b> on the Send page to see what arrives from each side, change your speed, and switch between mode A, mode B and one at a time.</p>
-    <h3>If you get extra dits or dahs</h3><ul><li><b>Bluetooth headphones</b> play the tone late, so you hold the paddle too long. Use the speaker or wired headphones for sending.</li><li><b>Mode B</b> adds one more element after you let go of a squeeze. If you were not expecting it, choose mode A.</li><li><b>An extra element at the end</b>, such as G coming out as Q or P as .--.-, means the first paddle was still held when the last element finished. In modes A and B that counts as a squeeze. <b>One at a time</b> ignores a paddle that was already held when you pressed the other one, until you let go of it. It suits touch screens and anyone who does not squeeze. Squeezing does nothing in that mode.</li><li><b>Timing</b> appears under a wrong character and in the paddle test: when each paddle went down (↓) and up (↑), in milliseconds from the first press. It shows which paddle was still down when the extra element started.</li><li>Lower your sending speed until each character comes out clean.</li></ul>`],
+  ['tx', 'Sending and paddles', () => `<p>Use the on-screen paddles, a straight key, or a real paddle through a VBand-type USB adapter. Those adapters act as a keyboard: left Ctrl is dit and right Ctrl is dah. The <kbd>[</kbd> and <kbd>]</kbd> keys work too, or pick <kbd>Z</kbd>/<kbd>X</kbd>, <kbd>Space</kbd> or custom keys under Settings, Sending.</p>
+    <p>A web page cannot tell when you plug one in. Use <b>Test a paddle</b> on the Send page to see what arrives from each side, check your sending rhythm, change your speed, and switch between mode A and mode B. You can also send real abbreviations, words and exchanges from the Send page.</p>
+    <h3>If you get extra dits or dahs</h3><ul><li><b>Bluetooth headphones</b> play the tone late, so you hold the paddle too long. Use the speaker or wired headphones for sending.</li><li><b>Mode B</b> adds one more element after you let go of a squeeze. If you were not expecting it, choose mode A.</li><li><b>An extra element at the end</b>, such as G coming out as Q or P as .--.-, means the first paddle was still held when the last element finished. That counts as a squeeze, so let go of the first paddle sooner.</li><li><b>Timing</b> appears under a wrong character and in the paddle test: when each paddle went down (↓) and up (↑), in milliseconds from the first press. It shows which paddle was still down when the extra element started.</li><li>Lower your sending speed until each character comes out clean.</li></ul>`],
   ['qso', 'Practice QSOs', () => `<p>Choose a kind of contact and whether you call CQ or answer one. The stations are made up.</p>
     <dl class="hl"><dt>Your turn</dt><dd>Key it or type it. Your turn ends after a pause, which is shorter after K, BK or SK.</dd><dt>Show their text</dt><dd>Shows what they send, highlights the current letter, and puts it in plain English. On smaller screens the plain English is below the paddles.</dd><dt>What do I send?</dt><dd>Suggests your next transmission and stays on until you hide it.</dd><dt>Repeat (AGN)</dt><dd>Plays their last transmission again. It does not move the contact along.</dd><dt>Match my sending speed</dt><dd>On the QSO page. They answer at the speed you key, spacing included, as a considerate operator would. Typed answers do not change it.</dd><dt>The log</dt><dd>Write down what you copy, then tap Check my log. After the contact ends, that also saves it in your practice log.</dd><dt>Band noise</dt><dd>Adds hiss. Start around a quarter.</dd></dl>
     <p>Real procedure works: send <b>AGN</b> or <b>?</b> for a repeat, <b>STATE?</b> or <b>NAME?</b> for one item, and <b>QRS</b> to slow them down. If they send part of your call and a question mark, send your call again.</p>
     <h3>AI partner</h3><p>The built-in partner follows a script and needs no internet. If your copy came from a server with an AI key, you can turn on the AI partner in Settings for freer conversation. It sends your station details and what you send to the AI provider. If it cannot answer, the built-in partner takes over.</p>`],
-  ['progress', 'Progress and weak characters', () => `<p>The app remembers your last 20 tries of each character. After three tries, anything below 90% counts as weak. In receiving, a slow character counts as weak too, even if you get it right. Receiving and sending are tracked separately.</p><p><b>Response time</b> is under each receiving character on the Progress page once it has three timed answers. It runs from the end of the sound to your key press, and is the middle of your last 10. Only right answers to a character sent on its own are timed, so <b>Single letters only</b> fills it in fastest. If you need Play again, that time is included. Pauses over 10 seconds are left out. Wireless headphones can make the times longer.</p><p><b>Slow</b> means over a second and at least half as long again as your usual character. It needs times for three characters to compare. When the weak list has a slow character in it, the first half of that lesson is one character at a time, so new times can take it off the list. When practice takes a character off the list, the score screen at the end of the lesson says so.</p><p>Weak characters fill the third step of each level and are picked for you under <b>Build your own drill</b>, where you can add or remove any. If you quit a lesson early, the characters you answered still count.</p>`],
+  ['progress', 'Progress and weak characters', () => `<p>The app remembers your last 20 tries of each character. After three tries, anything below 90% counts as weak. In receiving, a slow character counts as weak too, even if you get it right. Receiving and sending are tracked separately.</p><p><b>Response time</b> is under each receiving character on the Progress page once it has three timed answers. It runs from the end of the sound to your key press, and is the middle of your last 10. Only right answers to a character sent on its own are timed, so <b>Single letters only</b> fills it in fastest. If you need Play again, that time is included. Pauses over 10 seconds are left out. Wireless headphones can make the times longer.</p><p><b>Slow</b> means over a second and at least half as long again as your usual character. It needs times for three characters to compare. When the weak list has a slow character in it, the first half of that lesson is one character at a time, so new times can take it off the list. When practice takes a character off the list, the score screen at the end of the lesson says so.</p><p>Weak characters fill the third step of each level and are picked for you under <b>Build your own drill</b>, where you can add or remove any. When two characters are often mistaken for each other, Progress also offers <b>Drill confused pairs</b>, which tests one pair at a time. If you quit a lesson early, the characters you answered still count.</p>`],
   ['pile', 'Contest pileup and the practice log', () => `<p><b>Contest pileup</b> is at the end of the kinds of contact on the QSO page. You call CQ, and two to six stations answer at once, each on its own pitch, speed and strength. You work ten of them.</p><ol><li>Send <b>CQ TEST DE</b> and your call.</li><li>Pick one station. Send its call and a report, such as <b>K7ABC 5NN OR</b>. If you caught only part, send that with a question mark, such as <b>K7?</b>, and only the stations that match come back.</li><li>Type what you copy in the boxes. <b>AGN</b>, <b>RST?</b> and <b>STATE?</b> ask for a repeat.</li><li>Send <b>TU</b>. That logs the station, shows what you got right, and the rest call again.</li></ol><p>If you get one character of a call wrong, that station sends its call again to correct you.</p>
     <p><b>Practice log</b>, on the QSO page, keeps your last 1,000 contacts and syncs with your progress. Its score is from the first time you checked, before the answers were shown. <b>Export ADIF</b> saves a file that logging programs can read. The stations are made up and every record says so: do not upload it to LoTW, eQSL, QRZ or POTA. It has no band or frequency, so some programs may ask for one.</p>`],
-  ['band', 'Band noise, QRM, QSB and QRN', () => `<p>Set these under Settings, Band conditions, or on the QSO page before you start. <b>Listen</b> plays a station calling CQ with your settings, and you can change them while it plays.</p><dl class="hl"><dt>S/N</dt><dd>Signal-to-noise ratio: how far the station is above the noise, in dB, as heard through a 400 Hz filter. 20 dB is easy copy, and at 0 dB they are equally strong. It counts the noise slider only, not static crashes, fading or other stations.</dd><dt>Band noise</dt><dd>What the noise sliders play. <b>Generated</b> is hiss shaped like a narrow CW filter. <b>20 m band</b> was recorded directly from a receiver on 20 meters, and <b>Radio speaker</b> is HF noise recorded in front of a radio's speaker. The recordings need the app opened from a web address.</dd><dt>Other stations (QRM)</dt><dd>One, two or three made-up stations near your frequency. Learn to hold on to one pitch and ignore the rest.</dd><dt>Fading (QSB)</dt><dd>The other station fades down and back up over several seconds. Deep fading can drop below the noise, so ask for a repeat.</dd><dt>Static crashes (QRN)</dt><dd>Bursts of static, as from distant lightning. They can hide a dit.</dd></dl><p>QSOs always use QRM, QSB and QRN when they are set. Receiving lessons use them only if you turn on <b>Use in receiving lessons too</b>. Your answers still count, so expect lower accuracy.</p>`],
+  ['band', 'Band noise, QRM, QSB and QRN', () => `<p>Set these under Settings, Band conditions, or on the QSO page before you start. <b>Listen</b> plays a station calling CQ with your settings, and you can change them while it plays.</p><dl class="hl"><dt>S/N</dt><dd>Signal-to-noise ratio: how far the station is above the noise, in dB, as heard through a 400 Hz filter. 20 dB is easy copy, and at 0 dB they are equally strong. It counts the noise slider only, not static crashes, fading or other stations.</dd><dt>Band noise</dt><dd>What the noise sliders play. <b>Generated</b> is hiss shaped like a narrow CW filter. <b>20 m band</b> was recorded directly from a receiver on 20 meters, and <b>Radio speaker</b> is HF noise recorded in front of a radio's speaker. The recordings need the app opened from a web address.</dd><dt>Other stations (QRM)</dt><dd>One, two or three made-up stations near your frequency. Learn to hold on to one pitch and ignore the rest.</dd><dt>Fading (QSB)</dt><dd>The other station fades down and back up over several seconds. Deep fading can drop below the noise, so ask for a repeat.</dd><dt>Their sending</dt><dd><b>Machine</b> is perfectly even. <b>Human</b> and <b>Straight key</b> are uneven, as from a real operator. Each station has a style of its own.</dd><dt>Static crashes (QRN)</dt><dd>Bursts of static, as from distant lightning. They can hide a dit.</dd></dl><p>QSOs always use QRM, QSB, QRN and Their sending when they are set. Receiving lessons use them only if you turn on <b>Use in receiving lessons too</b>. Your answers still count, so expect lower accuracy.</p>`],
   ['look', 'Themes and text size', () => `<p>Settings, Look has nine themes. <b>Auto</b> follows your device's light or dark setting. <b>Night red</b> keeps your night vision when you operate in the dark. <b>Terminal</b> is green on black and <b>Console</b> is amber on black.</p><p>Some themes let you pick an accent color; the others have their own. The theme and accent sync to your other devices. Text size stays on each device, so a phone and a tablet can differ.</p>`],
   ['sync', 'Sync, backup and privacy', () => `<p>Your progress and settings stay in this browser on this device. Nothing is sent anywhere unless you turn on sync or the AI partner.</p><ul><li><b>Sync</b> needs a server that you run. On the first device, tap <b>Set up sync</b> under Settings. To add another, tap <b>Add a device</b> on one that syncs, then on the other one open the app, go to the same place, and tap <b>Scan QR code</b> or enter the number. If you use an iPhone or iPad's own camera instead, the code opens in Safari, which keeps separate progress from an app on the Home Screen. Results from different devices are combined, so no device replaces another. For levels and settings, the latest change is used on all of them, even if it goes back a level. Lessons work without the server.</li><li><b>One code is one person.</b> Two people who use the same code share the same progress.</li><li><b>Backup:</b> Progress, then Save to a file. Loading a file adds to what is there.</li><li>Clearing the browser's data erases progress that is not synced or saved.</li></ul>`],
   ['trouble', 'Fixing problems', () => `<dl class="hl"><dt>No sound</dt><dd>Check Volume in the app and on the device. After you switch apps, tap the screen once. If an iPhone or iPad in Silent Mode stays quiet, close the app and open it again, or turn Silent Mode off.</dd><dt>Paddle timing</dt><dd><label class="one" style="margin:0"><input type="checkbox" data-set="padLog" ${S().padLog ? 'checked' : ''}><span>Send paddle timing to the sync server<span class="muted small">For finding why a character comes out wrong. Each character you send, with when each paddle went down and up, is added to data/paddle-log.jsonl on the server. Needs sync turned on. Turn it off when you are done.</span></span></label></dd><dt>Sound check</dt><dd><button class="btn" data-act="snd" data-v="byPlayer">Sound 1</button> <button class="btn" data-act="snd" data-v="byContext">Sound 2</button><br>Sound 1 uses the media player, which plays received code on an iPhone or iPad. Sound 2 is used for sending, band noise and other devices. If you hear only one, report which, with these details: <span id="sndinfo">${soundInfo()}</span></dd><dt>Sound is late</dt><dd>That is Bluetooth. It does no harm when receiving. For sending, use the speaker or wired headphones.</dd><dt>My paddle does nothing</dt><dd>Run Test a paddle. If nothing arrives, try the adapter on a computer. Some phones do not pass it to web apps.</dd><dt>I do not see a new feature</dt><dd>The app looks for an update each time it opens. When one is ready, <b>Update ready</b> appears at the bottom: tap <b>Reload</b>. The version is at the bottom of Settings.</dd><dt>My progress is missing</dt><dd>The home screen app and the browser keep separate progress. Use sync, or save and load a file.</dd></dl>`],
@@ -1458,10 +1596,11 @@ function trainer(dir) {
   const step = (kind, title, sub, off) => `<div class="step"><div><b>${title}</b><span class="muted small">${sub}${best[kind] !== undefined ? ` · best ${pct(best[kind])}` : ''}</span></div>
     <button class="btn ${!off && kind === nextStep(best, lv, w) ? 'main' : ''}" data-act="lesson" data-dir="${dir}" data-kind="${kind}" ${off ? 'disabled' : ''}>Start</button></div>`;
   return `${head(dir === 'rx' ? 'Receive' : 'Send', dir)}
-  <p class="muted">${dir === 'rx' ? `${S().cw} wpm characters, ${Math.min(S().eff, S().cw)} wpm effective, ${S().tone} Hz` : `${{iambicA:'Iambic A', iambicB:'Iambic B', single:'One paddle at a time', straight:'Straight key'}[S().key]}, ${S().sendWpm} wpm${S().sendEff < S().sendWpm ? `, spacing ${S().sendEff} wpm` : ''}, ${S().tone} Hz`}
+  <p class="muted">${dir === 'rx' ? `${S().cw} wpm characters, ${Math.min(S().eff, S().cw)} wpm effective, ${S().tone} Hz` : `${{iambicA:'Iambic A', iambicB:'Iambic B', straight:'Straight key'}[S().key]}, ${S().sendWpm} wpm${S().sendEff < S().sendWpm ? `, spacing ${S().sendEff} wpm` : ''}, ${S().tone} Hz`}
     <button class="btn plain" data-act="tab" data-v="set">Change</button></p>
   <div class="seg" role="group" aria-label="Character order">${Object.entries(Core.ORDERS).map(([k, v]) => `<button data-act="order" data-v="${k}" aria-pressed="${k === o}">${v.name} order</button>`).join('')}</div>
   ${dir === 'rx' ? `<label class="one"><input type="checkbox" data-set="rxOne" ${S().rxOne ? 'checked' : ''}><span>Single letters only<span class="muted small">One character at a time, in every lesson and drill on this page</span></span></label>
+  <label class="one"><input type="checkbox" data-set="rxPitchVar" ${S().rxPitchVar ? 'checked' : ''}><span>Vary pitch between groups<span class="muted small">Shifts each group slightly up or down so you do not lock onto one tone</span></span></label>
   <div class="opt"><span class="muted small">Show dits and dahs</span><div class="seg" role="group" aria-label="Show dits and dahs">${[['off', 'Off'], ['after', 'After I answer'], ['during', 'While it plays']].map(([v, l]) => `<button data-act="rxshow" data-v="${v}" aria-pressed="${S().rxShow === v}">${l}</button>`).join('')}</div></div>` : ''}
   <h2>Level ${lv + 1} of ${O.levels.length}</h2>
   <div class="panel"><div class="bigchars">${setChars(O.levels[lv])}</div>
@@ -1472,24 +1611,81 @@ function trainer(dir) {
   <h2>Jump to a level</h2>
   <div class="levels">${O.levels.map((l, i) => { const b = (db.best[dir][o] || {})[i] || {}; const d = (b.all ?? (i ? 0 : b.new) ?? 0) * 100 >= S().pass;
     return `<button class="lvl ${d ? 'done' : ''}" data-act="level" data-dir="${dir}" data-v="${i}" aria-pressed="${i === lv}" aria-label="Level ${i + 1}: ${l.join(' ')}${d ? ', passed' : ''}">${setChars(l)}</button>`; }).join('')}</div>
-  ${dir === 'rx' ? wordsHtml() + callsHtml() : ''}
+  ${dir === 'rx' ? wordsHtml('rx') + callsHtml() : wordsHtml('tx')}
   <h2>Build your own drill</h2>
   <p class="muted small">Your weak characters are already picked. Tap to add or remove any.</p>
   ${customGrid(dir, w)}
   ${dir === 'tx' ? `<h2>Free sending</h2><p class="muted small">Send anything and see how it decodes.</p><div class="row"><button class="btn" data-act="free">Open the key</button><button class="btn" data-act="padtest">Test a paddle</button></div>` : ''}`;
 }
-const wordAllow = () => S().wordLearned ? new Set(Core.learned(S().order, db.level.rx[S().order])) : null;
+const wordAllow = (dir = 'rx') => S().wordLearned ? new Set(Core.learned(S().order, db.level[dir][S().order])) : null;
 const wordCount = () => S().wordKind === 'exch' ? Math.max(5, Math.round(S().groups * .4)) : S().groups;      // exchanges are several words each, so fewer of them
+// Recorded voices: one file each, downloaded when it is chosen. They play like the Morse, so an iPhone or iPad does not turn anything down.
+// The file: 4 bytes with the length of the list, the list {words: [start, length]}, then an MP3 for each entry.
+const CLIP_VOICES = {emma: 'Emma, British', lewis: 'Lewis, British', heart: 'Heart, American', michael: 'Michael, American'};
+const Rec = {
+  files: {}, state: {}, tried: {}, clips: new Map(),
+  id() { const v = S().headVoice; return location.protocol === 'file:' || v && !v.startsWith('rec:') ? '' : CLIP_VOICES[v.slice(4)] ? v.slice(4) : 'emma'; },
+  load(id) {
+    if (this.state[id] === 'failed' && Date.now() < this.tried[id] + 20000) return Promise.reject(Error('not there'));      // tried again after a while
+    return this.files[id] ||= (this.state[id] = 'loading', fetch(`voice-${id}.bin`).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).then(b => {
+      const n = new DataView(b).getUint32(0, true), list = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); this.state[id] = 'ready'; voiceBox(); return {b, at: 4 + n, list};
+    }).catch(e => { delete this.files[id]; this.state[id] = 'failed'; this.tried[id] = Date.now(); voiceBox(); throw e; }));
+  },
+  async clip(id, words) {
+    const key = id + ':' + words; if (this.clips.has(key)) return this.clips.get(key);
+    const {b, at, list} = await this.load(id), e = list[words]; if (!e) throw Error('not recorded: ' + words);
+    const buf = await new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100).decodeAudioData(b.slice(at + e[0], at + e[0] + e[1])), d = buf.getChannelData(0);
+    let i = 0, j = d.length; while (i < j && Math.abs(d[i]) < .006) i++; while (j > i && Math.abs(d[j - 1]) < .006) j--;      // the quiet that an MP3 adds at both ends
+    const x = d.slice(Math.max(0, i - 300), Math.min(d.length, j + 600)); this.clips.set(key, x); return x;
+  },
+  // Joins the clips, with a shorter gap between letters and digits than between words
+  async samples(id, parts) {
+    const xs = []; for (const p of parts) xs.push(await this.clip(id, p)); const gap = i => i ? Math.round(44100 * (parts[i].length === 1 && parts[i - 1].length === 1 ? .05 : .13)) : 0;
+    const out = new Float32Array(xs.reduce((n, x, i) => n + x.length + gap(i), 0)); let at = 0; xs.forEach((x, i) => { at += gap(i); out.set(x, at); at += x.length; }); return out;
+  },
+  async say(id, parts, still = () => true) { const x = await this.samples(id, parts); return still() ? Audio_.say(x, 44100) : false; }
+};
+const voiceBox = () => { const o = $('#voicebox'); if (o && document.activeElement?.id !== 's-headVoice') o.outerHTML = voiceHtml(); };
+const SAMPLE = 'thanks for the call';
+function hearVoice() { const id = Rec.id(); Audio_.on(); if (!id) return sayNow('Thanks for the call'); stopSpeak(); Rec.say(id, [SAMPLE], () => !lesson && !qso && !document.hidden).catch(() => sayNow('Thanks for the call')); }
+// The device's own voices. They belong to the device, so the choice is not synced. Some browsers list them only a moment after being asked, or only once
+// something was spoken, and an iPad may not list them at all. An accent works without the list: the device then uses its own voice for it.
+const ACCENT_VOICES = {'en-GB': 'British', 'en-US': 'American', 'en-AU': 'Australian', 'en-IE': 'Irish', 'en-IN': 'Indian', 'en-ZA': 'South African'};
+const voices = () => { try { return speechSynthesis.getVoices().filter(v => /^en\b/i.test(v.lang.replace('_', '-'))); } catch (e) { return []; } };
+function pickVoice(u) {
+  const want = S().headVoice, v = want && voices().find(v => v.voiceURI === want), accent = want.startsWith('accent:') ? want.slice(7) : '';
+  u.lang = v ? v.lang.replace('_', '-') : accent || 'en-US';
+  const own = v || accent && voices().find(v => v.lang.replace('_', '-') === accent && v.default) || accent && voices().find(v => v.lang.replace('_', '-') === accent); if (own) u.voice = own; return u;
+}
+function voiceHtml() {
+  if (Rec.id()) Rec.load(Rec.id()).catch(() => {});
+  const all = voices(), by = {}, name = c => { try { return new Intl.DisplayNames(['en'], {type: 'region'}).of(c); } catch (e) { return c; } };
+  for (const v of all) { const m = v.lang.replace('_', '-').match(/-([A-Z]{2}|\d{3})\b/i); (by[m ? name(m[1].toUpperCase()) : 'Other'] ||= []).push(v); }
+  const gone = S().headVoice && !S().headVoice.startsWith('accent:') && !all.some(v => v.voiceURI === S().headVoice); if (!all.length) voiceWait();
+  const id = Rec.id(), st = Rec.state[id], opt = (v, n, on) => `<option value="${esc(v)}" ${on ? 'selected' : ''}>${esc(n)}</option>`, own = Object.keys(by).sort();
+  const recs = location.protocol === 'file:' ? '' : `<optgroup label="Recorded voices">${Object.entries(CLIP_VOICES).map(([k, n]) => opt('rec:' + k, n, k === id)).join('')}</optgroup>`;
+  const note = id ? {ready: 'Downloaded, and works offline.', failed: 'It could not be downloaded, so the device\'s own voice is used until it can.'}[st] || 'Downloading, about 1 MB…' : `${gone && all.length ? 'The voice you chose is not on this device now, so another is used. ' : ''}${APPLE_TOUCH ? 'An iPhone or iPad plays its own voices quietly, and the lesson has to wait about 3 seconds after each. A recorded voice has neither problem.' : ''}`;
+  return `<div class="field" id="voicebox"><label for="s-headVoice">Voice</label><select id="s-headVoice" data-set="headVoice">${recs || opt('', 'Default', !S().headVoice)}${'speechSynthesis' in window ? `<optgroup label="This device: accents">${Object.entries(ACCENT_VOICES).map(([k, n]) => opt('accent:' + k, n, S().headVoice === 'accent:' + k)).join('')}</optgroup>${own.map(k => `<optgroup label="This device: ${esc(k)}">${by[k].sort((a, b) => a.name.localeCompare(b.name)).map(v => opt(v.voiceURI, v.name, v.voiceURI === S().headVoice)).join('')}</optgroup>`).join('')}` : ''}</select><button class="btn" data-act="sayit">Hear it</button><span class="small muted">${note} For this device only.</span></div>`;
+}
+let voiceT = 0, voiceN = 0;
+const voiceDraw = () => { if (voices().length) voiceBox(); };
+function voiceWait() { if (voiceT || voiceN > 40) return; voiceT = setTimeout(() => { voiceT = 0; voiceN++; if (!voices().length) return void ($('#voicebox') && voiceWait()); voiceDraw(); }, 500); }      // asks again for 20 seconds
+try { speechSynthesis.onvoiceschanged = voiceDraw; voices(); } catch (e) {}
+setTimeout(() => { if (S().headSpeak && S().headAuto && S().wordHead && Rec.id()) Rec.load(Rec.id()).catch(() => {}); }, 1500);
 let wordEx = {};      // finding exchanges that use only a few characters is slow, so the examples are kept until the choices change
-function wordsHtml() {
-  const s = S(), n = wordCount(), key = [s.wordKind, s.wordLearned, s.order, db.level.rx[s.order]].join(); if (wordEx.key !== key) wordEx = {key, ex: Core.makeWords(s.wordKind, 3, wordAllow())};
-  const ex = wordEx.ex, what = s.wordKind === 'exch' ? 'exchanges' : s.wordKind === 'abbr' ? 'abbreviations' : 'words';
+function wordsHtml(dir = 'rx') {
+  const s = S(), n = wordCount(), rx = dir === 'rx', key = [dir, s.wordKind, s.wordLearned, s.order, db.level[dir][s.order]].join();
+  if (wordEx[dir]?.key !== key) wordEx[dir] = {key, ex: Core.makeWords(s.wordKind, 3, wordAllow(dir))};
+  const ex = wordEx[dir].ex, what = s.wordKind === 'exch' ? 'exchanges' : s.wordKind === 'abbr' ? 'abbreviations' : 'words';
+  const headCtl = rx && s.wordHead ? `<div class="field" style="margin-top:.5rem"><label for="s-headAuto">Hands-free pause</label><input type="range" id="s-headAuto" data-set="headAuto" min="0" max="10" step="1" value="${s.headAuto}"><output id="o-headAuto">${s.headAuto ? s.headAuto + ' s' : 'manual'}</output><span class="small muted">0 waits for you to tap Show answer. Above 0 reveals and moves on by itself.</span></div>
+    ${'speechSynthesis' in window || location.protocol !== 'file:' ? `<label class="one" id="head-speak"${s.headAuto ? '' : ' hidden'}><input type="checkbox" data-set="headSpeak" ${s.headSpeak ? 'checked' : ''}><span>Speak the answer<span class="muted small">Reads each answer aloud after the pause</span></span></label>${s.headAuto && s.headSpeak ? voiceHtml() : ''}` : ''}` : '';
   return `<h2>Words and exchanges</h2><div class="panel">
-    <div class="seg wrap" role="group" aria-label="What to copy">${Object.entries(Core.WORDSETS).map(([k, v]) => `<button data-act="wordkind" data-v="${k}" aria-pressed="${s.wordKind === k}">${v.name}</button>`).join('')}</div>
-    <label class="one"><input type="checkbox" data-set="wordHead" ${s.wordHead ? 'checked' : ''}><span>Head copy<span class="muted small">Listen without typing, then show the answer and say whether you had it</span></span></label>
+    <div class="seg wrap" role="group" aria-label="What to ${rx ? 'copy' : 'send'}">${Object.entries(Core.WORDSETS).map(([k, v]) => `<button data-act="wordkind" data-v="${k}" aria-pressed="${s.wordKind === k}">${v.name}</button>`).join('')}</div>
+    ${rx ? `<label class="one"><input type="checkbox" data-set="wordHead" ${s.wordHead ? 'checked' : ''}><span>Head copy<span class="muted small">Listen without typing, then show the answer and say whether you had it</span></span></label>${headCtl}
+    ${!s.wordHead ? `<label class="one"><input type="checkbox" data-set="rxLadder" ${s.rxLadder ? 'checked' : ''}><span>Speed ladder<span class="muted small">Steps up 1 wpm after two right in a row, down 1 on a miss</span></span></label>` : ''}` : ''}
     <label class="one"><input type="checkbox" data-set="wordLearned" ${s.wordLearned ? 'checked' : ''}><span>Only characters I've learned<span class="muted small">Leaves out anything with a character you have not reached yet</span></span></label>
     <div class="step"><div><b>${n} ${what}</b><span class="muted small">${ex.length ? `For example ${ex.map(w => Core.PROSIGNS.includes(w) ? setChars([w]) : esc(w)).join(', ')}` : `Not enough ${what} with the characters learned so far. Go up a level, or turn off Only characters I've learned.`}</span></div>
-      <button class="btn" data-act="lesson" data-dir="rx" data-kind="words" ${ex.length ? '' : 'disabled'}>Start</button></div></div>`;
+      <button class="btn" data-act="lesson" data-dir="${dir}" data-kind="words" ${ex.length ? '' : 'disabled'}>Start</button></div></div>`;
 }
 // North America, then Europe, then the rest, so neighbours sit together
 const CALL_ORDER = [...new Set([...Core.CALL_GROUPS['North America'], ...Core.CALL_GROUPS.Europe, ...Object.keys(Core.CALLS)])];
@@ -1501,6 +1697,7 @@ function callsHtml() {
     <div class="seg wrap" role="group" aria-label="Countries">${CALL_ORDER.map(k => [k, Core.CALLS[k]]).map(([k, v]) => `<button data-act="callc" data-v="${k}" aria-pressed="${s.callCountries.includes(k)}">${v.name}</button>`).join('')}</div>
     <label class="one"><input type="checkbox" data-set="callExtras" ${s.callExtras ? 'checked' : ''}><span>Sometimes add /P, /M, /QRP or /7<span class="muted small">Portable, mobile, low power, or operating in another call area</span></span></label>
     <label class="one"><input type="checkbox" data-set="callLearned" ${s.callLearned ? 'checked' : ''}><span>Only characters I've learned<span class="muted small">Leaves out prefixes and letters you have not reached yet</span></span></label>
+    <label class="one"><input type="checkbox" data-set="rxLadder" ${s.rxLadder ? 'checked' : ''}><span>Speed ladder<span class="muted small">Steps up 1 wpm after two right in a row, down 1 on a miss</span></span></label>
     <div class="step"><div><b>${s.groups} call signs</b><span class="muted small">${ex.length ? `For example ${ex.join(', ')}` : s.callCountries.length ? 'Not possible with the characters learned so far. Every call sign needs a number, so learn one first, or turn off Only characters I\'ve learned.' : 'Pick a country first.'}</span></div>
       <button class="btn" data-act="lesson" data-dir="rx" data-kind="calls" ${ex.length ? '' : 'disabled'}>Start</button></div></div>`;
 }
@@ -1518,9 +1715,9 @@ function progress() {
   const block = (dir, title) => {
     const st = db.stats[dir], seen = Core.ALL.filter(c => st[c]), w = Core.missed(st, Core.ALL, .9, 99), sl = Core.slow(st, Core.ALL);
     if (!seen.length) return `<h2>${title}</h2><p class="muted">Nothing yet. Finish a lesson and it shows up here.</p>`;
-    const conf = w.map(c => [c, Core.topConf(st[c])]).filter(x => x[1]).slice(0, 8);
+    const pairs = Core.confusions(st, Core.ALL, 2, 6), conf = pairs.length ? pairs.map(p => [p.a, p.b]) : w.map(c => [c, Core.topConf(st[c])]).filter(x => x[1]).slice(0, 8);
     return `<h2>${title}</h2><div class="grid">${seen.map(c => { const a = Core.acc(st[c]); return `<div class="cell ${a < .9 ? 'weak' : ''}"><b>${setChars([c])}</b><small><span class="pc">${pct(a)}</span>${dir === 'rx' ? `<br><span class="${sl.includes(c) ? 'slow' : Core.pace(st[c]) === null ? 'calm' : 'tm'}">${secs(Core.pace(st[c]))}</span>` : ''}<br><span class="calm">${Core.tries(st[c])} ${Core.tries(st[c]) === 1 ? 'try' : 'tries'}</span></small></div>`; }).join('')}</div>
-      ${conf.length ? `<p style="margin-top:.75rem">Most often mistaken: ${conf.map(([a, b]) => `<b>${setChars([a])}</b> for <b>${setChars([b])}</b>`).join(', ')}.</p>` : ''}`;
+      ${conf.length ? `<p style="margin-top:.75rem">Most often mistaken: ${conf.map(([a, b]) => `<b>${setChars([a])}</b> for <b>${setChars([b])}</b>`).join(', ')}.</p>` : ''}${pairs.length ? `<p style="margin-top:.5rem"><button class="btn" data-act="lesson" data-dir="${dir}" data-kind="conf">Drill confused pairs</button></p>` : ''}`;
   };
   return `${head('Progress', 'progress')}<p class="muted"><b class="pc">Percent right</b> covers the last 20 tries of each character. <b class="tm">Seconds</b> are your usual time to answer a character sent on its own, from the end of the sound. Tries are in gray. <b class="red">Red</b> means weak: below 90%, or slow for you.</p>${block('rx', 'Receiving')}${block('tx', 'Sending')}
   <h2>Back up or reset</h2><p class="muted small">${S().syncCode ? 'This device syncs. ' + esc(syncMsg) : 'Progress is stored on this device only. Turn on sync in Settings to share it between devices.'} Loading a file adds its results to what is here.</p>
@@ -1551,8 +1748,9 @@ const bandHtml = () => {
     <div class="field" style="margin-top:.75rem"><label for="s-qnoise">Noise level in QSOs</label><input type="range" id="s-qnoise" data-set="noise" min="0" max="100" step="5" value="${s.noise}"><output id="o-noise">${s.noise} %</output><span class="small muted" data-snr>${snrText()}</span></div>
     ${seg('qrm', 'Other stations (QRM)', ['Off', 'Light', 'Medium', 'Heavy'], 'One, two or three stations on nearby frequencies. They get closer and stronger with each step.')}
     ${seg('qsb', 'Fading (QSB)', ['Off', 'Light', 'Deep'], 'The station you are copying slowly fades down and back up.')}
+    ${seg('fist', 'Their sending', ['Machine', 'Human', 'Straight key'], 'Human and Straight key add the uneven timing of a real operator.')}
     <div class="field" style="margin-top:.75rem"><label for="s-qrn">Static crashes (QRN)</label><input type="range" id="s-qrn" data-set="qrn" min="0" max="100" step="5" value="${s.qrn}"><output id="o-qrn">${s.qrn} %</output></div>
-    <div class="field chk"><label for="s-bandRx">Use in receiving lessons too</label><input type="checkbox" id="s-bandRx" data-set="bandRx" ${s.bandRx ? 'checked' : ''}><span class="small muted">QRM, QSB and QRN are always used in QSOs.</span></div></div>`;
+    <div class="field chk"><label for="s-bandRx">Use in receiving lessons too</label><input type="checkbox" id="s-bandRx" data-set="bandRx" ${s.bandRx ? 'checked' : ''}><span class="small muted">QRM, QSB, QRN and Their sending are always used in QSOs.</span></div></div>`;
 };
 /* ---------- setting up sync: the first device makes the code, others join with a number that works once ---------- */
 let pair = {state: '', msg: ''};      // state: '' not asked yet, wait, new (server has no code), join, off (cannot reach it), old (server without pairing), none (no server)
@@ -1686,9 +1884,11 @@ function settings() {
   <h2 id="band">Band conditions</h2>${bandHtml()}
   <h2>Lessons</h2><div class="panel">${range('groups', 'Groups per lesson', 10, 60, 5, '')}${range('maxLen', 'Longest group', 1, 5, 1, '')}
     ${chk('random', 'Random lengths', 'After the climb from 1 to the longest group, mix the lengths at random.')}${range('pass', 'Passing score', 70, 100, 5, '%')}${range('missWait', 'After a mistake, go on after', 0, 15, 1, 's', '0 waits for you to tap Next. Play again, Show code or Stop ends the countdown.')}</div>
-  <h2>Sending</h2><div class="panel"><div class="field"><label for="s-key">Key type</label><select id="s-key" data-set="key">${[['iambicA','Paddle, iambic A'],['iambicB','Paddle, iambic B'],['single','Paddle, one at a time (no squeeze)'],['straight','Straight key']].map(([v, l]) => `<option value="${v}" ${s.key === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+  <h2>Sending</h2><div class="panel"><div class="field"><label for="s-key">Key type</label><select id="s-key" data-set="key">${[['iambicA','Paddle, iambic A'],['iambicB','Paddle, iambic B'],['straight','Straight key']].map(([v, l]) => `<option value="${v}" ${s.key === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     ${range('sendWpm', 'Sending speed', 5, 40, 1, 'wpm')}${range('sendEff', 'Sending spacing', 3, 40, 1, 'wpm', 'How long a pause ends a letter or a word. Lower than the sending speed waits longer, for more time between letters.')}${chk('swap', 'Swap paddles')}
-    <p class="small muted">A VBand adapter works when you plug it in. The app reads left Ctrl as dit and right Ctrl as dah. The [ and ] keys work too.</p>
+    <div class="opt"><span class="muted small">Keyboard keys (this device)</span><div class="seg wrap" role="group" aria-label="Keyboard keys">${[['default', 'Ctrl / [ ]'], ['zx', 'Z / X'], ['space', 'Space'], ['custom', 'Custom']].map(([v, l]) => `<button data-act="keybind" data-v="${v}" aria-pressed="${(s.keyBind || 'default') === v}">${l}</button>`).join('')}</div></div>
+    ${s.keyBind === 'custom' ? `<div class="row" style="margin-top:.5rem"><button class="btn ${bindPick === 'L' ? 'main' : ''}" data-act="bindkey" data-v="L">${bindPick === 'L' ? 'Press a key…' : `Left: ${esc(codeLabel(activeKeys()[0]))}`}</button><button class="btn ${bindPick === 'R' ? 'main' : ''}" data-act="bindkey" data-v="R">${bindPick === 'R' ? 'Press a key…' : `Right: ${esc(codeLabel(activeKeys()[1]))}`}</button></div>` : ''}
+    <p class="small muted">A VBand adapter always works on left and right Ctrl. Choose Z / X, Space (for a straight key) or Custom if your keyboard lacks a right Ctrl.</p>
     <button class="btn" data-act="padtest">Test a paddle</button></div>
   <h2 id="station">Your station</h2><div class="panel">${text('call', 'Call sign')}${text('name', 'Name')}${text('state', 'State')}${text('qth', 'QTH')}${text('class', 'Field Day class')}${text('section', 'Field Day section')}${text('number', 'SKCC number')}${text('bkg', 'BKG number')}</div>
   <h2 id="synch">Sync between devices</h2><div class="panel" id="syncbox">${syncHtml()}</div>
@@ -1705,31 +1905,94 @@ function settings() {
 // Characters a call-sign lesson may use: everything, or what this level has taught so far
 const callAllow = () => S().callLearned ? new Set([...Core.learned(S().order, db.level.rx[S().order]), '/']) : null;
 const callChars = () => { const a = callAllow(); return [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/'].filter(c => !a || a.has(c)); };
+function initLadder(s, on) { return on ? {ladder: true, curCw: s.cw, curEff: Math.min(s.eff, s.cw), sameEff: s.eff >= s.cw, streak: 0, peak: 0} : {}; }
+function lessonTiming(L) { return L?.ladder ? Core.timing(L.curCw, L.curEff) : rxTiming(); }
 function startCalls() {
   Audio_.on(); const s = S(), allow = callAllow(), groups = [];
   for (let i = 0; i < s.groups; i++) { const c = Core.makeCall(s.callCountries, Math.random, allow, s.callExtras); if (!c) return; groups.push(c); }
-  lesson = {dir: 'rx', kind: 'calls', order: s.order, lv: db.level.rx[s.order], groups, i: 0, marks: [], pool: callChars(), was: weakNow('rx'), right: 0, total: 0, missed: {}, intro: false, phase: 'intro', typed: [], shown: new Set(), hinted: new Set(), id: Math.random()};
+  lesson = {dir: 'rx', kind: 'calls', order: s.order, lv: db.level.rx[s.order], groups, i: 0, marks: [], pool: callChars(), was: weakNow('rx'), right: 0, total: 0, missed: {}, intro: false, phase: 'intro', typed: [], shown: new Set(), hinted: new Set(), id: Math.random(), ...initLadder(s, s.rxLadder)};
   stage.hidden = false; Audio_.noise(); nextGroup();
 }
 // Words and exchanges. `parts` keeps the words apart for the spaces between them; `groups` is the same as one run of characters.
-function startWords() {
-  Audio_.on(); const s = S(), allow = wordAllow(), items = Core.makeWords(s.wordKind, wordCount(), allow); if (!items.length) return;
+function startWords(dir = 'rx') {
+  Audio_.on(); const s = S(), rx = dir === 'rx', allow = wordAllow(dir), items = Core.makeWords(s.wordKind, wordCount(), allow); if (!items.length) return;
   const parts = items.map(Core.wordTokens), groups = parts.map(p => p.flat()), used = new Set(groups.flat());
   const pool = Core.ALL.filter(c => allow ? allow.has(c) : used.has(c) || /^[A-Z0-9]$/.test(c));
-  lesson = {dir: 'rx', kind: 'words', set: s.wordKind, head: s.wordHead, items, parts, order: s.order, lv: db.level.rx[s.order], groups, i: 0, marks: [], pool, was: weakNow('rx'), right: 0, total: 0, missed: {}, intro: false, phase: 'intro', typed: [], shown: new Set(), hinted: new Set(), id: Math.random()};
-  stage.hidden = false; Audio_.noise(); nextGroup();
+  const head = rx && s.wordHead; if (head && s.headAuto > 0 && s.headSpeak && Rec.state[Rec.id()] !== 'ready') askSpeak();      // the device's own voice, or in case the recorded one cannot be downloaded
+  lesson = {dir, kind: 'words', set: s.wordKind, head, items, parts, order: s.order, lv: db.level[dir][s.order], groups, i: 0, marks: [], pool, was: weakNow(dir), right: 0, total: 0, missed: {}, intro: false, phase: 'intro', typed: [], shown: new Set(), hinted: new Set(), id: Math.random(), ...initLadder(s, rx && !head && s.rxLadder)};
+  stage.hidden = false; Audio_.noise(); if (!rx) openKey(txSink); nextGroup();
 }
-// Head copy: show the answer, then say whether it was right. Nothing is typed, so it does not count toward each character's results.
-function headShow() { const L = lesson; if (!L?.head || L.ending || !['playing', 'answer'].includes(L.phase)) return; Audio_.stop(); L.phase = 'review'; drawLesson(); }
+// Dedicated contrast drill for confused character pairs: each group tests one pair at a time.
+function startConf(dir) {
+  Audio_.on(); const s = S(), pairs = Core.confusions(db.stats[dir], Core.ALL, 2, 6); if (!pairs.length) return;
+  const max = dir === 'rx' && s.rxOne ? 1 : Math.min(4, Math.max(2, s.maxLen));
+  const plan = Core.rampPlan(s.groups, max, s.random, Math.random).map(n => max > 1 ? Math.max(2, n) : 1);
+  const groups = Core.makeConfGroups(pairs, plan, Math.random), pool = [...new Set(pairs.flatMap(p => [p.a, p.b]))];
+  lesson = {dir, kind: 'conf', pairs, order: s.order, lv: db.level[dir][s.order], groups, i: 0, marks: [], pool, was: weakNow(dir), right: 0, total: 0, missed: {}, intro: false, phase: 'intro', typed: [], shown: new Set(), hinted: new Set(), id: Math.random()};
+  stage.hidden = false; Audio_.noise(); if (dir === 'tx') openKey(txSink); nextGroup();
+}
+// Head copy: show the answer, then say whether it was right. With Hands-free pause > 0, reveals and moves on by itself.
+// An iPhone or iPad only lets a page speak later on if it first spoke in a tap, so the first Start speaks something silent
+let spoke = false;
+function askSpeak() { if (!spoke) sayNow(' ', null, 0); }
+// While a voice speaks, an iPhone or iPad turns the rest of the app down by about 15 dB, and only brings it back about 2.6 seconds later
+// (measured from a recording; WebKit bug 278598). Nothing the page does shortens that, so the next Morse waits for it.
+let hushT = 0;
+const HUSH = APPLE_TOUCH ? 2900 : 0, hushed = () => Math.max(0, hushT - performance.now());
+// Only cancels when something is being said: in Safari, cancelling just before speaking can lose the new words too
+function stopSpeak() { try { const s = window.speechSynthesis; if (s && (s.speaking || s.pending)) { s.cancel(); hushT = performance.now() + HUSH; } } catch (e) {} }
+// The voice is always at full volume, because it is much quieter than the Morse. The volume slider then sets the Morse against it.
+function sayNow(text, done, volume = 1) {
+  try {
+    stopSpeak(); const u = window.lastSaid = pickVoice(new SpeechSynthesisUtterance(text)), over = () => { hushT = performance.now() + HUSH; done?.(); };      // kept in window.lastSaid: Safari can forget it, and then never says that it ended
+    u.volume = volume; u.onend = u.onerror = over; window.speechSynthesis.speak(u); hushT = performance.now() + HUSH; spoke = true;
+  } catch (e) { done?.(); }
+}
+async function speakAnswer(L, i, still) {
+  const raw = L.items[i] || '', mean = Core.wordMeans(L.set, raw), id = Rec.id();
+  if (id) {
+    const go = () => still() && !L.paused && !L.ending && !away(), late = new Promise((_, no) => setTimeout(() => no(Error('slow')), 8000)), parts = L.set === 'exch' ? Core.spoken(raw) : [mean || raw.toLowerCase()];
+    try { const x = await Promise.race([Rec.samples(id, parts), late]); if (go()) await Audio_.say(x, 44100); return; } catch (e) { if (!go()) return; }      // not there: the device's own voice
+  }
+  if (!('speechSynthesis' in window)) return;
+  const text = mean || raw.toLowerCase();      // what it means, or the word itself
+  return new Promise(res => {
+    let done = false; const fin = () => { if (!done) { done = true; clearTimeout(t); res(); } };
+    const t = setTimeout(fin, Math.max(4000, text.length * 160));      // in case the device never says that it ended
+    sayNow(text, fin);
+  });
+}
+// L.turn: which wait counts. Play again and Show now start a new one, so an earlier one no longer does anything.
+const handsFree = L => L.head && S().headAuto > 0;
+// Counts down to the answer on the page. The count stands still during Pause, the question about ending, and while the app is away.
+function headWait(L) {
+  const k = L.turn = (L.turn || 0) + 1; let last = performance.now(); L.left = S().headAuto * 1000;
+  const tick = () => {
+    if (lesson !== L || L.turn !== k || L.phase !== 'answer') return; const now = performance.now(); if (!L.ending && !L.paused && !away()) L.left -= Math.min(1000, now - last); last = now;
+    if (L.left <= 0) return void headReveal(L, L.i);
+    const o = $('#cdown'), n = headLeft(L); if (o && o.textContent !== n) o.textContent = n; setTimeout(tick, Math.min(100, L.left));
+  };
+  const o = $('#cdown'); if (o) o.textContent = headLeft(L); setTimeout(tick, 100);
+}
+const headLeft = L => String(Math.max(1, Math.ceil(L.left / 1000)));
+function headOn(L, ms) { const k = L.turn = (L.turn || 0) + 1; later(L, 'review', ms, () => { if (L.turn === k) headMark(true); }); }
+async function headReveal(L, i) {
+  if (lesson !== L || L.i !== i || L.phase !== 'answer' || L.ending) return;
+  const k = L.turn = (L.turn || 0) + 1; L.phase = 'review'; drawLesson();
+  if (S().headSpeak) await speakAnswer(L, i, () => lesson === L && L.i === i && L.turn === k);
+  if (lesson === L && L.i === i && L.turn === k) headOn(L, S().headSpeak ? Math.max(1000, hushed() - groupPause() - 350) : 1800);
+}
+function headShow() { const L = lesson; if (!L?.head || L.ending || !['playing', 'answer'].includes(L.phase)) return; Audio_.stop(); stopSpeak(); if (handsFree(L)) { L.phase = 'answer'; return void headReveal(L, L.i); } L.phase = 'review'; drawLesson(); }
 function headMark(good) {
-  const L = lesson; if (!L?.head || L.ending || L.phase !== 'review') return; Audio_.stop();
+  const L = lesson; if (!L?.head || L.ending || L.phase !== 'review') return; Audio_.stop(); stopSpeak();
   L.marks[L.i] = good; L.total++; if (good) L.right++; else L.missed[L.items[L.i]] = (L.missed[L.items[L.i]] || 0) + 1; L.i++; L.phase = 'wait'; const i = L.i; if (i < L.groups.length) drawLesson();
   if (i >= L.groups.length) return nextGroup(); later(L, 'wait', groupPause(), nextGroup);
 }
 const weakNow = dir => Core.weakMark(db.stats[dir], Core.learned(S().order, db.level[dir][S().order]));      // to tell at the end what left the weak list
 function startLesson(dir, kind) {
-  if (kind === 'words') return startWords();
+  if (kind === 'words') return startWords(dir);
   if (kind === 'calls') return startCalls();
+  if (kind === 'conf') return startConf(dir);
   Audio_.on(); const s = S(), o = s.order, lv = db.level[dir][o], bags = Core.lessonBags(kind, o, lv, db.stats[dir], [...(custom[dir] || [])]);
   if (!bags.some(b => b.chars.length)) return;
   const max = dir === 'rx' && s.rxOne ? 1 : s.maxLen;
@@ -1741,29 +2004,44 @@ function startLesson(dir, kind) {
   stage.hidden = false; Audio_.noise(); if (dir === 'tx') openKey(txSink); if (lesson.intro) drawLesson(); else nextGroup();
 }
 // After a right answer, the next group starts one word gap later, so slow spacing slows the whole lesson. nextGroup adds .43 s before the sound.
-const groupPause = () => Math.max(650, rxTiming().wordGap * 1000 - 430);
+const groupPause = () => Math.max(650, lessonTiming(lesson).wordGap * 1000 - 430);
 function nextGroup() {
-  const L = lesson; L.typed = []; L.pats = []; L.shown = new Set(); L.hinted = new Set(); L.res = null; L.live = ''; L.reveal = 0; L.heard = null; L.tap = null; L.times = []; L.mark = keyLog.length; L.gap = null;
+  const L = lesson; L.typed = []; L.pats = []; L.shown = new Set(); L.hinted = new Set(); L.res = null; L.live = ''; L.reveal = 0; L.follow = L.held = false; L.auto = null; L.heard = null; L.tap = null; L.times = []; L.mark = keyLog.length; L.gap = null;
   if (L.i >= L.groups.length) return finish();
-  if (L.dir === 'tx') { L.phase = 'answer'; if (keyer) keyer.reset(); drawLesson(); } else { const i = L.i; L.begun = -1; L.phase = 'playing'; drawLesson();
-    const step = () => { if (lesson !== L || L.i !== i || L.phase !== 'playing' || L.begun === i) return; if (away()) return void setTimeout(step, 250); playGroup(); }; setTimeout(step, 350); }
+  if (L.dir === 'tx') { L.phase = 'answer'; if (keyer) keyer.reset(); drawLesson(); } else {
+    const i = L.i; L.begun = -1; L.phase = 'playing';
+    L.tone = S().rxPitchVar ? Math.min(1000, Math.max(300, S().tone + Math.round((Math.random() * 2 - 1) * 140))) : S().tone;
+    drawLesson();
+    const step = () => { if (lesson !== L || L.i !== i || L.phase !== 'playing' || L.begun === i) return; if (away() || L.paused) return void setTimeout(step, 250); if (hushed()) return void setTimeout(step, hushed()); playGroup(); }; setTimeout(step, 350);
+  }
+}
+// Shows each character's dits and dahs as it starts: While it plays, or after a tap on Show code
+const during = L => S().rxShow === 'during' || L.follow;
+function showTo(L, n) {
+  if (L.follow) for (let k = L.reveal || 0; k < n; k++) if (k >= L.typed.length) L.hinted.add(k);      // shown before it was typed
+  L.reveal = Math.max(L.reveal || 0, n);
+}
+function followCode(L) {
+  const i = L.i, h = Audio_.cur; if (!during(L) || !h) return;
+  const tick = () => {
+    if (lesson !== L || L.i !== i || Audio_.cur !== h) return;      // stopped or replaced; a finished group is filled in below
+    const n = Audio_.at(h) + 1; if (n > (L.reveal || 0)) { showTo(L, n); drawLesson(); }
+    requestAnimationFrame(tick);
+  };
+  tick();
 }
 async function playGroup() {
-  const L = lesson, i = L.i; if (L.ending) return; L.begun = i; const playing = Audio_.play(L.parts?.[i] || [L.groups[i]]);
-  if (S().rxShow === 'during' && Audio_.cur) {      // show each character's dits and dahs as it starts
-    const h = Audio_.cur, tick = () => {
-      if (lesson !== L || L.i !== i || Audio_.cur !== h) return;      // stopped or replaced; a finished group is filled in below
-      const n = Audio_.at(h) + 1;
-      if (n > (L.reveal || 0)) { L.reveal = n; drawLesson(); }
-      requestAnimationFrame(tick);
-    };
-    tick();
-  }
+  const L = lesson, i = L.i; if (L.ending || L.paused) return; L.begun = i; const playing = Audio_.play(L.parts?.[i] || [L.groups[i]], lessonTiming(L), {tone: L.tone || S().tone});
+  followCode(L);
   if (!L.heard && Audio_.cur) L.heard = Audio_.cur;      // the first time it is heard, so needing Play again counts as slow
   const finished = await playing;
   if (lesson !== L || L.i !== i || !finished) return;
-  if (S().rxShow === 'during') L.reveal = L.groups[i].length;
-  if (L.phase === 'playing') { L.phase = 'answer'; drawLesson(); if (L.typed.length >= L.groups[i].length) score(); }
+  if (during(L)) showTo(L, L.groups[i].length);
+  if (L.phase === 'playing') {
+    L.phase = 'answer'; drawLesson();
+    if (handsFree(L)) headWait(L);
+    else if (L.typed.length >= L.groups[i].length) score();
+  }
 }
 function type(c, space) {      // space: typed with the space bar, which can also mean the space between two words
   const L = lesson; if (!L || L.ending || L.head || L.dir !== 'rx' || !['playing', 'answer'].includes(L.phase)) return;
@@ -1773,10 +2051,13 @@ function type(c, space) {      // space: typed with the space bar, which can als
   if (c === 'DEL') L.typed.pop(); else if (L.typed.length < Math.max(12, L.groups[L.i].length + 4)) { L.typed.push(c); if (L.heard) L.tap = L.heard.now(); }
   drawLesson(); if (L.phase === 'answer' && c !== 'DEL' && L.typed.length >= L.groups[L.i].length) score();
 }
-function hint() {      // reveals one character's dits and dahs per press; counted as a miss so it goes in the weak list
+// Show code. Receiving a group: the codes appear as they play, or all at once when it has finished. Sending, or a character on its own: one per tap,
+// counted as a miss so it goes in the weak list.
+function hint() {
   holdNext();
   const L = lesson; if (!L || L.head || L.phase === 'intro' || L.phase === 'end') return; const g = L.groups[L.i];
   if (L.phase === 'review') g.forEach((_, i) => L.shown.add(i));
+  else if (L.dir === 'rx' && g.length > 1) { if (L.follow) return; L.follow = true; if (L.phase === 'playing') followCode(L); else showTo(L, g.length); }
   else { let i = Math.min(L.typed.length, g.length - 1); while (L.shown.has(i) && i < g.length - 1) i++; L.shown.add(i); L.hinted.add(i); }
   drawLesson();
 }
@@ -1787,7 +2068,7 @@ function responseMs(L) {
   const ms = Math.max(0, Math.round((L.tap - L.heard.end) * 1000)); return ms <= 10000 ? ms : null;
 }
 const noTime = () => { if (lesson?.heard) lesson.heard.off = true; };
-// After a mistake, go on by itself after the set number of seconds. Play again, Show code or Stop ends the countdown, leaving Next to tap.
+// After a mistake, go on by itself after the set number of seconds. Pause, Play again, Show code or Stop ends the countdown, leaving Next to tap.
 // The count waits while the app is out of sight or the sound waits for a tap.
 function autoNext(L) {
   const i = L.i; L.auto = S().missWait;
@@ -1799,35 +2080,44 @@ function autoNext(L) {
   };
   tick();
 }
-const holdNext = () => { const L = lesson; if (L?.phase === 'review' && L.auto !== null && L.auto !== undefined) { L.auto = null; const b = $('[data-act=next]'); if (b) b.textContent = 'Next'; } };
+const holdNext = () => { const L = lesson; if (L?.phase === 'review' && L.auto !== null && L.auto !== undefined) { L.auto = null; L.held = true; const b = $('[data-act=next]'), h = $('[data-act=hold]'); if (b) b.textContent = 'Next'; if (h) { h.textContent = 'Paused'; h.disabled = true; } } };
 // Does something a little later in the same group, but not while "Stop this lesson?" is on screen or the app is out of sight
 const away = () => document.hidden || !!lost;      // another app or tab is in front, or the sound waits for a tap: nothing new may start, because no one would hear it
-function later(L, phase, ms, go) { const i = L.i, step = () => { if (lesson !== L || L.i !== i || L.phase !== phase) return; if (L.ending || away()) return void setTimeout(step, 250); go(); }; setTimeout(step, ms); }
+function later(L, phase, ms, go) { const i = L.i, step = () => { if (lesson !== L || L.i !== i || L.phase !== phase) return; if (L.ending || L.paused || away()) return void setTimeout(step, 250); go(); }; setTimeout(step, ms); }
 function score() {
   const L = lesson, g = L.groups[L.i]; if (L.phase === 'review') return; if (L.phase === 'playing') Audio_.stop();
   const a = Core.align(g, L.typed), ms = responseMs(L); L.res = a; let ok = !a.extra;
   a.res.forEach((r, i) => {
-    const good = r.ok && !L.hinted.has(i); Core.record(db.stats[L.dir], r.sent, good, r.got, db.dev, stamp(), ms);
-    L.total++; if (good) { L.right++; const d = (L.did ||= {})[r.sent] ||= {timed: false}; if (ms !== null && ms !== undefined) d.timed = true; } else { ok = false; L.missed[r.sent] = (L.missed[r.sent] || 0) + 1; }
+    const help = r.ok && L.hinted.has(i), good = r.ok && !help, skip = help && L.dir === 'rx' && g.length > 1;      // skip: read from the code in a longer group, which says nothing about this character
+    if (!skip) Core.record(db.stats[L.dir], r.sent, good, r.got, db.dev, stamp(), ms);
+    L.total++; if (good) { L.right++; const d = (L.did ||= {})[r.sent] ||= {timed: false}; if (ms !== null && ms !== undefined) d.timed = true; } else { ok = false; if (!skip) L.missed[r.sent] = (L.missed[r.sent] || 0) + 1; }
   });
-  L.marks[L.i] = ok; L.phase = 'review'; save(); drawLesson();
-  L.auto = null; if (!ok && S().missWait > 0) autoNext(L);
+  const helped = !ok && !a.extra && a.res.every(r => r.ok); (L.helped ||= [])[L.i] = helped;      // all right, but with some of the code shown
+  if (L.ladder) {
+    if (ok) { L.peak = Math.max(L.peak, L.curCw); L.streak++; if (L.streak >= 2) { L.streak = 0; L.curCw = Math.min(40, L.curCw + 1); L.curEff = L.sameEff ? L.curCw : Math.min(L.curCw, L.curEff + 1); } }      // peak: the fastest one copied right
+    else if (helped) L.streak = 0;
+    else { L.streak = 0; L.curCw = Math.max(5, L.curCw - 1); L.curEff = L.sameEff ? L.curCw : Math.max(3, Math.min(L.curCw, L.curEff - 1)); }
+  }
+  L.marks[L.i] = ok; L.phase = 'review'; L.auto = !ok && S().missWait > 0 ? S().missWait : null; save(); drawLesson();
+  if (L.auto !== null) autoNext(L);
   if (ok) later(L, 'review', L.dir === 'rx' ? groupPause() : 650, () => { L.i++; nextGroup(); });
 }
 function finish() {
-  const L = lesson, s = L.right / L.total; L.phase = 'end'; L.score = s; Audio_.noise(); L.off = L.was ? Core.offWeak(db.stats[L.dir], L.was, L.did || {}) : []; L.clear = !!L.off.length && !Core.weak(db.stats[L.dir], L.was.pool).length;
+  const L = lesson, s = L.right / L.total; L.phase = 'end'; L.score = s; Audio_.noise(); stopSpeak(); L.off = L.was ? Core.offWeak(db.stats[L.dir], L.was, L.did || {}) : []; L.clear = !!L.off.length && !Core.weak(db.stats[L.dir], L.was.pool).length;
   if (!EXTRA.includes(L.kind)) { const b = db.best[L.dir], o = b[L.order] || (b[L.order] = {}), l = o[L.lv] || (o[L.lv] = {}); l[L.kind] = Math.max(l[L.kind] ?? 0, s); }
+  if (L.ladder && L.peak) { const b = db.best.rx.ladder ||= {}, k = b[L.kind] ||= {}; L.prevPeak = k.peak || 0; k.peak = Math.max(L.prevPeak, L.peak); }
   custom[L.dir] = null; save(); drawLesson(); syncSoon(200);
 }
-function closeStage() { Audio_.stop(); closeKey(); clearTimeout(qso?.timer); clearTimeout(qso?.idleT); clearTimeout(test?.timer); lesson = null; qso = null; test = null; Audio_.noise(); drawCodes(); stage.hidden = true; link.later ? openLink() : render(); syncSoon(200); }
-const EXTRA = ['custom', 'calls', 'words'];      // lessons outside the levels: no best score and no next step
+function closeStage() { Audio_.stop(); stopSpeak(); closeKey(); clearTimeout(qso?.timer); clearTimeout(qso?.idleT); clearTimeout(test?.timer); lesson = null; qso = null; test = null; tapCard(); Audio_.noise(); drawCodes(); stage.hidden = true; link.later ? openLink() : render(); syncSoon(200); }
+const EXTRA = ['custom', 'calls', 'words', 'conf'];      // lessons outside the levels: no best score and no next step
 const txSink = {
   down() { if (lesson?.phase === 'intro') { nextGroup(); } },
   element(e) { const L = lesson; if (!L || L.ending || L.phase !== 'answer') return; L.live = (L.live || '') + e; drawLesson(); },
   char(c, p) { const L = lesson; if (!L || L.ending || L.phase !== 'answer') return; L.live = ''; L.typed.push(c); L.pats.push(p); L.times.push(keyLog.slice(L.mark)); L.mark = keyLog.length; sendPadLog(c, p, L.groups[L.i][L.typed.length - 1], L.times.at(-1)); drawLesson(); if (L.typed.length >= L.groups[L.i].length) score(); }
 };
 function drawLesson() {
-  const L = lesson, rx = L.dir === 'rx', g = L.groups[L.i] || [], name = {new: 'New characters', all: 'Everything so far', weak: 'Weak characters', custom: 'Your drill', calls: 'Call signs', words: Core.WORDSETS[L.set]?.name}[L.kind];
+  tapCard();
+  const L = lesson, rx = L.dir === 'rx', g = L.groups[L.i] || [], name = {new: 'New characters', all: 'Everything so far', weak: 'Weak characters', custom: 'Your drill', conf: 'Confused pairs', calls: 'Call signs', words: Core.WORDSETS[L.set]?.name}[L.kind];
   // Stop asks first once you have started. Keep going sits where Stop was, so a second accidental tap is harmless.
   const top = L.ending ? `<div class="row between" role="alertdialog" aria-label="Stop this lesson?" style="flex-wrap:nowrap"><b>Stop this lesson?</b><div class="row" style="flex-wrap:nowrap"><button class="btn" data-act="quit">Quit</button><button class="btn main" data-act="lstay">Keep going</button></div></div>`
     : `<div class="row between"><span><b>${name}</b>${L.phase === 'end' || L.phase === 'intro' ? '' : ' <span class="muted small" id="cnt"></span>'}</span><button class="btn" data-act="${L.phase === 'end' || L.phase === 'intro' ? 'quit' : 'lstop'}">${L.phase === 'end' ? 'Close' : 'Stop'}</button></div>`;
@@ -1836,36 +2126,41 @@ function drawLesson() {
       <button class="btn main" data-act="begin">Start the drill</button>`); return; }
   if (L.phase === 'end') {
     const pass = L.score * 100 >= S().pass, m = Object.entries(L.missed).sort((a, b) => b[1] - a[1]), nx = pass ? following(L) : null;
-    paint(top + `<div class="copy"><div class="bigchars">${pct(L.score)}</div><p>${L.right} of ${L.total} ${L.head ? (L.set === 'exch' ? 'exchanges' : 'words') : 'characters'} right. ${EXTRA.includes(L.kind) ? '' : pass ? 'Passed.' : `${S().pass}% passes this step.`}</p>
+    const peakLine = L.ladder && L.peak ? `<p>Fastest copied: <b>${L.peak} wpm</b>${L.prevPeak && L.peak > L.prevPeak ? ' (new best)' : L.prevPeak > L.peak ? ` · best ${L.prevPeak} wpm` : ''}.</p>` : '';
+    paint(top + `<div class="copy"><div class="bigchars">${pct(L.score)}</div><p>${L.right} of ${L.total} ${L.head ? (L.set === 'exch' ? 'exchanges' : 'words') : 'characters'} right. ${EXTRA.includes(L.kind) ? '' : pass ? 'Passed.' : `${S().pass}% passes this step.`}</p>${peakLine}
       ${m.length ? `<p>Missed: ${m.map(([c, n]) => `<b>${setChars([c])}</b>${n > 1 ? ` ×${n}` : ''}`).join(', ')}</p>` : ''}${L.off?.length ? `<p class="offw">${L.off.map((c, i) => `${i ? i === L.off.length - 1 ? ' and ' : ', ' : ''}<b>${setChars([c])}</b>`).join('')} ${L.off.length > 1 ? 'are' : 'is'} off your weak list${L.clear ? ', and the list is empty' : ''}.</p>` : ''}</div>
       <div class="row" style="justify-content:center">${nx ? `<button class="btn main" data-act="following">${nx.label}</button>` : ''}<button class="btn ${nx ? '' : 'main'}" data-act="again">Do it again</button>
       ${m.length && L.kind !== 'weak' && !L.head ? `<button class="btn" data-act="drillmiss">Drill the missed ones</button>` : ''}</div>`); return;
   }
-  const tape = `<div class="tape" role="img" aria-label="Group ${L.i + 1} of ${L.groups.length}">${L.groups.map((x, i) => `<i class="${i === L.i && L.phase !== 'review' ? 'now' : L.marks[i] === undefined ? '' : L.marks[i] ? 'ok' : 'no'}" style="height:${Math.min(100, 20 * x.length)}%"></i>`).join('')}</div><div class="row between ctls">${rx ? volHtml(true) + `<label class="nz rs sn"><span class="muted small">Noise <b data-noise="rxNoise">${noiseText('rxNoise')}</b></span><input type="range" data-set="rxNoise" min="0" max="100" step="5" value="${S().rxNoise}" aria-label="Band noise"></label>` + rxSpeedHtml(true) : volHtml() + sendSpeedHtml()}</div>`;
+  const tape = `<div class="tape" role="img" aria-label="Group ${L.i + 1} of ${L.groups.length}">${L.groups.map((x, i) => `<i class="${i === L.i && L.phase !== 'review' ? 'now' : L.marks[i] === undefined ? '' : L.marks[i] ? 'ok' : L.helped?.[i] ? 'help' : 'no'}" style="height:${Math.min(100, 20 * x.length)}%"></i>`).join('')}</div><div class="row between ctls">${rx ? volHtml(true) + `<label class="nz rs sn"><span class="muted small">Noise <b data-noise="rxNoise">${noiseText('rxNoise')}</b></span><input type="range" data-set="rxNoise" min="0" max="100" step="5" value="${S().rxNoise}" aria-label="Band noise"></label>` + (L.ladder ? '' : rxSpeedHtml(true)) : volHtml() + sendSpeedHtml()}</div>`;
   // Characters grouped into their words, and smaller when there are many
   const inWordsOf = h => { if (!(L.parts?.[L.i]?.length > 1)) return h.join(''); const o = []; let k = 0; for (const w of L.parts[L.i]) { if (k < h.length) o.push(`<span class="wd">${h.slice(k, k + w.length).join('')}</span>`); k += w.length; } if (k < h.length) o.push(h.slice(k).join('')); return o.join(''); };
   const size = L.parts && g.length > 6 ? g.length > 12 ? ' mid sm' : ' mid' : '';
   const means = L.parts && L.phase === 'review' ? Core.wordMeans(L.set, L.items[L.i]) : '';
   if (L.head) {
-    const rv = L.phase === 'review', again = `<button class="btn" data-act="replay">Play again</button>`;
-    paint(top + tape + `<div class="copy">${rv ? `<div class="chars${size}">${inWordsOf(g.map((c, i) => chrCode(c, '', S().rxShow !== 'off' && Core.MORSE[c])))}</div>${means ? `<p class="muted" style="margin:0">${esc(means)}</p>` : ''}` : `<div class="chars"><span class="muted">?</span></div>`}<div class="muted" role="status">${rv ? 'Did you have it?' : lost ? TAP : L.phase === 'playing' || L.phase === 'wait' ? 'Listen' : 'Say it to yourself, then show the answer.'}</div></div>
-      <div class="row headbtns">${again}${rv ? `<button class="btn" data-act="headno">Missed it</button><button class="btn main" data-act="headok">Got it</button>` : `<button class="btn main" data-act="headshow" ${L.phase === 'wait' ? 'disabled' : ''}>Show answer</button>`}</div>`);
+    const rv = L.phase === 'review', auto = S().headAuto > 0, again = `<button class="btn" data-act="replay" ${L.phase === 'wait' ? 'disabled' : ''}>Play again</button>`;
+    const st = L.paused ? 'Paused' : rv ? (auto ? 'Hands-free — tap Missed it if you missed it.' : 'Did you have it?') : lost ? TAP : L.phase === 'playing' || L.phase === 'wait' ? 'Listen' : auto ? `Revealing in <span id="cdown">${headLeft(L)}</span> s…` : 'Say it to yourself, then show the answer.';
+    const btns = auto
+      ? `${again}<button class="btn" data-act="headpause">${L.paused ? 'Resume' : 'Pause'}</button>${rv ? `<button class="btn" data-act="headno">Missed it</button>` : `<button class="btn main" data-act="headshow" ${L.phase === 'wait' ? 'disabled' : ''}>Show</button>`}`
+      : `${again}${rv ? `<button class="btn" data-act="headno">Missed it</button><button class="btn main" data-act="headok">Got it</button>` : `<button class="btn main" data-act="headshow" ${L.phase === 'wait' ? 'disabled' : ''}>Show answer</button>`}`;
+    paint(top + tape + `<div class="copy">${rv ? `<div class="chars${size}">${inWordsOf(g.map((c, i) => chrCode(c, '', S().rxShow !== 'off' && Core.MORSE[c])))}</div>${means ? `<p class="muted" style="margin:0">${esc(means)}</p>` : ''}` : `<div class="chars"><span class="muted">?</span></div>`}<div class="muted" ${st.includes('cdown') ? '' : 'role="status"'}>${st}</div></div>
+      <div class="row headbtns">${btns}</div>`);
     const cnt = $('#cnt'); if (cnt) cnt.textContent = `· ${L.i + 1} of ${L.groups.length}`; return;
   }
-  const review = L.phase === 'review', bad = review && !L.marks[L.i];
+  const review = L.phase === 'review', bad = review && !L.marks[L.i], helped = bad && L.helped?.[L.i];
   let mid;
   // After answering, codes go under their own letters: the right ones (After I answer, While it plays, Show code, or a sending mistake), and under "You sent" what was keyed
-  const under = i => L.shown.has(i) || (rx ? S().rxShow !== 'off' : bad);
-  if (review) mid = `${lost ? `<div class="muted" role="status">${TAP}</div>` : ''}<div class="chars${size}">${inWordsOf(L.res.res.map((r, i) => chrCode(r.sent, r.ok && !L.hinted.has(i) ? 'ok' : 'no miss', under(i) && Core.MORSE[g[i]])))}</div>${means ? `<p class="muted means" style="margin:0">${esc(means)}</p>` : ''}${bad ? `<div class="muted">${rx ? 'You copied' : 'You sent'}</div><div class="chars mid${size}">${L.typed.length ? inWordsOf(L.typed.map((c, i) => chrCode(c === '#' ? '■' : c, '', !rx && L.pats[i]))) : '–'}</div>${!rx ? timingHtml(L.times?.[L.res.res.findIndex(x => !x.ok)] || L.times?.at(-1)) : ''}` : ''}`;
+  const under = i => L.shown.has(i) || L.follow || (rx ? S().rxShow !== 'off' : bad);
+  if (review) mid = `${lost ? `<div class="muted" role="status">${TAP}</div>` : ''}<div class="chars${size}">${inWordsOf(L.res.res.map((r, i) => chrCode(r.sent, !r.ok ? 'no miss' : L.hinted.has(i) ? 'help' : 'ok', under(i) && Core.MORSE[g[i]])))}</div>${means ? `<p class="muted means" style="margin:0">${esc(means)}</p>` : ''}${helped ? `<div class="muted">Correct, with code shown</div>` : bad ? `${L.res.res.some((r, i) => r.ok && L.hinted.has(i)) ? '<div class="muted small">Dashed line: correct, with code shown</div>' : ''}<div class="muted">${rx ? 'You copied' : 'You sent'}</div><div class="chars mid${size}">${L.typed.length ? inWordsOf(L.typed.map((c, i) => chrCode(c === '#' ? '■' : c, '', !rx && L.pats[i]))) : '–'}</div>${!rx ? timingHtml(L.times?.[L.res.res.findIndex(x => !x.ok)] || L.times?.at(-1)) : ''}` : ''}`;
   else if (rx) mid = `<div class="chars${size}">${inWordsOf(L.typed.map(c => chr(c)))}<span class="cursor"></span></div><div class="muted" role="status">${lost ? TAP : L.phase === 'playing' ? 'Listen' : 'What did you hear?'}</div>`;
-  else mid = `<div class="chars">${g.map((c, i) => chr(c, i < L.typed.length ? (L.typed[i] === c ? 'ok' : 'no') : '')).join('')}</div><div class="muted">Send this</div><div class="livecode" aria-live="off">${L.live ? codeHtml(L.live) : L.pats?.at(-1) && L.phase === 'answer' ? codeHtml(L.pats.at(-1)) : ''}</div>`;
+  else mid = `<div class="chars${size}">${inWordsOf(g.map((c, i) => chr(c, i < L.typed.length ? (L.typed[i] === c ? 'ok' : 'no') : '')))}</div><div class="muted">Send this</div><div class="livecode" aria-live="off">${L.live ? codeHtml(L.live) : L.pats?.at(-1) && L.phase === 'answer' ? codeHtml(L.pats.at(-1)) : ''}</div>`;
   // Dits and dahs to show: any asked for with Show code, as each plays (While it plays), after answering (After I answer), and the right ones after a sending mistake
   const show = new Set(L.shown);
-  if (rx && S().rxShow === 'during') for (let i = 0; i < (review ? g.length : L.reveal || 0); i++) show.add(i);
+  if (rx && during(L)) for (let i = 0; i < (review ? g.length : L.reveal || 0); i++) show.add(i);
   const codes = review ? '' : `<div class="codes">${[...show].sort((a, b) => a - b).map(i => `<div>${codeHtml(Core.MORSE[g[i]])}</div>`).join('')}</div>`;
-  const ctl = `<div class="row" style="justify-content:center"><button class="btn" data-act="replay">${rx ? 'Play again' : 'Hear it'}</button><button class="btn" data-act="hint">Show code</button>${!rx && !review ? `<button class="btn" data-act="clear">Clear</button>` : ''}${bad ? `<button class="btn main" data-act="next">Next${L.auto != null ? ` (${L.auto + 1})` : ''}</button>` : ''}</div>`;
+  const ctl = `<div class="row" style="justify-content:center"><button class="btn" data-act="replay">${rx ? 'Play again' : 'Hear it'}</button>${review && g.every((_, i) => under(i)) ? '' : '<button class="btn" data-act="hint">Show code</button>'}${!rx && !review ? `<button class="btn" data-act="clear">Clear</button>` : ''}${bad && (L.auto != null || L.held) ? `<button class="btn" data-act="hold" ${L.held ? 'disabled' : ''}>${L.held ? 'Paused' : 'Pause'}</button>` : ''}${bad ? `<button class="btn main" data-act="next">Next${L.auto != null ? ` (${L.auto + 1})` : ''}</button>` : ''}</div>`;
   paint(top + tape + `<div class="copy">${mid}${codes}</div>` + ctl + (rx ? keypad(L.pool) : padsHtml()));
-  const cnt = $('#cnt'); if (cnt) cnt.textContent = `· ${L.i + 1} of ${L.groups.length}`;
+  const cnt = $('#cnt'); if (cnt) cnt.textContent = `· ${L.i + 1} of ${L.groups.length}${L.ladder ? ` · ${L.curCw} wpm` : ''}`;
 }
 function keypad(pool) {
   const row = cs => `<div class="kr">${cs.map(c => `<button class="key" data-act="type" data-v="${esc(c)}" ${pool.includes(c) ? '' : 'disabled'}>${setChars([c])}</button>`).join('')}</div>`;
@@ -1884,22 +2179,30 @@ function following(L) {
 /* ---------- free sending ---------- */
 let free = null;
 function openFree() {
-  Audio_.on(); free = {text: ''}; stage.hidden = false;
-  free.mark = keyLog.length; openKey({char: (c, p) => { sendPadLog(c, p, null, keyLog.slice(free.mark)); free.mark = keyLog.length; free.text += c === '#' ? '■' : Core.PROSIGNS.includes(c) ? `<${c}>` : c; drawFree(); }, word: () => { free.text += ' '; }}); drawFree();
+  Audio_.on(); free = {text: '', elms: [], sep: 'wd'}; stage.hidden = false;
+  free.mark = keyLog.length; openKey({
+    element: (e, at, d) => { if (!free) return; free.elms.push({e, t: at ?? performance.now() - d, d, sep: free.sep}); if (free.elms.length > 60) free.elms.shift(); free.sep = 'el'; },
+    char: (c, p) => { sendPadLog(c, p, null, keyLog.slice(free.mark)); free.mark = keyLog.length; if (free.sep === 'el') free.sep = 'ch'; free.text += c === '#' ? '■' : Core.PROSIGNS.includes(c) ? `<${c}>` : c; drawFree(); },
+    word: () => { free.sep = 'wd'; free.text += ' '; }
+  }); drawFree();
 }
-function drawFree() { paint(`<div class="row between"><b>Free sending</b><button class="btn" data-act="quit">Close</button></div><div class="row" style="margin-top:.5rem">${volHtml()}</div><div class="copy"><div class="chars mid" style="gap:0;white-space:pre-wrap">${esc(free.text.slice(-120)) || '<span class="muted">Start sending</span>'}</div><p class="muted small">■ means the pattern is not a character.</p></div><div class="row" style="justify-content:center"><button class="btn" data-act="freeclear">Clear</button></div>${padsHtml()}`); }
+function drawFree() { paint(`<div class="row between"><b>Free sending</b><button class="btn" data-act="quit">Close</button></div><div class="row" style="margin-top:.5rem">${volHtml()}</div><div class="copy"><div class="chars mid" style="gap:0;white-space:pre-wrap">${esc(free.text.slice(-120)) || '<span class="muted">Start sending</span>'}</div>${fistHtml(free.elms)}<p class="muted small">■ means the pattern is not a character.</p></div><div class="row" style="justify-content:center"><button class="btn" data-act="freeclear">Clear</button></div>${padsHtml()}`); }
 
 /* ---------- paddle test: shows what arrives from a plugged-in key or adapter (touch is not counted) ---------- */
 let test = null;
 function openTest() {
   Audio_.on(); document.activeElement?.blur(); clearTimeout(test?.timer);
-  test = {L: '', R: '', last: '', sent: [], slow: false}; stage.hidden = false;
+  test = {L: '', R: '', last: '', sent: [], slow: false, elms: [], sep: 'wd'}; stage.hidden = false;
   test.timer = setTimeout(() => { if (test && !test.last) { test.slow = true; drawTest(); } }, 12000);
-  test.mark = keyLog.length; openKey({char: (c, p) => { test.times = keyLog.slice(test.mark); test.mark = keyLog.length; sendPadLog(c, p, null, test.times); test.sent = [...test.sent, [c, p]].slice(-6); drawTest(); }}); drawTest();
+  test.mark = keyLog.length; openKey({
+    element: (e, at, d) => { if (!test) return; test.elms.push({e, t: at ?? performance.now() - d, d, sep: test.sep}); if (test.elms.length > 60) test.elms.shift(); test.sep = 'el'; },
+    char: (c, p) => { test.times = keyLog.slice(test.mark); test.mark = keyLog.length; if (test.sep === 'el') test.sep = 'ch'; sendPadLog(c, p, null, test.times); test.sent = [...test.sent, [c, p]].slice(-6); drawTest(); },
+    word: () => { if (!test) return; test.sep = 'wd'; const l = test.sent.at(-1); if (l) l[2] = true; drawTest(); }
+  }); drawTest();
 }
 function testKey(e, down) {
   const side = sideOf(e), t = test; if (e.repeat || e.metaKey) return;
-  if (side) { t[side] = down ? 'down' : t[side] === 'down' ? 'ok' : t[side]; if (down) t.last = e.code.startsWith('Bracket') ? e.key : side === 'L' ? 'left Ctrl' : 'right Ctrl'; t.odd = false; }
+  if (side) { t[side] = down ? 'down' : t[side] === 'down' ? 'ok' : t[side]; if (down) t.last = isCtrlKey(e) ? (side === 'L' ? 'left Ctrl' : 'right Ctrl') : codeLabel(e.code || e.key); t.odd = false; }
   else if (down) { t.last = (e.key === 'Control' ? 'Ctrl, but without saying left or right' : e.key === ' ' ? 'Space' : e.key && e.key !== 'Unidentified' ? e.key : 'a key with no name') + (e.code ? ` (${e.code})` : ''); t.odd = true; }
   drawTest();
 }
@@ -1907,19 +2210,20 @@ addEventListener('mousedown', e => { if (test && e.button === 2) { test.last = '
 // What the browser says the output delay is. Some report nothing, so 0 does not prove there is none.
 const delayMs = () => Math.round(((Audio_.ctx?.outputLatency || 0) + (Audio_.ctx?.baseLatency || 0)) * 1000 / 10) * 10;
 function drawTest() {
-  const t = test, straight = S().key === 'straight', el = side => (side === 'L') !== S().swap ? '.' : '-';
-  const lamp = side => `<div class="lamp ${t[side]}"><b>${side === 'L' ? 'Left Ctrl' : 'Right Ctrl'}</b>${straight ? '' : codeHtml(el(side))}<span>${{'': 'Nothing yet', down: 'Pressed', ok: 'Working'}[t[side]]}</span></div>`;
+  const t = test, straight = S().key === 'straight', el = side => (side === 'L') !== S().swap ? '.' : '-', [kL, kR] = activeKeys();
+  const kName = side => { const k = side === 'L' ? kL : kR; return (side === 'L' ? 'Left Ctrl' : 'Right Ctrl') + (k && !k.startsWith('Control') ? ` / ${codeLabel(k)}` : ''); };
+  const lamp = side => `<div class="lamp ${t[side]}"><b>${esc(kName(side))}</b>${straight ? '' : codeHtml(el(side))}<span>${{'': 'Nothing yet', down: 'Pressed', ok: 'Working'}[t[side]]}</span></div>`;
   const got = ['L', 'R'].filter(x => t[x] === 'ok'), both = got.length === 2 || (straight && got.length === 1);
   const msg = both ? (straight ? 'Your key works.' : 'Both paddles work.') : t.odd ? 'Something arrived, but the app does not use it for sending.' : got.length ? 'One side works. Now press the other.' : 'Press your ' + (straight ? 'key.' : 'paddles, one side at a time.');
   paint(`<div class="row between"><b>Paddle test</b><button class="btn" data-act="quit">Close</button></div>
   <div class="row" style="margin-top:.5rem">${volHtml()}</div>
   <div class="copy"><p role="status" style="font-size:1.25rem;font-weight:650;margin:0">${msg}</p><div class="lamps">${lamp('L')}${lamp('R')}</div>
     <p class="muted" style="margin:0">Last signal: ${t.last ? esc(t.last) : 'none'}</p>
-    ${delayMs() >= 100 ? `<p class="small" style="margin:0"><b>Your sound is about ${delayMs()} ms late.</b> At ${S().sendWpm} wpm a dit is ${Math.round(1200 / S().sendWpm)} ms, so you will hold the paddle too long if you go by ear. Use the speaker or wired headphones for sending.</p>` : ''}<div class="codes sent">${t.sent.map(([c, p]) => `<div><b>${c === '#' ? '■' : setChars([c])}</b>${codeHtml(p)}</div>`).join('')}</div>
-    ${t.sent.length ? timingHtml(t.times).replace('Timing:', 'Timing of the last one:') : ''}${t.sent.some(x => x[0] === '#') ? '<p class="small muted" style="margin:0">■ means those dits and dahs are not a character.</p>' : ''}
-    ${t.odd ? '<p class="small muted">The app needs left Ctrl and right Ctrl, which is what a VBand adapter sends. Check the adapter for a mode switch.</p>' : ''}
+    ${delayMs() >= 100 ? `<p class="small" style="margin:0"><b>Your sound is about ${delayMs()} ms late.</b> At ${S().sendWpm} wpm a dit is ${Math.round(1200 / S().sendWpm)} ms, so you will hold the paddle too long if you go by ear. Use the speaker or wired headphones for sending.</p>` : ''}<div class="codes sent">${t.sent.map(([c, p, end], i) => `<div${end && i < t.sent.length - 1 ? ' class="wend"' : ''}><b>${c === '#' ? '■' : setChars([c])}</b>${codeHtml(p)}</div>`).join('')}</div>
+    ${t.sent.slice(0, -1).some(x => x[2]) ? '<p class="small muted" style="margin:0">A line between letters means the gap was read as a new word.</p>' : ''}${fistHtml(t.elms)}${t.sent.length ? timingHtml(t.times).replace('Timing:', 'Timing of the last one:') : ''}${t.sent.some(x => x[0] === '#') ? '<p class="small muted" style="margin:0">■ means those dits and dahs are not a character.</p>' : ''}
+    ${t.odd ? '<p class="small muted">The app uses left and right Ctrl (for VBand adapters) plus the keyboard keys chosen in Settings. Check the adapter for a mode switch.</p>' : ''}
     ${t.slow && !t.last ? '<p class="small muted">Nothing has arrived. Check that the adapter is plugged in and the key is pushed all the way in, then tap this page once and try again. If it works on another device, this browser is not passing the paddle through.</p>' : ''}</div>
-  <div class="row speed" role="group" aria-label="Sending speed"><button class="btn" data-act="testwpm" data-v="-1" aria-label="Slower">−</button><output id="testwpm" aria-live="polite"></output><button class="btn" data-act="testwpm" data-v="1" aria-label="Faster">+</button>${straight ? '' : `<div class="seg" role="group" aria-label="Keyer mode">${[['iambicA', 'Mode A'], ['iambicB', 'Mode B'], ['single', 'One at a time']].map(([v, l]) => `<button data-act="testmode" data-v="${v}" aria-pressed="${S().key === v}">${l}</button>`).join('')}</div>`}</div>
+  <div class="row speed" role="group" aria-label="Sending speed"><button class="btn" data-act="testwpm" data-v="-1" aria-label="Slower">−</button><output id="testwpm" aria-live="polite"></output><button class="btn" data-act="testwpm" data-v="1" aria-label="Faster">+</button>${straight ? '' : `<div class="seg" role="group" aria-label="Keyer mode">${[['iambicA', 'Mode A'], ['iambicB', 'Mode B']].map(([v, l]) => `<button data-act="testmode" data-v="${v}" aria-pressed="${S().key === v}">${l}</button>`).join('')}</div>`}</div>
   <div class="row" style="justify-content:center">${straight ? '' : `<button class="btn" data-act="testswap">Swap dit and dah</button>`}<button class="btn" data-act="padtest">Start over</button></div>`);
   $('#testwpm').textContent = `${S().sendWpm} wpm`;
 }
@@ -1937,7 +2241,7 @@ function applySend() {
 
 /* ---------- practice QSOs ---------- */
 let bandOpen = false;
-const bandWords = () => { const s = S(), a = [s.qrm && ['', 'light', 'medium', 'heavy'][s.qrm] + ' QRM', s.qsb && ['', 'light', 'deep'][s.qsb] + ' QSB', s.qrn && `QRN ${s.qrn}%`, s.noise && `noise ${s.noise}%`].filter(Boolean); return a.length ? a.join(', ') : 'clear'; };
+const bandWords = () => { const s = S(), a = [s.qrm && ['', 'light', 'medium', 'heavy'][s.qrm] + ' QRM', s.qsb && ['', 'light', 'deep'][s.qsb] + ' QSB', s.fist && ['', 'human fist', 'straight key'][s.fist], s.qrn && `QRN ${s.qrn}%`, s.noise && `noise ${s.noise}%`].filter(Boolean); return a.length ? a.join(', ') : 'clear'; };
 document.addEventListener('toggle', e => { if (e.target.matches?.('.bandd') && e.target.isConnected) { bandOpen = e.target.open; if (!bandOpen) sampleStop(); } }, true);
 const typeOf = k => k === 'pile' ? Core.PILE : Core.TYPES[k];
 function qsoHome() {
@@ -1983,7 +2287,7 @@ function startQso() {
   if (!me.call || !me.name || !me.state) return;
   if (qso) { clearTimeout(qso.timer); clearTimeout(qso.idleT); }
   const pile = qsoSetup.type === 'pile', e = pile ? new Core.Pileup(me, s.pileSize) : new Core.Qso(qsoSetup.type, qsoSetup.youRun, me);
-  qso = {e, buf: '', air: [], show: false, status: '', log: {}, result: null, msgs: [], nudges: 0, slow: 0, busy: false, ai: s.ai && !pile, aiNote: '', t0: Date.now(), began: Date.now(), mine: qso?.mine};
+  qso = {e, buf: '', air: [], show: false, status: '', log: {}, result: null, msgs: [], nudges: 0, slow: 0, busy: false, ai: s.ai && !pile, aiNote: '', t0: Date.now(), began: Date.now(), mine: qso?.mine, weight: (Math.random() * 2 - 1) * (s.fist === 2 ? .18 : .07)};
   stage.hidden = false; openKey(qsoSink); drawQso(); Audio_.noise();
   if (qso.ai) { qso.msgs = [{role: 'system', content: Core.aiPrompt(e)}]; if (!e.youRun) askAi('(Start now. Call CQ.)', e.start()); else yourTurn('Call CQ when you are ready.'); }
   else { const t = e.start(); t ? partnerSends(t) : yourTurn('Call CQ when you are ready.'); }
@@ -2012,7 +2316,7 @@ const inWords = (c, w) => w < c ? `letters at ${c} wpm, spaced out to ${w} wpm` 
 function drawSpeed() { const {c, w} = theirs(); document.querySelectorAll('.qcw').forEach(o => o.textContent = `${c} wpm`); document.querySelectorAll('.qwpm').forEach(o => o.textContent = w === c ? 'normal' : `${w} wpm`); document.querySelectorAll('.mwpm').forEach(o => o.textContent = `${S().sendWpm} wpm`); }
 async function partnerSends(say, again = false) {
   const q = qso, many = Array.isArray(say), t = many ? say.map(x => x.t).join(' ') : say; q.lastSay = say; clearTimeout(q.idleT); q.status = 'They are sending'; if (!again) q.air.push({who: 'them', t}); q.sending = true; q.words = 0; q.line = q.air.length - 1; drawAir(); statusQ();
-  const {c, w} = theirs(), done = many ? Audio_.pile(say, c, w) : Audio_.play(Core.tokenize(t), Core.timing(c, w)); drawSpeed();
+  const {c, w} = theirs(), done = many ? Audio_.pile(say, c, w) : Audio_.play(Core.tokenize(t), Core.timing(c, w), {weight: q.weight}); drawSpeed();
   q.line = q.air.length - 1; q.sound = Audio_.cur; q.words = 0; followText(q, q.sound); const whole = await done; if (!q.sound || q.sound !== Audio_.cur && !Audio_.cur) { q.sending = false; if (qso === q) drawCodes(); }
   if (q.sound && q.sound !== Audio_.cur) { q.line = -1; markChar(-1); }
   if (whole && qso === q && !Audio_.cur) yourTurn();
@@ -2127,7 +2431,7 @@ function drawCodes() {
 }
 function saveLog() { document.querySelectorAll('[data-log]').forEach(i => { if (qso) qso.log[i.dataset.log] = i.value; }); }
 function statusQ() {
-  const e = $('#qstat'), h = $('#qhint'), q = qso; if (!q) return; if (e) e.textContent = q.ending ? 'Paused' : lost ? TAP : q.status;
+  const e = $('#qstat'), h = $('#qhint'), q = qso; if (!q) return; tapCard(); if (e) e.textContent = q.ending ? 'Paused' : lost ? TAP : q.status;
   // The hint stays on and follows the QSO. It waits while they send, because it can contain what you are meant to copy.
   if (h) h.textContent = q.e.done ? 'Nothing more. The QSO is finished.' : /^(They are|Waiting)/.test(q.status) ? 'Listen…' : q.e.suggest(q.air.filter(x => x.who === 'them').pop()?.t);
   const m = $('#qmean'), t = h?.textContent || ''; if (m) m.textContent = /^(Listen|Nothing)/.test(t) ? '' : Core.plain(t) + (t.includes('<') ? ' (Letters in < > are sent as one character, with no gap.)' : '');
@@ -2141,7 +2445,7 @@ function drawAir() {
 
 /* ---------- actions ---------- */
 const ACT = {
-  tab: d => { if (tab !== 'help') backTo = tab; tab = d.v; helpAt = d.v === 'help' ? d.to || '' : ''; note = ''; if (tab !== 'set') scanStop(); scrollTo(0, 0); render(); if (d.to) $('#' + (d.v === 'help' ? 'h-' : '') + d.to)?.scrollIntoView(); },
+  tab: d => { if (tab !== 'help') backTo = tab; tab = d.v; helpAt = d.v === 'help' ? d.to || '' : ''; note = ''; if (tab !== 'set') { scanStop(); bindPick = ''; } scrollTo(0, 0); render(); if (d.to) $('#' + (d.v === 'help' ? 'h-' : '') + d.to)?.scrollIntoView(); },
   savecopy: async () => { const o = $('#copystat'); try { const t = await (await fetch('index.html')).text(); if (!t.includes('CW Trainer')) throw 0; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], {type: 'text/html'})); a.download = 'CW Trainer.html'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); o.textContent = 'Saved as CW Trainer.html.'; } catch (e) { o.textContent = 'This copy cannot save itself. Share the file you opened instead.'; } },
   order: d => { db.set.order = d.v; touch('set.order'); syncSoon(); custom = {rx: null, tx: null}; save(); render(); },
   level: d => { db.level[d.dir][S().order] = +d.v; touch(`level.${d.dir}.${S().order}`); syncSoon(); save(); render(); },
@@ -2150,7 +2454,9 @@ const ACT = {
   textsize: d => { db.set.textSize = +d.v; save(); applyLook(); const y = scrollY; render(); scrollTo(0, y); },
   update: () => { save(); location.reload(); }, later: () => { skipped = $('#update')?.dataset.v || ''; $('#update')?.remove(); },
   bandtest: () => sample ? sampleStop() : void sampleStart(),
-  band: d => { if (d.k === 'qsb' && sample) Audio_.stop(); db.set[d.k] = +d.v; touch('set.' + d.k); save(); syncSoon(); Audio_.noise(); const y = scrollY; render(); scrollTo(0, y); view.querySelector(`[data-act=band][data-k=${d.k}][data-v="${d.v}"]`)?.focus({preventScroll: true}); },
+  band: d => { if ((d.k === 'qsb' || d.k === 'fist') && sample) Audio_.stop(); db.set[d.k] = +d.v; touch('set.' + d.k); save(); syncSoon(); Audio_.noise(); const y = scrollY; render(); scrollTo(0, y); view.querySelector(`[data-act=band][data-k=${d.k}][data-v="${d.v}"]`)?.focus({preventScroll: true}); },
+  keybind: d => { bindPick = ''; db.set.keyBind = d.v; save(); const y = scrollY; render(); scrollTo(0, y); },
+  bindkey: d => { bindPick = bindPick === d.v ? '' : d.v; const y = scrollY; render(); scrollTo(0, y); },
   noisekind: d => { db.set.noiseKind = d.v; touch('set.noiseKind'); save(); syncSoon(); Audio_.noise(); const y = scrollY; render(); scrollTo(0, y); },
   rxshow: d => { db.set.rxShow = d.v; touch('set.rxShow'); save(); syncSoon(); const y = scrollY; render(); scrollTo(0, y); },
   wordkind: d => { db.set.wordKind = d.v; touch('set.wordKind'); save(); syncSoon(); const y = scrollY; render(); scrollTo(0, y); },
@@ -2159,21 +2465,29 @@ const ACT = {
   pick: d => { const s = custom[d.dir]; s.has(d.v) ? s.delete(d.v) : s.add(d.v); const y = scrollY; render(); scrollTo(0, y); view.querySelector(`[data-act=pick][data-v="${CSS.escape(d.v)}"]`)?.focus({preventScroll: true}); },
   lesson: d => startLesson(d.dir, d.kind), quit: () => { free = null; closeStage(); },
   headshow: headShow, headok: () => headMark(true), headno: () => headMark(false),
-  lstop: () => { const L = lesson; if (!L.i && !L.typed.length && !L.marks.length) return closeStage(); holdNext(); allUp(); L.ending = true; noTime(); Audio_.stop(); drawLesson(); $('[data-act=lstay]').focus({preventScroll: true}); },
-  lstay: () => { const L = lesson; L.ending = false; if (L.dir === 'tx') keyer?.reset(); drawLesson(); if (L.phase === 'playing') playGroup(); }, begin: () => nextGroup(),
-  hear: d => Audio_.play([[d.v]]), introshow: d => { lesson.shown.add(+d.v); drawLesson(); },
+  headpause: () => { const L = lesson; if (!L?.head || L.ending) return; L.paused = !L.paused; if (L.paused) { stopSpeak(); Audio_.stop(); } else if (L.phase === 'playing') playGroup(); drawLesson(); },
+  lstop: () => { const L = lesson; if (!L.i && !L.typed.length && !L.marks.length) return closeStage(); holdNext(); allUp(); stopSpeak(); L.ending = true; noTime(); Audio_.stop(); drawLesson(); $('[data-act=lstay]').focus({preventScroll: true}); },
+  lstay: () => { const L = lesson; L.ending = false; if (L.dir === 'tx') keyer?.reset(); drawLesson(); if (L.phase === 'playing' && !L.paused) playGroup(); }, begin: () => nextGroup(),
+  hold: holdNext, hear: d => Audio_.play([[d.v]]), introshow: d => { lesson.shown.add(+d.v); drawLesson(); },
   type: d => type(d.v), submit: () => { if (!lesson?.ending && lesson?.typed.length && lesson.phase !== 'review') score(); }, hint,
-  replay: () => { holdNext(); const L = lesson; if (L.dir === 'rx' && L.phase !== 'review') { L.phase = 'playing'; L.reveal = 0; drawLesson(); playGroup(); } else Audio_.play(L.parts?.[L.i] || [L.groups[L.i]]); },
+  replay: () => { const L = lesson; if (L.phase === 'wait') return; holdNext(); stopSpeak(); L.paused = false; if (L.dir === 'rx' && L.phase !== 'review') { L.phase = 'playing'; L.reveal = 0; drawLesson(); playGroup(); } else {
+    const hands = handsFree(L), i = L.i, k = hands ? L.turn = (L.turn || 0) + 1 : 0; if (hands) drawLesson();
+    const go = () => {      // hands-free waits for the iPad's volume to come back, and moves on only when this was heard
+      if (hands) { if (lesson !== L || L.i !== i || L.turn !== k) return; if (hushed() || L.paused || L.ending || away()) return void setTimeout(go, 150); }
+      Audio_.play(L.parts?.[i] || [L.groups[i]], lessonTiming(L), {tone: L.tone || S().tone}).then(() => { if (hands && lesson === L && L.i === i && L.turn === k) headOn(L, 1800); });
+    };
+    go();
+  } },
   clear: () => { const L = lesson; keyer?.reset(); L.typed = []; L.pats = []; L.live = ''; L.times = []; L.mark = keyLog.length; drawLesson(); },
   next: () => { if (lesson?.phase === 'review') { Audio_.stop(); lesson.i++; nextGroup(); } },
-  again: () => { const L = lesson; if (L.kind === 'custom') custom[L.dir] = new Set(L.pool); if (L.kind === 'weak' && !Core.weak(db.stats[L.dir], Core.learned(L.order, L.lv)).length) return closeStage(); startLesson(L.dir, L.kind); },
+  again: () => { const L = lesson; if (L.kind === 'custom') custom[L.dir] = new Set(L.pool); if (L.kind === 'weak' && !Core.weak(db.stats[L.dir], Core.learned(L.order, L.lv)).length) return closeStage(); if (L.kind === 'conf' && !Core.confusions(db.stats[L.dir], Core.ALL, 2, 6).length) return closeStage(); startLesson(L.dir, L.kind); },
   drillmiss: () => { const L = lesson; custom[L.dir] = new Set(Object.keys(L.missed)); startLesson(L.dir, 'custom'); },
   following: () => { const L = lesson, n = following(L); if (n.up) { db.level[L.dir][L.order] = L.lv + 1; touch(`level.${L.dir}.${L.order}`); save(); } startLesson(L.dir, n.kind); },
-  testmode: d => { db.set.key = d.v; save(); if (keyer) { keyer.reset(); keyer.cfg.type = d.v; } drawTest(); },
+  testmode: d => { db.set.key = d.v; save(); if (keyer) { keyer.reset(); keyer.cfg.type = d.v; } freshFist(test); drawTest(); },
   padtest: openTest, testwpm: d => { setSendWpm(S().sendWpm + +d.v); drawTest(); },
   testswap: () => { db.set.swap = !db.set.swap; keyer?.reset(); save(); drawTest(); },
-  free: openFree, freeclear: () => { free.text = ''; keyer?.reset(); drawFree(); },
-  snd: d => { Audio_.stop(); Audio_.on(); Audio_[d.v]([['K']], Core.timing(20, 20)); const o = $('#sndinfo'); setTimeout(() => { if (o) o.innerHTML = soundInfo(); }, 400); },
+  free: openFree, freeclear: () => { free.text = ''; freshFist(free); keyer?.reset(); drawFree(); },
+  sayit: hearVoice, snd: d => { Audio_.stop(); Audio_.on(); Audio_[d.v]([['K']], Core.timing(20, 20)); const o = $('#sndinfo'); setTimeout(() => { if (o) o.innerHTML = soundInfo(); }, 400); },
   testtone: () => Audio_.play(Core.tokenize('CQ DE ' + (S().call || 'TEST'))),
   mwpm: d => { setSendWpm(S().sendWpm + +d.v); drawSpeed(); },
   // Spacing can never be faster than the letters. Spacing that was normal stays normal when the letters change.
@@ -2216,7 +2530,7 @@ document.addEventListener('input', e => {
   const k = e.target.dataset.set; if (!k) return; const el = e.target;
   const normal = k === 'cw' && stage.contains(el) && S().eff >= S().cw, sendNormal = k === 'sendWpm' && S().sendEff >= S().sendWpm;
   db.set[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : /^ai/.test(k) ? el.value.trim() : el.value;
-  const out = $('#o-' + k); if (out) out.textContent = out.textContent.replace(/^\d+/, el.value);
+  const out = $('#o-' + k); if (out) out.textContent = k === 'headAuto' ? (+el.value ? el.value + ' s' : 'manual') : out.textContent.replace(/^\d+/, el.value);
   if ((k === 'cw' || k === 'eff') && (normal || S().eff > S().cw)) {
     const other = k === 'eff' ? 'cw' : 'eff'; db.set[other] = +el.value; touch('set.' + other);
     const i = $('#s-' + other), o = $('#o-' + other); if (i) i.value = el.value; if (o) o.textContent = o.textContent.replace(/^\d+/, el.value);
@@ -2226,18 +2540,22 @@ document.addEventListener('input', e => {
     applySend();
   }
   if (!stage.hidden && (k === 'cw' || k === 'eff')) drawRxSpeed();
-  if (['callExtras', 'callLearned', 'wordHead', 'wordLearned', 'qsoMatch'].includes(k)) { touch('set.' + k); save(); syncSoon(); const y = scrollY; render(); scrollTo(0, y); return; }
+  if (k === 'headVoice') { save(); hearVoice(); voiceN = 0; if (!voices().length) voiceWait(); setTimeout(voiceBox, 0); return; }      // lets you hear it, and some devices list their voices only after that
+  if (k === 'headAuto') { const sp = $('#head-speak'); if (sp) sp.hidden = !db.set.headAuto; }
+  if (['callExtras', 'callLearned', 'wordHead', 'headSpeak', 'wordLearned', 'rxLadder', 'qsoMatch'].includes(k)) { touch('set.' + k); save(); syncSoon(); const y = scrollY; render(); scrollTo(0, y); return; }
   if (['noise', 'rxNoise', 'qrn', 'bandRx', 'tone'].includes(k)) Audio_.noise(); if (k === 'qrn' || k === 'noise') { const w = $('.bandd summary'); if (w) w.textContent = 'Band conditions: ' + bandWords(); } if (['noise', 'rxNoise', 'tone'].includes(k)) drawNoise(); if (k === 'vol') { Audio_.level(); drawVol(); }
   if (SHARED.includes(k)) touch('set.' + k);
-  save(); syncSoon();
+  el.type === 'range' ? saveSoon() : save(); syncSoon();
 });
 document.addEventListener('change', async e => {
+  if (e.target.type === 'range' && saveT) save();
   if (e.target.id !== 'file' || !e.target.files[0]) return; const before = JSON.stringify(db);
   try {
     const j = JSON.parse(await e.target.files[0].text()); if (!goodDoc(j)) throw 0;
     // A file is always added to what is here, whatever was erased before or since. That differs from sync, where erasing wins on every device.
     // The same for a log that was cleared since: the date it was cleared goes back to just before the file's first contact
     const first = Math.min(...(j.log || []).map(e => e.e || e.t)); if (first <= db.set.logFrom) { db.set.logFrom = first - 1; touch('set.logFrom'); }
+    for (const k in db.docExtra) delete j[k];      // from a newer version: what is here or on the server is at least as new as a file
     const other = j.epoch !== db.epoch; fromDoc(Core.mergeDoc(toDoc(), {...j, epoch: db.epoch}));
     // Erasing also set the levels back, with a newer date than the file's, so those are raised to the file's here
     if (other) for (const k in j.latest) { const [a, x, o] = k.split('.'), v = j.latest[k][0]; if (a === 'level' && levelOk(x, o, v) && v > db.level[x][o]) { db.level[x][o] = v; touch(k); } }
@@ -2253,11 +2571,20 @@ function onEscape() {
   escaping = true; b?.click(); escaping = false;
 }
 document.addEventListener('keydown', e => {
+  if (bindPick && tab === 'set' && stage.hidden) {
+    e.preventDefault();
+    if (e.key === 'Escape') bindPick = '';
+    else if (e.code && !/^(Tab|Enter|Arrow|Meta|OS)/.test(e.code)) {
+      const [l, r] = activeKeys(), left = bindPick === 'L';      // a key the other side already has changes places with this one
+      db.set.keyL = left ? e.code : l === e.code ? r : l; db.set.keyR = left ? (r === e.code ? l : r) : e.code; bindPick = ''; save();
+    }
+    const y = scrollY; render(); scrollTo(0, y); return;
+  }
   if (e.key === 'Escape' && !stage.hidden && !e.isComposing && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); if (!e.repeat) onEscape(); return; }
   if ((lesson?.ending || qso?.ending) && /^Arrow(Left|Right)$/.test(e.key) && document.activeElement?.closest('[role=alertdialog]')) { e.preventDefault(); return stageIn.querySelector(e.key === 'ArrowLeft' ? '[role=alertdialog] [data-act=quit]' : '[role=alertdialog] .main')?.focus(); }
   if (test) testKey(e, true);
-  const side = sideOf(e);
-  if (keyer && side && !(e.code.startsWith('Bracket') && e.target.matches('input'))) { e.preventDefault(); logKey(side, true, e.repeat ? 'repeat, ignored' : ''); if (!e.repeat) paddle(side, true); return; }
+  const side = sideOf(e), padMod = !e.metaKey && !e.altKey && (!e.ctrlKey || isCtrlKey(e));
+  if (keyer && side && padMod && !(!isCtrlKey(e) && e.target.matches?.('input, textarea'))) { e.preventDefault(); logKey(side, true, e.repeat ? 'repeat, ignored' : ''); if (!e.repeat) paddle(side, true); return; }
   if (lesson?.dir === 'tx' && !lesson.ending && e.key === 'Enter' && lesson.phase === 'review') { e.preventDefault(); return ACT.next(); }
   if (!lesson || lesson.dir !== 'rx' || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.target.type === 'range' && e.key.startsWith('Arrow')) return;
@@ -2273,14 +2600,22 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowDown') { e.preventDefault(); return hint(); }
   const c = map[e.key] || e.key.toUpperCase(); if (map[e.key] || (c.length === 1 && Core.MORSE[c])) { e.preventDefault(); if (e.key !== ' ' || !e.repeat) type(c, e.key === ' '); }
 });
-document.addEventListener('keyup', e => { if (test) testKey(e, false); const side = sideOf(e); if (keyer && side) { e.preventDefault(); logKey(side, false); paddle(side, false); } });
+document.addEventListener('keyup', e => { if (test) testKey(e, false); const side = sideOf(e); if (keyer && side && (padDown[side] || isCtrlKey(e) || !e.target.matches?.('input, textarea'))) { e.preventDefault(); logKey(side, false); paddle(side, false); } });
 // Sound that was cut off is replayed on the first tap, because browsers only start sound from a tap
 const TAP = 'Tap the screen to turn the sound back on';
 let lost = null;
+// A card over the lesson or QSO, so it is clear why nothing happens. It covers the page, so that this tap does not press anything else.
+function tapCard(now) {
+  const on = !!lost && (qso ? !qso.closed && !qso.ending : !!lesson && !lesson.ending && !['intro', 'end'].includes(lesson.phase)); let e = $('#tapcard');
+  if (on && !e && now !== true) { clearTimeout(tapCard.w); tapCard.w = setTimeout(() => tapCard(true), 250); return; }      // not when the same tap that started a lesson is already bringing the sound back
+  if (on && !e) { e = document.createElement('button'); e.id = 'tapcard'; e.type = 'button'; e.innerHTML = `<span><b>Sound is paused</b>${matchMedia('(pointer: coarse)').matches ? 'Tap anywhere to continue' : 'Click or press a key to continue'}</span>`; document.body.append(e); }
+  if (e) { clearTimeout(tapCard.t); e.classList.toggle('off', !on); if (!on) tapCard.t = setTimeout(() => e.remove(), 400); }      // stays a moment, so the end of the tap does not land on what is under it
+}
 function soundLost() {
   sampleStop();
   noTime(); if (!Audio_.ctx || Audio_.stale) return; const cut = !!Audio_.cur; Audio_.stop(); Audio_.quiet(); Audio_.hush(); Audio_.stale = true; lost = {cut};
   if (qso) { clearTimeout(qso.idleT); statusQ(); } else if (lesson) drawLesson();
+  tapCard();
 }
 function soundBack(e) {
   if (e.key === 'Escape' || escaping) return;      // stopping is not a reason to turn the sound back on
@@ -2288,14 +2623,14 @@ function soundBack(e) {
   if (!lost && !(Audio_.ctx && Audio_.ctx.state !== 'running')) return;
   const ctx = Audio_.on(); if (!lost) return; const pad = !!e.target.closest?.('.pad, input, [data-act]');
   ctx.resume().then(() => {
-    if (!lost || ctx !== Audio_.ctx || ctx.state !== 'running') return; const {cut} = lost; lost = null; Audio_.noise();
+    if (!lost || ctx !== Audio_.ctx || ctx.state !== 'running') return; const {cut} = lost; lost = null; tapCard(); Audio_.noise();
     if (qso) { const t = qso.air.filter(x => x.who === 'them').pop()?.t; if (cut && qso.ending) qso.cut = true; else if (cut && t && !pad && !qso.buf && !qso.busy) partnerSends(qso.lastSay || t, true); else if (!qso.busy && !Audio_.cur) yourTurn(); }
     else if (lesson?.dir === 'rx' && lesson.phase === 'playing') { drawLesson(); if (!Audio_.cur) playGroup(); } else if (lesson) drawLesson();
   }).catch(() => {});
 }
 for (const ev of ['touchend', 'click', 'keydown']) document.addEventListener(ev, soundBack);
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) sampleStop(); Audio_.noise(); if (document.hidden) { noTime(); Mute.pause(); if (APPLE_TOUCH) soundLost(); return allUp(); } Mute.ask(); Mute.backs++; syncSoon(300); const c = Audio_.ctx; if (!c) return;
+  if (document.hidden) { if (saveT) save(); stopSpeak(); sampleStop(); } Audio_.noise(); if (document.hidden) { noTime(); Mute.pause(); if (APPLE_TOUCH) soundLost(); return allUp(); } Mute.ask(); Mute.backs++; syncSoon(300); const c = Audio_.ctx; if (!c) return;
   if (APPLE_TOUCH || c.state !== 'running') return soundLost();
   const t = c.currentTime; setTimeout(() => { if (c === Audio_.ctx && c.currentTime === t) soundLost(); }, 400);
 });

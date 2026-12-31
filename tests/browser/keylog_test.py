@@ -11,7 +11,7 @@ with sync_playwright() as p:
     cases={'touch re-contact':[[0,'p','R'],[400,'p','L'],[430,'r','L'],[480,'r','R'],[500,'p','R'],[515,'r','R']],
            'adapter, unflagged repeat of dah':[[0,'p','R','key'],[400,'p','L','key'],[430,'r','L','key'],[450,'p','R','dup'],[500,'r','R','key']],
            'adapter G clean':[[0,'p','R','key'],[400,'p','L','key'],[430,'r','L','key'],[460,'r','R','key']]}
-    for mode in ('iambicA','single'):
+    for mode in ('iambicA','iambicB'):
         for n,st in cases.items():
             g.evaluate(f"db.set.key='{mode}';db.set.sendWpm=18;db.set.swap=false;window.GOT=[];if(!lesson)startLesson('tx','all');keySink.char=(c,pp)=>{{GOT.push(pp)}}")
             print(mode,n,'->',g.evaluate(SEQ,st))

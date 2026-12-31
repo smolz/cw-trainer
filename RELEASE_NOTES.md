@@ -8,6 +8,7 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 
 | Version | Date | Main change |
 |---|---|---|
+| [1.3.0](#130) | Dec 30, 2026 | Speed ladder, hands-free head copy, sending words, drills for mix-ups, uneven sending |
 | [1.2.4](#124) | Dec 30, 2026 | A small code cleanup |
 | [1.2.3](#123) | Dec 30, 2026 | Fixes and speedups from a review of 1.2.2 |
 | [1.2.2](#122) | Dec 30, 2026 | Fixes from a review of 1.2.1 |
@@ -46,6 +47,37 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 | [0.2.0](#020) | Dec 20, 2026 | AI partner through the server |
 | [0.1.1](#011) | Dec 20, 2026 | Sync settings and tablet layout |
 | [0.1.0](#010) | Dec 20, 2026 | First version |
+
+## 1.3.0
+
+December 30, 2026
+
+**Receiving**
+
+- **Speed ladder** for call signs and typed words: up 1 wpm after two right in a row, down 1 after a miss. It keeps your best and leaves your speed settings alone.
+- **Hands-free head copy:** the answer appears after a pause you choose, which counts down on the page, and the lesson goes on by itself. It can also speak the answer, in one of four recorded voices or in one of your device's own.
+- **Vary pitch between groups,** so you do not get used to one tone.
+- **Drill confused pairs** on the Progress page, for characters you mix up, such as H and 5. A pair leaves the list once you have both right 20 times in a row.
+- **Show code** shows a whole group as it plays, instead of one character per tap. What you got right with its help is now green with a dashed line, not red.
+- **Pause** stops the countdown after a mistake, so you can study it.
+
+**Sending**
+
+- **Words and exchanges** on the Send page: abbreviations, common words and phrases to send.
+- **Removed:** the key type called Paddle, one at a time. A device that used it changes to iambic A.
+- **Rhythm readout** in free sending and the paddle test, with what to aim for. It measures your letter and word gaps, and says when letters are far enough apart to be read as separate words.
+- **Keyboard keys** can be changed for each device: Z and X, Space, or your own.
+
+**QSOs**
+
+- **Their sending** in Band conditions makes the other station sound like a person: Machine, Human or Straight key.
+
+**Other**
+
+- After you switch apps in a lesson or QSO, a card says that the sound is paused and that a tap continues.
+- Moving a slider saves once instead of at every step.
+- The app no longer rewrites its saved copy each time it opens when nothing changed.
+- Sync keeps data from newer versions that this one does not know.
 
 ## 1.2.4
 
