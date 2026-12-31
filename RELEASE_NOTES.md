@@ -8,6 +8,7 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 
 | Version | Date | Main change |
 |---|---|---|
+| [1.3.2](#132) | In progress | Fixes from a review of 1.3.1 |
 | [1.3.1](#131) | Dec 30, 2026 | Fixes from a review of 1.3.0 |
 | [1.3.0](#130) | Dec 30, 2026 | Speed ladder, hands-free head copy, sending words, drills for mix-ups, uneven sending |
 | [1.2.4](#124) | Dec 30, 2026 | A small code cleanup |
@@ -48,6 +49,17 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 | [0.2.0](#020) | Dec 20, 2026 | AI partner through the server |
 | [0.1.1](#011) | Dec 20, 2026 | Sync settings and tablet layout |
 | [0.1.0](#010) | Dec 20, 2026 | First version |
+
+## 1.3.2
+
+In progress
+
+Small fixes from an outside review of 1.3.1.
+
+- With the Hands-free pause at 0, no recorded voice is downloaded, also when the device lists its own voices late.
+- A new version that also changes the offline part of the app now brings its new recorded voices with it.
+- Keyboard shortcuts, such as switching to another app, no longer wake the sound while the "Sound is paused" card is up.
+- A paddle pressed on that card no longer leaves a stray entry in the timing line.
 
 ## 1.3.1
 
