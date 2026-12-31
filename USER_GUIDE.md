@@ -125,7 +125,7 @@ On the Receive page, below the levels, pick one of three sets. The Send page has
 
 **Head copy** asks for no typing. Listen, say it to yourself, show the answer, and mark it **Got it** or **Missed it**. With a keyboard, Enter shows the answer and then means got it, and Space means missed it.
 
-**Hands-free pause** appears when Head copy is on. At 0 you tap to see each answer. Above 0, the answer appears after that many seconds and the lesson goes on by itself, counting each one as right unless you tap **Missed it**. **Pause** holds the lesson. **Speak the answer** also reads out what it means.
+**Hands-free pause** appears when Head copy is on. At 0 you tap to see each answer. Above 0, the answer appears after that many seconds and the lesson goes on by itself, counting each one as right unless you tap **Missed it**. The seconds count down on the page, and **Pause** holds them. **Speak the answer** also reads out what it means.
 
 **Voice** sets who speaks; **Hear it** plays it. The choice is kept on each device.
 

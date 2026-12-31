@@ -55,7 +55,7 @@ In progress
 **Receiving**
 
 - **Speed ladder** for call signs and typed words: up 1 wpm after two right in a row, down 1 after a miss. It keeps your best and leaves your speed settings alone.
-- **Hands-free head copy:** the answer appears after a pause you choose and the lesson goes on by itself. It can also speak the answer, in one of four recorded voices or in one of your device's own.
+- **Hands-free head copy:** the answer appears after a pause you choose, which counts down on the page, and the lesson goes on by itself. It can also speak the answer, in one of four recorded voices or in one of your device's own.
 - **Vary pitch between groups,** so you do not get used to one tone.
 - **Drill confused pairs** on the Progress page, for characters you mix up, such as H and 5. A pair leaves the list once you have both right 20 times in a row.
 

@@ -1525,7 +1525,7 @@ const setChars = cs => cs.map(c => Core.PROSIGNS.includes(c) ? `<span style="tex
 let tab = 'rx', custom = {rx: null, tx: null}, qsoSetup = {type: 'pota', youRun: false}, lesson = null, qso = null, note = '';
 
 /* ---------- help ---------- */
-const APP_VERSION = '1.3.0-beta.8';      // shown at the bottom of Settings; raise it for each release
+const APP_VERSION = '1.3.0-beta.9';      // shown at the bottom of Settings; raise it for each release
 if (APP_VERSION.includes('beta')) { document.title = 'CW Trainer beta'; document.querySelector('meta[name=apple-mobile-web-app-title]').content = document.title; }      // the name under the icon on an iPhone or iPad
 let backTo = 'rx', helpAt = '';
 // What the browser says about the sound, for finding out why there is none
@@ -1955,7 +1955,17 @@ async function speakAnswer(L, i, still) {
 }
 // L.turn: which wait counts. Play again and Show now start a new one, so an earlier one no longer does anything.
 const handsFree = L => L.head && S().headAuto > 0;
-function headWait(L) { const k = L.turn = (L.turn || 0) + 1; later(L, 'answer', S().headAuto * 1000, () => { if (L.turn === k) headReveal(L, L.i); }); }
+// Counts down to the answer on the page. The count stands still during Pause, the question about ending, and while the app is away.
+function headWait(L) {
+  const k = L.turn = (L.turn || 0) + 1; let last = performance.now(); L.left = S().headAuto * 1000;
+  const tick = () => {
+    if (lesson !== L || L.turn !== k || L.phase !== 'answer') return; const now = performance.now(); if (!L.ending && !L.paused && !away()) L.left -= Math.min(1000, now - last); last = now;
+    if (L.left <= 0) return void headReveal(L, L.i);
+    const o = $('#cdown'), n = headLeft(L); if (o && o.textContent !== n) o.textContent = n; setTimeout(tick, Math.min(100, L.left));
+  };
+  const o = $('#cdown'); if (o) o.textContent = headLeft(L); setTimeout(tick, 100);
+}
+const headLeft = L => String(Math.max(1, Math.ceil(L.left / 1000)));
 function headOn(L, ms) { const k = L.turn = (L.turn || 0) + 1; later(L, 'review', ms, () => { if (L.turn === k) headMark(true); }); }
 async function headReveal(L, i) {
   if (lesson !== L || L.i !== i || L.phase !== 'answer' || L.ending) return;
@@ -2106,11 +2116,11 @@ function drawLesson() {
   const means = L.parts && L.phase === 'review' ? Core.wordMeans(L.set, L.items[L.i]) : '';
   if (L.head) {
     const rv = L.phase === 'review', auto = S().headAuto > 0, again = `<button class="btn" data-act="replay" ${L.phase === 'wait' ? 'disabled' : ''}>Play again</button>`;
-    const st = L.paused ? 'Paused' : rv ? (auto ? 'Hands-free — tap Missed it if you missed it.' : 'Did you have it?') : lost ? TAP : L.phase === 'playing' || L.phase === 'wait' ? 'Listen' : auto ? `Revealing in ${S().headAuto} s…` : 'Say it to yourself, then show the answer.';
+    const st = L.paused ? 'Paused' : rv ? (auto ? 'Hands-free — tap Missed it if you missed it.' : 'Did you have it?') : lost ? TAP : L.phase === 'playing' || L.phase === 'wait' ? 'Listen' : auto ? `Revealing in <span id="cdown">${headLeft(L)}</span> s…` : 'Say it to yourself, then show the answer.';
     const btns = auto
       ? `${again}<button class="btn" data-act="headpause">${L.paused ? 'Resume' : 'Pause'}</button>${rv ? `<button class="btn" data-act="headno">Missed it</button>` : `<button class="btn main" data-act="headshow" ${L.phase === 'wait' ? 'disabled' : ''}>Show</button>`}`
       : `${again}${rv ? `<button class="btn" data-act="headno">Missed it</button><button class="btn main" data-act="headok">Got it</button>` : `<button class="btn main" data-act="headshow" ${L.phase === 'wait' ? 'disabled' : ''}>Show answer</button>`}`;
-    paint(top + tape + `<div class="copy">${rv ? `<div class="chars${size}">${inWordsOf(g.map((c, i) => chrCode(c, '', S().rxShow !== 'off' && Core.MORSE[c])))}</div>${means ? `<p class="muted" style="margin:0">${esc(means)}</p>` : ''}` : `<div class="chars"><span class="muted">?</span></div>`}<div class="muted" role="status">${st}</div></div>
+    paint(top + tape + `<div class="copy">${rv ? `<div class="chars${size}">${inWordsOf(g.map((c, i) => chrCode(c, '', S().rxShow !== 'off' && Core.MORSE[c])))}</div>${means ? `<p class="muted" style="margin:0">${esc(means)}</p>` : ''}` : `<div class="chars"><span class="muted">?</span></div>`}<div class="muted" ${st.includes('cdown') ? '' : 'role="status"'}>${st}</div></div>
       <div class="row headbtns">${btns}</div>`);
     const cnt = $('#cnt'); if (cnt) cnt.textContent = `· ${L.i + 1} of ${L.groups.length}`; return;
   }
