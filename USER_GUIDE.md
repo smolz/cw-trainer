@@ -1,6 +1,6 @@
 # CW Trainer user guide
 
-For version 1.3.1. The same subjects are covered more briefly under **Help** in the app.
+For version 1.3.2. The same subjects are covered more briefly under **Help** in the app.
 
 **Contents**
 

@@ -8,11 +8,11 @@ const plain = r => r.redirected ? new Response(r.body, {status: r.status, status
 const savePage = (c, r) => Promise.all([c.put('./', r.clone()), c.put('index.html', r.clone())]);
 // Voices and recordings are large and only change with a new version, so a saved one is used without asking the server
 const LASTING = /\/(voice|band)-[\w-]+\.(bin|m4a)$/;
-const renewVoices = async c => { for (const q of await c.keys()) if (/\/voice-[\w-]+\.bin$/.test(new URL(q.url).pathname)) await get(q.url).then(r => r.ok && c.put(q, plain(r))).catch(() => {}); };
+const renewVoices = async c => { for (const q of await c.keys()) { const f = new URL(q.url).pathname; if (f.startsWith(ROOT) && /^voice-[\w-]+\.bin$/.test(f.slice(ROOT.length))) await get(q.url).then(r => r.ok && c.put(q, plain(r))).catch(() => {}); } };
 const saveRest = c => Promise.all(REST.map(f => get(f).then(r => { if (!r.ok) throw new Error(f); return c.put(f, plain(r)); })));
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(async c => {
-  const r = await get('./'); if (!r.ok) throw new Error('page'); await Promise.all([savePage(c, plain(r)), saveRest(c)]); return self.skipWaiting();
+  const r = await get('./'); if (!r.ok) throw new Error('page'); await Promise.all([saveRest(c), renewVoices(c)]); await savePage(c, plain(r)); return self.skipWaiting();
 })));
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => OLD.includes(k)).map(k => caches.delete(k)))).then(() => self.clients.claim())));
