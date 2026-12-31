@@ -20,9 +20,17 @@ function rig(cfg) { let now = 0, id = 1; const q = new Map(), out = [], el = [];
 const cfg = (type, wpm = 20) => ({type, wpm, charGapDits: 2, wordGapDits: 5});   // dit = 60 ms
 T('iambic A squeeze released in 3rd element gives R', () => { const r = rig(cfg('iambicA')); r.k.press('.'); r.run(10); r.k.press('-'); r.run(400); r.k.release('.'); r.k.release('-'); r.run(2000); assert.equal(r.out[0], 'R'); });
 T('iambic B adds one opposite element', () => { const r = rig(cfg('iambicB')); r.k.press('.'); r.run(10); r.k.press('-'); r.run(400); r.k.release('.'); r.k.release('-'); r.run(2000); assert.equal(r.el.map(e => e[0]).join(''), '.-.-'); });
+T('Ultimatic: a squeeze repeats the last paddle, then goes back to the one still held', () => {
+  const go = ev => { const r = rig(cfg('ultimatic')); for (const [t, f, e] of ev) { r.run(t); r.k[f](e); } r.run(4000); return r.el.map(e => e[0]).join(''); };      // dit = 60 ms: a dit and its gap take 120, a dah 240
+  assert.equal(go([[0, 'press', '.'], [150, 'press', '-'], [500, 'release', '-'], [980, 'release', '.']]), '..--...');
+  assert.equal(go([[0, 'press', '-'], [100, 'press', '.'], [500, 'release', '.'], [700, 'release', '-']]), '-...-');
+  assert.equal(go([[0, 'press', '-'], [50, 'release', '-'], [100, 'press', '.'], [130, 'release', '.']]), '-.');      // a tap during an element is remembered
+  assert.equal(go([[0, 'press', '.'], [300, 'release', '.']]), '...'); assert.equal(go([[0, 'press', '-'], [30, 'release', '-']]), '-');
+  assert.equal(go([[0, 'press', '-'], [100, 'press', '.'], [300, 'release', '-'], [308, 'press', '-'], [600, 'release', '.'], [600, 'release', '-']]), '-....');      // chatter on the held paddle is not a new press
+});
 T('element spacing is exactly one dit', () => { const r = rig(cfg('iambicA')); r.k.press('.'); r.run(500); r.k.release('.'); r.run(2000); for (let i = 1; i < r.el.length; i++) assert.equal(r.el[i][1] - r.el[i-1][1], 120); });
 T('single paddle taps with dot memory: N', () => { const r = rig(cfg('iambicA')); r.k.press('-'); r.run(50); r.k.release('-'); r.run(100); r.k.press('.'); r.run(130); r.k.release('.'); r.run(2000); assert.equal(r.out[0], 'N'); });
-T('contact chatter never adds or drops an element, any character, modes A and B, 10-35 wpm', () => { let k = 0; for (const type of ['iambicA', 'iambicB']) for (const wpm of [10, 15, 18, 25, 35]) for (const c of Object.keys(C.MORSE)) for (const at of ['press', 'release', 'both']) { const r = rig(cfg(type, wpm)), d = 1200 / wpm; let t = 0;
+T('contact chatter never adds or drops an element, any character, every paddle mode, 10-35 wpm', () => { let k = 0; for (const type of ['iambicA', 'iambicB', 'ultimatic']) for (const wpm of [10, 15, 18, 25, 35]) for (const c of Object.keys(C.MORSE)) for (const at of ['press', 'release', 'both']) { const r = rig(cfg(type, wpm)), d = 1200 / wpm; let t = 0;
   for (const e of C.MORSE[c]) { const len = e === '.' ? d : 3 * d, hold = Math.max(24, len * .7); const ev = [[t, 'press']]; if (at !== 'release') ev.push([t + 3, 'release'], [t + 6, 'press']); ev.push([t + hold, 'release']); if (at !== 'press') ev.push([t + hold + 3, 'press'], [t + hold + 7, 'release']);
     for (const [x, a] of ev) { r.run(x); r.k[a](e); } t += len + d + 1; } r.run(t + 3000); assert.equal(r.out[0], c, `${type} ${wpm} ${c} ${at}`); k++; } console.log('  ', k, 'cases'); });
 T('a real second tap still counts: I from two quick dit taps', () => { const r = rig(cfg('iambicA')); r.k.press('.'); r.run(20); r.k.release('.'); r.run(50); r.k.press('.'); r.run(75); r.k.release('.'); r.run(2000); assert.equal(r.out[0], 'I'); });

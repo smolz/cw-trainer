@@ -8,6 +8,7 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 
 | Version | Date | Main change |
 |---|---|---|
+| [1.4.0](#140) | In progress | Hands-free call signs, Ultimatic |
 | [1.3.2](#132) | Dec 31, 2026 | Fixes from a review of 1.3.1 |
 | [1.3.1](#131) | Dec 30, 2026 | Fixes from a review of 1.3.0 |
 | [1.3.0](#130) | Dec 30, 2026 | Speed ladder, hands-free head copy, sending words, drills for mix-ups, uneven sending |
@@ -49,6 +50,22 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 | [0.2.0](#020) | Dec 20, 2026 | AI partner through the server |
 | [0.1.1](#011) | Dec 20, 2026 | Sync settings and tablet layout |
 | [0.1.0](#010) | Dec 20, 2026 | First version |
+
+## 1.4.0
+
+In progress
+
+**Receiving**
+
+- **Head copy for call signs**, also hands-free, with each call sign spelled aloud.
+- **The screen stays on** during a hands-free lesson, where the browser allows it.
+- **Time to check** sets how long each hands-free answer stays, from 1 to 5 seconds.
+- **P or Space** stops the countdown after a mistake, and **P** pauses a hands-free lesson.
+- Recorded voices you no longer use can be removed from the device.
+
+**Sending**
+
+- **Ultimatic** keyer mode: a squeeze repeats the paddle you pressed last.
 
 ## 1.3.2
 

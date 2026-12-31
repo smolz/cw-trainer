@@ -96,7 +96,7 @@ The bars at the top stand for the groups. A taller bar is a longer group, green 
 
 The sliders change volume, noise, letter speed and spacing. A speed change starts with the next group, or when you tap Play again.
 
-**With a keyboard:** Space for missed one, Enter for done or next, ← to play again, ↓ to show the code, Esc to stop. For prosigns: `=` BT, `+` AR, `*` SK, `&` BK.
+**With a keyboard:** Space for missed one, Enter for done or next, ← to play again, ↓ to show the code, Esc to stop. After a mistake, P or Space stops the countdown. In a hands-free lesson, P pauses and goes on. For prosigns: `=` BT, `+` AR, `*` SK, `&` BK.
 
 **Esc** also stops a QSO, and closes free sending and the paddle test. Where the button would ask first, so does Esc; press it again to keep going.
 
@@ -135,6 +135,10 @@ On the Receive page, below the levels, pick one of three sets. The Send page has
 
 **Only characters I've learned** is on to begin with, so there may be few words at the first levels.
 
+The screen stays on while a hands-free lesson runs, if the browser allows it. **Time to check** sets how long each answer stays, from 1 to 5 seconds.
+
+If you have tried more than one recorded voice, the others stay saved. **Remove** under the Voice list deletes all but the chosen one.
+
 Typed answers count toward each character's results. Head copy keeps a score for the lesson only. Neither one passes a level.
 
 ### Speed ladder
@@ -149,6 +153,7 @@ Scroll down the Receive page to **Call signs**. Pick one or more countries, or u
 
 - Busier countries come up more often.
 - **Sometimes add /P, /M, /QRP or /7** adds endings heard from portable, mobile and low-power stations.
+- **Head copy** works as it does for [words](#5-words-and-exchanges), with the same hands-free pause and voice. The voice spells each call sign.
 - **Only characters I've learned** leaves out anything you have not reached. Every call sign needs a number, so this starts working once you have learned one.
 
 The calls are made up; any match with a real station is chance. Your answers count toward each character's results, but not toward passing a level.
@@ -200,6 +205,7 @@ If your keyboard has no right Ctrl, choose other keys in Settings, under Sending
 |---|---|
 | **Iambic A** | A squeeze alternates, and stops when you let go. |
 | **Iambic B** | As A, but adds one more element after you let go of a squeeze. |
+| **Ultimatic** | A squeeze repeats the paddle you pressed last. Let go of that one while still holding the other, and it goes back to the other. |
 | **Straight key** | You time each dit and dah yourself. |
 
 ### If you get extra dits or dahs
