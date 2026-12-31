@@ -8,7 +8,7 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 
 | Version | Date | Main change |
 |---|---|---|
-| [1.3.0](#130) | In progress | Speed ladder, hands-free head copy, sending words, drills for mix-ups, uneven sending |
+| [1.3.0](#130) | Dec 30, 2026 | Speed ladder, hands-free head copy, sending words, drills for mix-ups, uneven sending |
 | [1.2.4](#124) | Dec 30, 2026 | A small code cleanup |
 | [1.2.3](#123) | Dec 30, 2026 | Fixes and speedups from a review of 1.2.2 |
 | [1.2.2](#122) | Dec 30, 2026 | Fixes from a review of 1.2.1 |
@@ -50,7 +50,7 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 
 ## 1.3.0
 
-In progress
+December 30, 2026
 
 **Receiving**
 
@@ -58,7 +58,6 @@ In progress
 - **Hands-free head copy:** the answer appears after a pause you choose, which counts down on the page, and the lesson goes on by itself. It can also speak the answer, in one of four recorded voices or in one of your device's own.
 - **Vary pitch between groups,** so you do not get used to one tone.
 - **Drill confused pairs** on the Progress page, for characters you mix up, such as H and 5. A pair leaves the list once you have both right 20 times in a row.
-
 - **Show code** shows a whole group as it plays, instead of one character per tap. What you got right with its help is now green with a dashed line, not red.
 - **Pause** stops the countdown after a mistake, so you can study it.
 
@@ -66,7 +65,7 @@ In progress
 
 - **Words and exchanges** on the Send page: abbreviations, common words and phrases to send.
 - **Removed:** the key type called Paddle, one at a time. A device that used it changes to iambic A.
-- **Rhythm readout** in free sending and the paddle test, with what to aim for.
+- **Rhythm readout** in free sending and the paddle test, with what to aim for. It measures your letter and word gaps, and says when letters are far enough apart to be read as separate words.
 - **Keyboard keys** can be changed for each device: Z and X, Space, or your own.
 
 **QSOs**
