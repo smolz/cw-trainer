@@ -59,6 +59,9 @@ In progress
 - **Vary pitch between groups,** so you do not get used to one tone.
 - **Drill confused pairs** on the Progress page, for characters you mix up, such as H and 5. A pair leaves the list once you have both right 20 times in a row.
 
+- **Show code** shows a whole group as it plays, instead of one character per tap. What you got right with its help is now green with a dashed line, not red.
+- **Pause** stops the countdown after a mistake, so you can study it.
+
 **Sending**
 
 - **Words and exchanges** on the Send page: abbreviations, common words and phrases to send.

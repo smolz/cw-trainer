@@ -85,13 +85,14 @@ Groups start at one character and climb to five, then vary at random. 90% passes
 | Button | What it does |
 |---|---|
 | **Play again** | Repeats the group. It does not count against you. |
-| **Show code** | Shows the dits and dahs of the character you are stuck on. That character counts as missed. |
+| **Show code** | Receiving a group: shows the dits and dahs as they play, or all of them if the group has finished. Characters shown before you typed them do not count as right in the lesson score. If you got them right they are green, with a dashed line under them. Sending, or a character on its own: shows the one you are stuck on, which counts as missed. |
 | **Missed one** | Holds the place of a character you did not catch, so you can type the rest. |
 | **Done** | Checks your answer early, when you typed fewer characters than were sent. |
+| **Pause** | After a mistake, stops the countdown so you can study it. Tap Next when you are ready. |
 | **Next** | Goes on after a mistake. Otherwise the lesson goes on by itself after 2 seconds. |
 | **Stop** | Asks first, then ends the lesson. The characters you answered still count. |
 
-The bars at the top stand for the groups. A taller bar is a longer group, green was right, and red had a mistake.
+The bars at the top stand for the groups. A taller bar is a longer group, green was right, red had a mistake, and green stripes were right with the code shown.
 
 The sliders change volume, noise, letter speed and spacing. A speed change starts with the next group, or when you tap Play again.
 
@@ -138,7 +139,7 @@ Typed answers count toward each character's results. Head copy keeps a score for
 
 ### Speed ladder
 
-Turn on **Speed ladder** for typed words or for call signs. The lesson starts at your character speed, goes up 1 wpm after two right in a row, and down 1 after a miss. The score screen shows the fastest speed you copied, and your best so far. Your speed settings do not change.
+Turn on **Speed ladder** for typed words or for call signs. The lesson starts at your character speed, goes up 1 wpm after two right in a row, and down 1 after a miss. A group you got right with Show code changes nothing, but the count of two starts again. The score screen shows the fastest speed you copied, and your best so far. Your speed settings do not change.
 
 ## 6. Call signs
 

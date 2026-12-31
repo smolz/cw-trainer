@@ -1,0 +1,27 @@
+# Show code in a group, what is red and what is not, and Pause after a mistake
+from playwright.sync_api import sync_playwright
+UA='Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.3 Mobile/15E148 Safari/604.1'
+bad=[]
+def check(n,ok,x=''): print('pass  ' if ok else 'BROKEN',n,'' if ok else x); ok or bad.append(n)
+with sync_playwright() as p:
+    b=p.chromium.launch(channel='chrome',args=['--autoplay-policy=no-user-gesture-required']); errs=[]
+    for tag,kw in (('iPhone',dict(viewport={'width':375,'height':667},user_agent=UA)),('iPad size',dict(viewport={'width':1024,'height':768}))):
+        g=b.new_context(has_touch=True,color_scheme='dark',**kw).new_page(); g.on('pageerror',lambda e:errs.append(str(e))); g.goto('file://@APP@/index.html')
+        N=lambda:g.evaluate("stageIn.querySelectorAll('.codes > div').length"); CL=lambda:g.evaluate("[...stageIn.querySelectorAll('.copy .chars')][0].innerHTML.match(/class=\"(?:ok|help|no miss)\"/g)?.map(x=>x.slice(7,-1)).join()"); rec=lambda:g.evaluate("JSON.stringify(Object.fromEntries(Object.entries(db.stats.rx).map(([k,v])=>[k,Core.tries?Core.tries(v):v])))")
+        def go(call,ladder=True):
+            g.evaluate("([c,l])=>{closeStage();Object.assign(db.set,{cw:25,eff:25,vol:0,missWait:3,rxShow:'off',rxLadder:l,callCountries:['us']});startCalls();lesson.groups[0]=[...c];lesson.groups[1]=[...c];if(lesson.parts)lesson.parts[0]=[[...c]]}",[call,ladder])
+        ty=lambda t:g.evaluate("t=>{for(const c of t)type(c)}",t); ans=lambda:g.wait_for_function("lesson.phase==='answer'",timeout=20000)
+        go('NE5YQA'); g.wait_for_function("Audio_.cur&&Audio_.at(Audio_.cur)>=1"); g.click('[data-act=hint]'); a=N(); g.wait_for_timeout(700); c=N(); ans(); check(f'{tag}: tapped while it plays, the codes follow the sound',2<=a<c<=6 and N()==6,[a,c,N()])
+        r0=rec(); ty('NE5YQA'); g.wait_for_timeout(100); check(f'{tag}: right with the code shown is not red',CL()==','.join(['help']*6) and 'Right, with the code shown' in g.inner_text('#stage'),[CL(),g.inner_text('#stage')[:200]])
+        check(f'{tag}: it leaves the results of each character alone, and the ladder where it was',rec()==r0 and g.evaluate("[lesson.curCw,lesson.right,lesson.total].join()")=='25,0,6',[g.evaluate("[lesson.curCw,lesson.right,lesson.total].join()")]); check(f'{tag}: its bar is striped',g.evaluate("stageIn.querySelector('.tape i').className")=='help')
+        g.screenshot(path=f'@TMP@/show-{tag[:4]}-help.png')
+        go('NT2BBL'); ans(); g.click('[data-act=hint]'); check(f'{tag}: tapped after it finished, all of it is shown at once',N()==6,N()); ty('NT7BBL'); g.wait_for_timeout(100); check(f'{tag}: only the wrong one is red',CL()=='help,help,no miss,help,help,help' and 'You copied' in g.inner_text('#stage') and 'Dashed line' in g.inner_text('#stage'),CL()); check(f'{tag}: Show code is gone once all codes are there, and the buttons are in one row',g.evaluate("!$('[data-act=hint]')&&new Set([...stageIn.querySelectorAll('[data-act=replay],[data-act=hold],[data-act=next]')].map(b=>b.getBoundingClientRect().y)).size===1")); g.screenshot(path=f'@TMP@/show-{tag[:4]}-mix.png')
+        go('NT2BBL'); ans(); ty('NT2'); g.click('[data-act=hint]'); ty('BBL'); check(f'{tag}: what was typed before the tap counts as usual',CL()=='ok,ok,ok,help,help,help' and g.evaluate("lesson.right")==3,CL())
+        go('NT2BBL'); ans(); ty('NT7BBL'); check(f'{tag}: without Show code: one red, the rest green',CL()=='ok,ok,no miss,ok,ok,ok' and g.evaluate("lesson.curCw")==24,CL())
+        t=g.inner_text('[data-act=next]'); g.click('[data-act=hold]'); x0=g.evaluate("$('[data-act=next]').getBoundingClientRect().x"); g.wait_for_timeout(4500); check(f'{tag}: Pause stops the countdown',g.evaluate("lesson.i")==0 and t.startswith('Next (') and g.inner_text('[data-act=next]')=='Next' and g.inner_text('[data-act=hold]')=='Paused',[t,g.inner_text('[data-act=next]')])
+        w=g.evaluate("[...stageIn.querySelectorAll('[data-act=replay],[data-act=hint],[data-act=hold],[data-act=next]')].map(b=>{const r=b.getBoundingClientRect();return [r.x,r.right,r.y]})"); check(f'{tag}: the buttons fit',all(q[0]>=0 and q[1]<=kw['viewport']['width'] for q in w) and g.evaluate("document.documentElement.scrollWidth<=innerWidth"),w); print('   rows',len({q[2] for q in w}))
+        g.screenshot(path=f'@TMP@/show-{tag[:4]}-pause.png'); g.click('[data-act=next]'); g.wait_for_function("lesson.i===1"); check(f'{tag}: Next goes on, with Show code off again',g.evaluate("!lesson.follow&&!lesson.held"))
+        ans(); ty('NT7BBL'); g.wait_for_timeout(200); check(f'{tag}: the next mistake counts down again',g.inner_text('[data-act=next]').startswith('Next (') and g.inner_text('[data-act=hold]')=='Pause')
+        g.evaluate("closeStage();db.set.rxOne=true;db.level.rx.koch=3;startLesson('rx','all');lesson.groups[0]=['K']"); ans(); g.click('[data-act=hint]'); r0=rec(); ty('K'); check(f'{tag}: a character on its own still counts as missed',rec()!=r0 and g.evaluate("lesson.missed.K")==1); g.evaluate("db.set.rxOne=false")
+        go('NE5YQA'); g.wait_for_function("Audio_.cur"); g.click('[data-act=hint]'); ans(); g.click('[data-act=replay]'); g.wait_for_timeout(200); a=N(); ans(); check(f'{tag}: Play again shows them in step once more',a<6 and N()==6,[a,N()])
+    check('no page had an error',not errs,errs); print(len(bad),'broken:',bad); b.close()
