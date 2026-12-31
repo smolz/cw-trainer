@@ -184,6 +184,8 @@ After a few characters, free sending and the paddle test show how evenly you sen
 | **Fist** (straight key) | Your speed, how long your dahs are next to your dits (3 to 1 is standard), and the gap between letters. |
 | **Rhythm** (paddles) | The gaps between letters and words. The app makes the dits and dahs, so those are always even. |
 
+The app finds the word gaps by comparing your gaps with each other, over your last 60 dits and dahs. If your letters are so far apart that they would be read as separate words, it says so. In **Test a paddle**, a line between two letters marks a gap that was read as a new word.
+
 Gaps are counted in dits. The number to aim for follows your sending spacing, so it is higher when the spacing is slower than the speed.
 
 ### Keyboard keys
@@ -196,13 +198,12 @@ If your keyboard has no right Ctrl, choose other keys in Settings, under Sending
 |---|---|
 | **Iambic A** | A squeeze alternates, and stops when you let go. |
 | **Iambic B** | As A, but adds one more element after you let go of a squeeze. |
-| **One at a time** | Squeezing does nothing. A paddle that was already held is ignored until you let go of it. Suits touch screens and anyone who does not squeeze. |
 | **Straight key** | You time each dit and dah yourself. |
 
 ### If you get extra dits or dahs
 
 1. **Check the sound.** Bluetooth headphones play the tone late, so you hold the paddle too long. Use the speaker or wired headphones.
-2. **Check the key type.** If an extra element after a squeeze surprises you, use iambic A. If G comes out as Q, or P as `.--.-`, try one at a time.
+2. **Check the key type.** If an extra element after a squeeze surprises you, use iambic A. If G comes out as Q, or P as `.--.-`, the first paddle was still held when the last element finished, so let go of it sooner.
 3. **Read the timing** under the wrong character. It shows when each paddle went down (↓) and up (↑), in milliseconds.
 4. **Lower the sending speed** until each character comes out clean.
 

@@ -65,6 +65,7 @@ In progress
 **Sending**
 
 - **Words and exchanges** on the Send page: abbreviations, common words and phrases to send.
+- **Removed:** the key type called Paddle, one at a time. A device that used it changes to iambic A.
 - **Rhythm readout** in free sending and the paddle test, with what to aim for.
 - **Keyboard keys** can be changed for each device: Z and X, Space, or your own.
 

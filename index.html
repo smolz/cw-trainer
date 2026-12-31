@@ -129,7 +129,7 @@ body.busy>main,body.busy>nav{display:none}
 .pad .code i{transform:scale(1.5);margin:0 .375rem} .pad.on{background:var(--brass-fill);border-color:var(--brass-fill)}
 .pad.on .code i{background:var(--on-brass)}
 
-.sent{min-height:3.625rem;gap:.875rem} .sent b{font:700 1.5rem var(--mono)}
+.sent{min-height:3.625rem;gap:.875rem} .sent b{font:700 1.5rem var(--mono)} .sent .wend{padding-right:.875rem;border-right:2px solid var(--line)}
 .speed{justify-content:center;margin-bottom:.75rem} .speed .btn{font-size:1.4rem;line-height:1;min-width:3.25rem} .speed output{min-width:6rem;text-align:center;font:700 1.25rem var(--mono)}
 .lamps{display:flex;gap:.75rem;width:100%;max-width:32.5rem}
 .lamp{flex:1;border:2px solid var(--line);border-radius:.875rem;background:var(--panel);padding:1.125rem .625rem;min-height:8rem;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:.5rem}
@@ -388,6 +388,18 @@ const Core = (() => {
       const g = [a, b]; while (g.length < len) g.push(rng() < .5 ? a : b); return shuffle(g, rng);
     });
   }
+  // Which gaps are between letters and which between words, by comparing them with each other. A fixed limit would call wide letter gaps words.
+  // The best place to divide them, on a scale of ratios. No clear difference means that they are all between letters.
+  function splitGaps(gs) {
+    if (gs.length < 3) return [gs, []];
+    const s = [...gs].sort((a, b) => a.gap - b.gap), top = middle(s.map(g => g.gap)) * 3, x = s.map(g => Math.log(Math.min(g.gap, top))), mean = a => a.reduce((n, v) => n + v, 0) / a.length;
+    let best = null;
+    for (let k = Math.ceil(s.length / 2); k < s.length; k++) {      // words have at least as many gaps inside as between them
+      const lo = x.slice(0, k), hi = x.slice(k), a = mean(lo), b = mean(hi), err = lo.reduce((n, v) => n + (v - a) ** 2, 0) + hi.reduce((n, v) => n + (v - b) ** 2, 0);
+      if (!best || err < best.err) best = {err, k, far: b - a};
+    }
+    return best.far > Math.log(1.6) ? [s.slice(0, best.k), s.slice(best.k)] : [s, []];
+  }
   // Sending rhythm from recent keyed elements [{e: '.'|'-', t: startMs, d: durMs, sep: 'el'|'ch'|'wd'}].
   function fistStats(elms) {
     if (!elms || elms.length < 6) return null;
@@ -395,14 +407,14 @@ const Core = (() => {
     const ditMs = dits.length >= 2 ? middle(dits) : dahs.length >= 2 ? middle(dahs) / 3 : null; if (!ditMs) return null;
     const dahMs = dahs.length >= 2 ? middle(dahs) : null, ratio = dits.length >= 2 && dahMs ? dahMs / ditMs : null;
     const unit = ratio ? (ditMs + dahMs / 3) / 2 : ditMs, wpm = Math.round(1200 / unit);
-    const elG = [], chG = [], wdG = [];
+    const elG = [], between = [];
     for (let i = 1; i < elms.length; i++) {
       const gap = elms[i].t - (elms[i - 1].t + elms[i - 1].d); if (!(gap > 0)) continue;
-      if (elms[i].sep === 'el' && gap < ditMs * 6) elG.push(gap);
-      else if (elms[i].sep === 'ch' && gap < ditMs * 15) chG.push(gap);
-      else if (elms[i].sep === 'wd' && gap < ditMs * 30) wdG.push(gap);
+      if (elms[i].sep === 'el') { if (gap < ditMs * 6) elG.push(gap); } else if (gap < ditMs * 30) between.push({gap, wd: elms[i].sep === 'wd'});      // longer than that is a rest
     }
-    return {wpm, ditMs, ratio, elGap: elG.length >= 3 ? middle(elG) / ditMs : null, chGap: chG.length >= 2 ? middle(chG) / ditMs : null, wdGap: wdG.length >= 1 ? middle(wdG) / ditMs : null};
+    const [chG, wdG] = splitGaps(between), mid = x => middle(x.map(g => g.gap)) / ditMs;
+    return {wpm, ditMs, ratio, elGap: elG.length >= 3 ? middle(elG) / ditMs : null, chGap: chG.length >= 2 ? mid(chG) : null, wdGap: chG.length >= 2 && wdG.length ? mid(wdG) : null,
+      apart: chG.length >= 2 && chG.filter(g => g.wd).length > chG.length / 3};      // apart: letters so far apart that they are read as separate words
   }
 
   /* Merge two copies of the progress. Same result in any order, and merging twice changes nothing.
@@ -458,7 +470,7 @@ const Core = (() => {
     return [{chars: w, p: share}, {chars: conf, p: mix}, {chars: rest, p: 1 - share - mix}];
   }
 
-  /* ---------- Keyer: iambic A, iambic B, single (one paddle at a time), straight. Times in ms. io supplies the clock, timers and tone. ---------- */
+  /* ---------- Keyer: iambic A, iambic B, straight. Times in ms. io supplies the clock, timers and tone. ---------- */
   const BOUNCE = 20;
   class Keyer {
     constructor(io, cfg) { this.io = io; this.cfg = cfg; this.reset(); }
@@ -468,17 +480,12 @@ const Core = (() => {
       const io = this.io; [this.t1, this.t2, this.t3, ...Object.values(this.re || {})].forEach(t => t && io.clear(t));
       this.re = {}; this.upAt = {};
       this.t1 = this.t2 = this.t3 = 0;
-      this.held = {'.': false, '-': false}; this.mem = {'.': false, '-': false}; this.stale = new Set(); this.staleUp = {};
+      this.held = {'.': false, '-': false}; this.mem = {'.': false, '-': false};
       this.busy = false; this.squeezed = false; this.pattern = ''; this.est = this.dit; this.downAt = null; this.downs = new Set();
     }
     press(e) {
       if (this.cfg.type === 'straight') { this.downs.add(e); if (this.downAt === null) this.down(); return; }
       this.held[e] = true;
-      // Single: a paddle still held when the other is pressed is ignored until it is let go, so a finger that lifts late adds nothing.
-      const o = e === '.' ? '-' : '.', single = this.cfg.type === 'single';
-      // A late-lifting finger can lose contact and touch again for a moment. Within 45 ms of letting go of an ignored paddle, that is not a new press.
-      if (single && this.io.now() - (this.staleUp[e] ?? -1e9) < 45 && (this.busy || this.held[o])) { this.stale.add(e); return; }
-      this.stale.delete(e); if (single && this.held[o]) this.stale.add(o);
       // Contacts chatter for a few ms as they open or close. A press this soon after a release is not a new tap.
       if (this.io.now() - (this.upAt[e] ?? -1e9) < BOUNCE) {
         this.io.clear(this.re[e]);
@@ -491,8 +498,7 @@ const Core = (() => {
     release(e) {
       if (this.cfg.type === 'straight') { this.downs.delete(e); if (!this.downs.size && this.downAt !== null) this.up(); return; }
       if (this.held[e]) this.upAt[e] = this.io.now();
-      if (this.stale.has(e)) this.staleUp[e] = this.io.now();
-      this.held[e] = false; this.stale.delete(e);
+      this.held[e] = false;
     }
     start(e, at) {
       this.stopGap(); this.cur = e; this.mem[e] = false; this.busy = true;
@@ -503,9 +509,7 @@ const Core = (() => {
     }
     decide() {
       this.t1 = 0; const o = this.cur === '.' ? '-' : '.', c = this.cur; let n = null;
-      const live = x => this.held[x] && !this.stale.has(x);
-      if (this.cfg.type === 'single') n = this.mem[o] ? o : this.mem[c] || live(c) ? c : live(o) ? o : null;
-      else if (this.mem[o] || this.held[o]) n = o;
+      if (this.mem[o] || this.held[o]) n = o;
       else if (this.mem[c] || this.held[c]) n = c;
       else if (this.cfg.type === 'iambicB' && this.squeezed) n = o;
       if (n) this.start(n, Math.max(this.next, this.io.now())); else { this.busy = false; this.gap(this.toneEnd, this.dit); }
@@ -1054,6 +1058,7 @@ try {
 } catch (e) {}
 try { db = merge(DEFAULTS, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { db = merge(DEFAULTS, {}); }
 db = JSON.parse(JSON.stringify(db));
+if (!['iambicA', 'iambicB', 'straight'].includes(db.set.key)) db.set.key = DEFAULTS.set.key;      // there was a mode called single until 1.3.0
 for (const k in DEFAULTS.set) if (typeof DEFAULTS.set[k] === 'number' && !inLimits(k, db.set[k])) { db.set[k] = DEFAULTS.set[k]; if (db.ts['set.' + k]) db.ts['set.' + k] = Date.now(); }      // a number an older version spoiled
 if (db.set.missWait === 5 && !db.ts['set.missWait']) db.set.missWait = 2;      // the old default, never changed by hand
 if (db.set.aiUrl === 'http://localhost:11434/v1' && !db.set.aiModel) db.set.aiUrl = '';      // the old default; empty now means the app's own server
@@ -1441,14 +1446,14 @@ let bindPick = '';      // 'L' or 'R' while waiting for a key press in Settings
 const isCtrlKey = e => e.code === 'ControlLeft' || e.code === 'ControlRight' || e.key === 'Control';
 // The gaps are counted in dits. What to aim for depends on the spacing setting.
 function fistHtml(elms) {
-  const f = Core.fistStats(elms); if (!f) return ''; const tm = sendTiming(), gap = (n, x, to) => x ? `${n} gap ${x.toFixed(1)}× a dit (aim for ${(to / tm.dit).toFixed(1).replace('.0', '')})` : '';
+  const f = Core.fistStats(elms); if (!f) return ''; const apart = f.apart ? `<p class="small timing">Your letters are far enough apart to be read as separate words. Close them up, or set a lower sending spacing.</p>` : ''; const tm = sendTiming(), gap = (n, x, to) => x ? `${n} gap ${x.toFixed(1)}× a dit (aim for ${(to / tm.dit).toFixed(1).replace('.0', '')})` : '';
   if (S().key === 'straight') {
     const rNote = f.ratio ? (f.ratio < 2.5 ? ' (dahs too short, aim for 3)' : f.ratio > 3.5 ? ' (dahs too long, aim for 3)' : '') : '';
     const bits = [`~${f.wpm} wpm`, f.ratio ? `Dah to dit ${f.ratio.toFixed(1)}:1${rNote || ' (aim for 3)'}` : '', gap('Letter', f.chGap, tm.charGap)].filter(Boolean);
-    return `<p class="small muted timing">Fist: ${bits.join(' · ')}</p>`;
+    return `<p class="small muted timing">Fist: ${bits.join(' · ')}</p>${apart}`;
   }
   const bits = [`Keyer ${S().sendWpm} wpm`, gap('Letter', f.chGap, tm.charGap), gap('Word', f.wdGap, tm.wordGap)].filter(Boolean);
-  return bits.length > 1 ? `<p class="small muted timing">Rhythm: ${bits.join(' · ')}</p>` : '';
+  return bits.length > 1 ? `<p class="small muted timing">Rhythm: ${bits.join(' · ')}</p>${apart}` : '';
 }
 const allUp = () => { if (keyer) { paddle('L', false); paddle('R', false); } padDown.L = padDown.R = false; };
 addEventListener('blur', allUp);
@@ -1529,7 +1534,7 @@ const setChars = cs => cs.map(c => Core.PROSIGNS.includes(c) ? `<span style="tex
 let tab = 'rx', custom = {rx: null, tx: null}, qsoSetup = {type: 'pota', youRun: false}, lesson = null, qso = null, note = '';
 
 /* ---------- help ---------- */
-const APP_VERSION = '1.3.0-beta.12';      // shown at the bottom of Settings; raise it for each release
+const APP_VERSION = '1.3.0-beta.13';      // shown at the bottom of Settings; raise it for each release
 if (APP_VERSION.includes('beta')) { document.title = 'CW Trainer beta'; document.querySelector('meta[name=apple-mobile-web-app-title]').content = document.title; }      // the name under the icon on an iPhone or iPad
 let backTo = 'rx', helpAt = '';
 // What the browser says about the sound, for finding out why there is none
@@ -1550,8 +1555,8 @@ const HELP = [
   ['speed', 'Speeds: letters and spacing', () => `<p><b>Letters</b> (Character speed in Settings) is how fast each character is sent. <b>Spacing</b> (Effective speed) is the overall speed once the gaps are counted. Slower spacing gives you time to think without changing how a letter sounds. This is called Farnsworth spacing. It also sets the pause between a right answer and the next group; press <kbd>Enter</kbd> to skip that pause.</p><p><b>When you send</b>, the screen has its own two sliders, which are separate from the receiving ones. <b>Speed</b> (Sending speed in Settings) is how fast the paddles make dits and dahs. <b>Spacing</b> (Sending spacing) decides how long a pause ends a letter or a word. Set it lower than the speed if letters run together or get split while you think.</p>
     <p>If it feels too fast, lower the spacing first. Slow letters tempt you to count dits and dahs, which gets in the way later.</p>`],
   ['tx', 'Sending and paddles', () => `<p>Use the on-screen paddles, a straight key, or a real paddle through a VBand-type USB adapter. Those adapters act as a keyboard: left Ctrl is dit and right Ctrl is dah. The <kbd>[</kbd> and <kbd>]</kbd> keys work too, or pick <kbd>Z</kbd>/<kbd>X</kbd>, <kbd>Space</kbd> or custom keys under Settings, Sending.</p>
-    <p>A web page cannot tell when you plug one in. Use <b>Test a paddle</b> on the Send page to see what arrives from each side, check your sending rhythm, change your speed, and switch between mode A, mode B and one at a time. You can also send real abbreviations, words and exchanges from the Send page.</p>
-    <h3>If you get extra dits or dahs</h3><ul><li><b>Bluetooth headphones</b> play the tone late, so you hold the paddle too long. Use the speaker or wired headphones for sending.</li><li><b>Mode B</b> adds one more element after you let go of a squeeze. If you were not expecting it, choose mode A.</li><li><b>An extra element at the end</b>, such as G coming out as Q or P as .--.-, means the first paddle was still held when the last element finished. In modes A and B that counts as a squeeze. <b>One at a time</b> ignores a paddle that was already held when you pressed the other one, until you let go of it. It suits touch screens and anyone who does not squeeze. Squeezing does nothing in that mode.</li><li><b>Timing</b> appears under a wrong character and in the paddle test: when each paddle went down (↓) and up (↑), in milliseconds from the first press. It shows which paddle was still down when the extra element started.</li><li>Lower your sending speed until each character comes out clean.</li></ul>`],
+    <p>A web page cannot tell when you plug one in. Use <b>Test a paddle</b> on the Send page to see what arrives from each side, check your sending rhythm, change your speed, and switch between mode A and mode B. You can also send real abbreviations, words and exchanges from the Send page.</p>
+    <h3>If you get extra dits or dahs</h3><ul><li><b>Bluetooth headphones</b> play the tone late, so you hold the paddle too long. Use the speaker or wired headphones for sending.</li><li><b>Mode B</b> adds one more element after you let go of a squeeze. If you were not expecting it, choose mode A.</li><li><b>An extra element at the end</b>, such as G coming out as Q or P as .--.-, means the first paddle was still held when the last element finished. That counts as a squeeze, so let go of the first paddle sooner.</li><li><b>Timing</b> appears under a wrong character and in the paddle test: when each paddle went down (↓) and up (↑), in milliseconds from the first press. It shows which paddle was still down when the extra element started.</li><li>Lower your sending speed until each character comes out clean.</li></ul>`],
   ['qso', 'Practice QSOs', () => `<p>Choose a kind of contact and whether you call CQ or answer one. The stations are made up.</p>
     <dl class="hl"><dt>Your turn</dt><dd>Key it or type it. Your turn ends after a pause, which is shorter after K, BK or SK.</dd><dt>Show their text</dt><dd>Shows what they send, highlights the current letter, and puts it in plain English. On smaller screens the plain English is below the paddles.</dd><dt>What do I send?</dt><dd>Suggests your next transmission and stays on until you hide it.</dd><dt>Repeat (AGN)</dt><dd>Plays their last transmission again. It does not move the contact along.</dd><dt>Match my sending speed</dt><dd>On the QSO page. They answer at the speed you key, spacing included, as a considerate operator would. Typed answers do not change it.</dd><dt>The log</dt><dd>Write down what you copy, then tap Check my log. After the contact ends, that also saves it in your practice log.</dd><dt>Band noise</dt><dd>Adds hiss. Start around a quarter.</dd></dl>
     <p>Real procedure works: send <b>AGN</b> or <b>?</b> for a repeat, <b>STATE?</b> or <b>NAME?</b> for one item, and <b>QRS</b> to slow them down. If they send part of your call and a question mark, send your call again.</p>
@@ -1591,7 +1596,7 @@ function trainer(dir) {
   const step = (kind, title, sub, off) => `<div class="step"><div><b>${title}</b><span class="muted small">${sub}${best[kind] !== undefined ? ` · best ${pct(best[kind])}` : ''}</span></div>
     <button class="btn ${!off && kind === nextStep(best, lv, w) ? 'main' : ''}" data-act="lesson" data-dir="${dir}" data-kind="${kind}" ${off ? 'disabled' : ''}>Start</button></div>`;
   return `${head(dir === 'rx' ? 'Receive' : 'Send', dir)}
-  <p class="muted">${dir === 'rx' ? `${S().cw} wpm characters, ${Math.min(S().eff, S().cw)} wpm effective, ${S().tone} Hz` : `${{iambicA:'Iambic A', iambicB:'Iambic B', single:'One paddle at a time', straight:'Straight key'}[S().key]}, ${S().sendWpm} wpm${S().sendEff < S().sendWpm ? `, spacing ${S().sendEff} wpm` : ''}, ${S().tone} Hz`}
+  <p class="muted">${dir === 'rx' ? `${S().cw} wpm characters, ${Math.min(S().eff, S().cw)} wpm effective, ${S().tone} Hz` : `${{iambicA:'Iambic A', iambicB:'Iambic B', straight:'Straight key'}[S().key]}, ${S().sendWpm} wpm${S().sendEff < S().sendWpm ? `, spacing ${S().sendEff} wpm` : ''}, ${S().tone} Hz`}
     <button class="btn plain" data-act="tab" data-v="set">Change</button></p>
   <div class="seg" role="group" aria-label="Character order">${Object.entries(Core.ORDERS).map(([k, v]) => `<button data-act="order" data-v="${k}" aria-pressed="${k === o}">${v.name} order</button>`).join('')}</div>
   ${dir === 'rx' ? `<label class="one"><input type="checkbox" data-set="rxOne" ${S().rxOne ? 'checked' : ''}><span>Single letters only<span class="muted small">One character at a time, in every lesson and drill on this page</span></span></label>
@@ -1879,7 +1884,7 @@ function settings() {
   <h2 id="band">Band conditions</h2>${bandHtml()}
   <h2>Lessons</h2><div class="panel">${range('groups', 'Groups per lesson', 10, 60, 5, '')}${range('maxLen', 'Longest group', 1, 5, 1, '')}
     ${chk('random', 'Random lengths', 'After the climb from 1 to the longest group, mix the lengths at random.')}${range('pass', 'Passing score', 70, 100, 5, '%')}${range('missWait', 'After a mistake, go on after', 0, 15, 1, 's', '0 waits for you to tap Next. Play again, Show code or Stop ends the countdown.')}</div>
-  <h2>Sending</h2><div class="panel"><div class="field"><label for="s-key">Key type</label><select id="s-key" data-set="key">${[['iambicA','Paddle, iambic A'],['iambicB','Paddle, iambic B'],['single','Paddle, one at a time (no squeeze)'],['straight','Straight key']].map(([v, l]) => `<option value="${v}" ${s.key === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+  <h2>Sending</h2><div class="panel"><div class="field"><label for="s-key">Key type</label><select id="s-key" data-set="key">${[['iambicA','Paddle, iambic A'],['iambicB','Paddle, iambic B'],['straight','Straight key']].map(([v, l]) => `<option value="${v}" ${s.key === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     ${range('sendWpm', 'Sending speed', 5, 40, 1, 'wpm')}${range('sendEff', 'Sending spacing', 3, 40, 1, 'wpm', 'How long a pause ends a letter or a word. Lower than the sending speed waits longer, for more time between letters.')}${chk('swap', 'Swap paddles')}
     <div class="opt"><span class="muted small">Keyboard keys (this device)</span><div class="seg wrap" role="group" aria-label="Keyboard keys">${[['default', 'Ctrl / [ ]'], ['zx', 'Z / X'], ['space', 'Space'], ['custom', 'Custom']].map(([v, l]) => `<button data-act="keybind" data-v="${v}" aria-pressed="${(s.keyBind || 'default') === v}">${l}</button>`).join('')}</div></div>
     ${s.keyBind === 'custom' ? `<div class="row" style="margin-top:.5rem"><button class="btn ${bindPick === 'L' ? 'main' : ''}" data-act="bindkey" data-v="L">${bindPick === 'L' ? 'Press a key…' : `Left: ${esc(codeLabel(activeKeys()[0]))}`}</button><button class="btn ${bindPick === 'R' ? 'main' : ''}" data-act="bindkey" data-v="R">${bindPick === 'R' ? 'Press a key…' : `Right: ${esc(codeLabel(activeKeys()[1]))}`}</button></div>` : ''}
@@ -2176,7 +2181,7 @@ let free = null;
 function openFree() {
   Audio_.on(); free = {text: '', elms: [], sep: 'wd'}; stage.hidden = false;
   free.mark = keyLog.length; openKey({
-    element: (e, at, d) => { if (!free) return; free.elms.push({e, t: at ?? performance.now() - d, d, sep: free.sep}); if (free.elms.length > 40) free.elms.shift(); free.sep = 'el'; },
+    element: (e, at, d) => { if (!free) return; free.elms.push({e, t: at ?? performance.now() - d, d, sep: free.sep}); if (free.elms.length > 60) free.elms.shift(); free.sep = 'el'; },
     char: (c, p) => { sendPadLog(c, p, null, keyLog.slice(free.mark)); free.mark = keyLog.length; if (free.sep === 'el') free.sep = 'ch'; free.text += c === '#' ? '■' : Core.PROSIGNS.includes(c) ? `<${c}>` : c; drawFree(); },
     word: () => { free.sep = 'wd'; free.text += ' '; }
   }); drawFree();
@@ -2190,9 +2195,9 @@ function openTest() {
   test = {L: '', R: '', last: '', sent: [], slow: false, elms: [], sep: 'wd'}; stage.hidden = false;
   test.timer = setTimeout(() => { if (test && !test.last) { test.slow = true; drawTest(); } }, 12000);
   test.mark = keyLog.length; openKey({
-    element: (e, at, d) => { if (!test) return; test.elms.push({e, t: at ?? performance.now() - d, d, sep: test.sep}); if (test.elms.length > 40) test.elms.shift(); test.sep = 'el'; },
+    element: (e, at, d) => { if (!test) return; test.elms.push({e, t: at ?? performance.now() - d, d, sep: test.sep}); if (test.elms.length > 60) test.elms.shift(); test.sep = 'el'; },
     char: (c, p) => { test.times = keyLog.slice(test.mark); test.mark = keyLog.length; if (test.sep === 'el') test.sep = 'ch'; sendPadLog(c, p, null, test.times); test.sent = [...test.sent, [c, p]].slice(-6); drawTest(); },
-    word: () => { if (test) test.sep = 'wd'; }
+    word: () => { if (!test) return; test.sep = 'wd'; const l = test.sent.at(-1); if (l) l[2] = true; drawTest(); }
   }); drawTest();
 }
 function testKey(e, down) {
@@ -2214,11 +2219,11 @@ function drawTest() {
   <div class="row" style="margin-top:.5rem">${volHtml()}</div>
   <div class="copy"><p role="status" style="font-size:1.25rem;font-weight:650;margin:0">${msg}</p><div class="lamps">${lamp('L')}${lamp('R')}</div>
     <p class="muted" style="margin:0">Last signal: ${t.last ? esc(t.last) : 'none'}</p>
-    ${delayMs() >= 100 ? `<p class="small" style="margin:0"><b>Your sound is about ${delayMs()} ms late.</b> At ${S().sendWpm} wpm a dit is ${Math.round(1200 / S().sendWpm)} ms, so you will hold the paddle too long if you go by ear. Use the speaker or wired headphones for sending.</p>` : ''}<div class="codes sent">${t.sent.map(([c, p]) => `<div><b>${c === '#' ? '■' : setChars([c])}</b>${codeHtml(p)}</div>`).join('')}</div>
-    ${fistHtml(t.elms)}${t.sent.length ? timingHtml(t.times).replace('Timing:', 'Timing of the last one:') : ''}${t.sent.some(x => x[0] === '#') ? '<p class="small muted" style="margin:0">■ means those dits and dahs are not a character.</p>' : ''}
+    ${delayMs() >= 100 ? `<p class="small" style="margin:0"><b>Your sound is about ${delayMs()} ms late.</b> At ${S().sendWpm} wpm a dit is ${Math.round(1200 / S().sendWpm)} ms, so you will hold the paddle too long if you go by ear. Use the speaker or wired headphones for sending.</p>` : ''}<div class="codes sent">${t.sent.map(([c, p, end], i) => `<div${end && i < t.sent.length - 1 ? ' class="wend"' : ''}><b>${c === '#' ? '■' : setChars([c])}</b>${codeHtml(p)}</div>`).join('')}</div>
+    ${t.sent.slice(0, -1).some(x => x[2]) ? '<p class="small muted" style="margin:0">A line between letters means the gap was read as a new word.</p>' : ''}${fistHtml(t.elms)}${t.sent.length ? timingHtml(t.times).replace('Timing:', 'Timing of the last one:') : ''}${t.sent.some(x => x[0] === '#') ? '<p class="small muted" style="margin:0">■ means those dits and dahs are not a character.</p>' : ''}
     ${t.odd ? '<p class="small muted">The app uses left and right Ctrl (for VBand adapters) plus the keyboard keys chosen in Settings. Check the adapter for a mode switch.</p>' : ''}
     ${t.slow && !t.last ? '<p class="small muted">Nothing has arrived. Check that the adapter is plugged in and the key is pushed all the way in, then tap this page once and try again. If it works on another device, this browser is not passing the paddle through.</p>' : ''}</div>
-  <div class="row speed" role="group" aria-label="Sending speed"><button class="btn" data-act="testwpm" data-v="-1" aria-label="Slower">−</button><output id="testwpm" aria-live="polite"></output><button class="btn" data-act="testwpm" data-v="1" aria-label="Faster">+</button>${straight ? '' : `<div class="seg" role="group" aria-label="Keyer mode">${[['iambicA', 'Mode A'], ['iambicB', 'Mode B'], ['single', 'One at a time']].map(([v, l]) => `<button data-act="testmode" data-v="${v}" aria-pressed="${S().key === v}">${l}</button>`).join('')}</div>`}</div>
+  <div class="row speed" role="group" aria-label="Sending speed"><button class="btn" data-act="testwpm" data-v="-1" aria-label="Slower">−</button><output id="testwpm" aria-live="polite"></output><button class="btn" data-act="testwpm" data-v="1" aria-label="Faster">+</button>${straight ? '' : `<div class="seg" role="group" aria-label="Keyer mode">${[['iambicA', 'Mode A'], ['iambicB', 'Mode B']].map(([v, l]) => `<button data-act="testmode" data-v="${v}" aria-pressed="${S().key === v}">${l}</button>`).join('')}</div>`}</div>
   <div class="row" style="justify-content:center">${straight ? '' : `<button class="btn" data-act="testswap">Swap dit and dah</button>`}<button class="btn" data-act="padtest">Start over</button></div>`);
   $('#testwpm').textContent = `${S().sendWpm} wpm`;
 }

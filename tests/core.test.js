@@ -52,7 +52,7 @@ T('slow characters join the weak list and leave it', () => {
   add('U', 6, 500); add('U', 4, null, false); add('A', 5, 2000); assert.deepEqual(C.weak(s, C.ALL), ['U', 'M', 'A']);
   let n = 0; while (C.slow(s, ['M']).length) { add('M', 1, 700); n++; } console.log('   fast answers needed to clear', n); assert(n <= 6);
   const f = {}; for (const [c, ms] of [['K', 300], ['M', 300], ['R', 900]]) for (let i = 0; i < 3; i++) C.record(f, c, true, c, 'a', t++, ms); assert.deepEqual(C.slow(f, C.ALL), []); });
-T('keyer: a late lift adds an element in mode A, not in one at a time', () => {
+T('keyer: a late lift adds an element, and quick taps are remembered', () => {
   // ms clock; each step: [time, 'p'|'r', element]. 18 wpm, dit 66.7 ms
   const run = (type, steps) => {
     let now = 0, q = [], out = ''; const io = {now: () => now, timer: (f, ms) => { const t = {at: now + Math.max(0, ms), f}; q.push(t); return t; }, clear: t => { q = q.filter(x => x !== t); },
@@ -62,18 +62,15 @@ T('keyer: a late lift adds an element in mode A, not in one at a time', () => {
   };
   // G: hold dah for two dahs, press dit during the second, lift dah late (after the dit ends), then dit
   const G = [[0, 'p', '-'], [400, 'p', '.'], [430, 'r', '.'], [720, 'r', '-']];
-  assert.equal(run('iambicA', G), '--.-'); assert.equal(run('single', G), '--.');
+  assert.equal(run('iambicA', G), '--.-');
   // P: dit, then dah held for two (dit lifted late), dit pressed with dah still held, dah lifted late
   const P = [[0, 'p', '.'], [60, 'p', '-'], [150, 'r', '.'], [560, 'p', '.'], [590, 'r', '.'], [800, 'r', '-']];
-  assert.equal(run('single', P), '.--.'); assert.equal(run('iambicB', P), '.--.-');
+  assert.equal(run('iambicB', P), '.--.-');
   // clean single taps still work, and holding one paddle repeats it
-  assert.equal(run('single', [[0, 'p', '-'], [50, 'r', '-'], [400, 'p', '.'], [430, 'r', '.']]), '-.');
-  assert.equal(run('single', [[0, 'p', '.'], [450, 'r', '.']]), '....');
-  // G with the lifting dah finger touching again 20 ms after it lets go: still G. A deliberate dah 150 ms later still counts (K).
-  assert.equal(run('single', [[0, 'p', '-'], [400, 'p', '.'], [430, 'r', '.'], [480, 'r', '-'], [500, 'p', '-'], [515, 'r', '-']]), '--.');
-  assert.equal(run('single', [[0, 'p', '-'], [150, 'p', '.'], [170, 'r', '-'], [190, 'r', '.'], [320, 'p', '-'], [400, 'r', '-']]), '-.-');
+  assert.equal(run('iambicA', [[0, 'p', '-'], [50, 'r', '-'], [400, 'p', '.'], [430, 'r', '.']]), '-.');
+  assert.equal(run('iambicA', [[0, 'p', '.'], [450, 'r', '.']]), '....');
   // a quick tap of the other paddle during an element is remembered
-  assert.equal(run('single', [[0, 'p', '-'], [40, 'p', '.'], [70, 'r', '.'], [100, 'r', '-']]), '-.'); });
+  assert.equal(run('iambicA', [[0, 'p', '-'], [40, 'p', '.'], [70, 'r', '.'], [100, 'r', '-']]), '-.'); });
 T('merge: order does not matter, repeat changes nothing, nothing lost', () => {
   const mk = (dev, t0, n) => { const d = {epoch: 0, stats: {rx: {}, tx: {}}, best: {rx: {koch: {0: {new: rng()}}}, tx: {}}, latest: {'set.cw': [10 + n, t0]}}; for (let i = 0; i < n; i++) C.record(d.stats.rx, C.ALL[Math.floor(rng() * 5)], rng() > .4, 'M', dev, t0 + i * 3); return d; };
   const a = mk('a', 1000, 40), b = mk('b', 1001, 30), c = mk('c', 1002, 25), M = C.mergeDoc, eq = (x, y) => assert.equal(C.canon(x), C.canon(y));
@@ -123,6 +120,21 @@ T('fistStats computes WPM, dah:dit ratio and letter/word gaps', () => {
   assert(Math.abs(f.elGap - 1) < 0.05, 'elGap ' + f.elGap);
   assert(Math.abs(f.chGap - 3) < 0.05, 'chGap ' + f.chGap);
   assert(Math.abs(f.wdGap - 7) < 0.05, 'wdGap ' + f.wdGap);
+});
+T('letter and word gaps are told apart by comparing them, not by a fixed limit', () => {
+  const dit = 66.7, key = (words, lg, wg, seed, wob = 0) => {      // lg, wg: gaps in dits. The app calls anything over 5 dits a new word.
+    const elms = [], r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, n = () => Math.exp(wob * (r() + r() + r() + r() - 2) * 1.73); let t = 0;
+    words.forEach((w, k) => [...w].forEach((c, j) => { const g = !k && !j ? 0 : (j ? lg : wg) * n(); t += g * dit; [...C.MORSE[c]].forEach((e, i) => { const d = e === '.' ? dit : 3 * dit; elms.push({e, t, d, sep: i ? 'el' : g > 5 ? 'wd' : 'ch'}); t += d + (i < C.MORSE[c].length - 1 ? dit : 0); }); }));
+    return C.fistStats(elms.slice(-60));
+  };
+  const near = (x, y, by) => assert(x !== null && Math.abs(x / y - 1) < by, `${x} instead of ${y}`), W = ['CQ', 'CQ', 'DE', 'W9XYZ', 'W9XYZ'];
+  let f = key(W, 3, 7, 5); near(f.chGap, 3, .02); near(f.wdGap, 7, .02); assert.equal(f.apart, false);
+  f = key(W, 7, 14, 5); near(f.chGap, 7, .02); near(f.wdGap, 14, .02); assert.equal(f.apart, true);      // all of these were called word gaps before
+  f = key(['W9XYZ', 'W9XYZ'], 6, 6, 5); near(f.chGap, 6, .02); assert.equal(f.wdGap, null);
+  f = key(['W9XYZ', 'W9XYZ', 'W9XYZ'], 4, 40, 5); near(f.chGap, 4, .02); assert.equal(f.wdGap, null);      // a rest is not a word gap
+  let bad = 0; for (let s = 1; s <= 300; s++) { const q = key(W, 4.5, 11, s * 7919, .2); if (!(q.wdGap && Math.abs(q.chGap / 4.5 - 1) < .25 && Math.abs(q.wdGap / 11 - 1) < .35)) bad++; }
+  assert(bad < 15, bad + ' of 300 uneven tries were read wrong');
+  bad = 0; for (let s = 1; s <= 300; s++) { const q = key(['W9XYZQRST'], 4.5, 11, s * 7919, .2); if (q.wdGap) bad++; } assert(bad < 30, bad + ' of 300 found words where there were none');
 });
 T('schedule with human/straight-key fist stays valid and varies timing', () => {
   const words = C.tokenize('CQ DE W1AW K'), tm = C.timing(25, 25), exact = C.schedule(words, tm);
