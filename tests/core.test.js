@@ -246,4 +246,20 @@ T('the log keeps what was sent for the newest 50, whatever the order of syncing'
   assert(C.goodTalk(e(1)) && C.goodTalk({}) && !C.goodTalk({air: 'x'}) && !C.goodTalk({air: [[1, 5]]}) && !C.goodTalk({tr: {call: 5}}) && !C.goodTalk({tr: []}));
 });
 
+// ---- 1.4 step 4: practice time
+T('practice time: merging in any order, nothing counted twice, 90 days kept', () => {
+  const day = i => new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), make = (dev, from, n) => Object.fromEntries(Array.from({length: n}, (_, i) => [day(from + i), {[dev]: [Math.floor(rng() * 999), i]}]));
+  const a = make('aa', 0, 70), b = make('bb', 40, 70), c = {...make('aa', 60, 40)}, m = C.mergePractice, all = m(m(a, b), c);
+  assert.deepEqual(m(a, m(b, c)), all); assert.deepEqual(m(m(c, b), a), all); assert.deepEqual(m(all, all), all); assert.deepEqual(m(all), all); assert.equal(Object.keys(all).length, 90); assert.equal(Object.keys(all).at(-1), day(109)); assert.equal(Object.keys(all)[0], day(20));
+  assert.deepEqual(m({'2026-01-01': {aa: [10, 5], bb: [1, 1]}}, {'2026-01-01': {aa: [12, 4]}}), {'2026-01-01': {aa: [12, 5], bb: [1, 1]}}); assert.deepEqual(m({'2026-01-01': {}}, {'2026-01-01': {constructor: [3, 1]}})['2026-01-01'].constructor, [3, 1]);
+  const doc = (epoch, practice) => ({epoch, stats: {rx: {}, tx: {}}, best: {rx: {}, tx: {}}, latest: {}, ...(practice ? {practice} : {})}), P = {'2026-01-01': {aa: [60, 2]}};
+  assert.deepEqual(C.mergeDoc(doc(1, P), doc(1)).practice, P); assert.deepEqual(C.mergeDoc(doc(1), doc(1, P)).practice, P); assert(!('practice' in C.mergeDoc(doc(1), doc(1)))); for (const [x, y] of [[doc(1, P), doc(2, {})], [doc(2, {}), doc(1, P)], [doc(2), doc(1, P)]]) assert.deepEqual(C.mergeDoc(x, y).practice, {}, 'erased');
+});
+T('practice time: today, the week and the streak', () => {
+  const sum = (p, t = '2027-03-02') => C.practiceSum(p, t), d = (...x) => ({a: [x[0], 1], b: [x[1] || 0, 2]});
+  assert.deepEqual(sum({}).today, [0, 0]); assert.equal(sum({}).streak, 0); assert.equal(sum(undefined).list.length, 30); assert.equal(sum({}).list[29][0], '2027-03-02'); assert.equal(sum({}).list[0][0], '2027-02-01');
+  let p = {'2027-03-02': d(40, 30), '2027-03-01': d(600), '2027-02-28': d(60), '2027-02-27': d(59), '2027-02-26': d(900)}, r = sum(p); assert.deepEqual(r.today, [70, 3]); assert.equal(r.streak, 3, 'across the end of a month'); assert.deepEqual(r.week, [70 + 600 + 60 + 59 + 900, 4]);
+  p['2027-03-02'] = d(20); assert.equal(sum(p).streak, 2, 'today is not over yet'); delete p['2027-03-01']; assert.equal(sum(p).streak, 0); assert.equal(C.practiceSum({'2026-12-31': d(99), '2027-01-01': d(99)}, '2027-01-01').streak, 2, 'across new year');
+});
+
 console.log(n, 'tests passed');

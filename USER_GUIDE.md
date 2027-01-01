@@ -165,6 +165,8 @@ The calls are made up; any match with a real station is chance. Your answers cou
 
 ### Numbers and references
 
+![Numbers and references on the Receive page, with cut numbers on](docs/images/numbers.png)
+
 Below the call signs. Pick what to copy:
 
 | Kind | Examples |
@@ -292,6 +294,8 @@ If one character of a call is wrong, that station sends its call again to correc
 
 ### Practice log
 
+![The practice log, with one contact open](docs/images/practice-log.png)
+
 The QSO page keeps your last 1,000 finished contacts. The score is from the first time you checked, before the answers were shown.
 
 **Tap a contact** to see which answers were right and what each of you sent. The newest 50 contacts keep that, and a long chat keeps only its last part. Contacts logged before version 1.4 do not have it.
@@ -319,7 +323,20 @@ QSOs always use what you set here. Receiving lessons use QRM, QSB, QRN and Their
 
 ## 9. Progress and weak characters
 
-![The Progress page, with weak characters outlined in red](docs/images/progress.png)
+![The Progress page, with practice time at the top and weak characters outlined in red](docs/images/progress.png)
+
+### Practice time
+
+The top of the page shows your practice time today, over the last 7 days, and on each of the last 30 days.
+
+- **What counts:** lessons, QSOs, free sending and the paddle test. The clock runs while something plays and for up to 30 seconds after your last key or tap. It stops during **Pause**, on score screens, and while the app is out of sight.
+- **Streak:** days in a row with at least one minute. It lasts through today even if you have not practiced yet.
+- **All your devices count together** if you use sync.
+- **Speed ladder bests** shows the fastest you have copied in each kind of ladder lesson.
+
+The app keeps the last 90 days, starting with version 1.4. Earlier practice was not timed.
+
+### Characters
 
 Each character shows three figures, with receiving and sending tracked separately:
 
@@ -394,7 +411,7 @@ The camera picture is read on the device and is not sent or saved.
 
 - **Results** from all your devices are added together. No device replaces another.
 - **Levels and settings** follow the latest change, even if it goes back a level.
-- **Erasing progress** erases it on every device.
+- **Erasing progress** erases it on every device, practice time included. The practice log stays; clear it on the QSO page.
 
 ## 12. Your own server and the AI partner
 

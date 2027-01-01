@@ -8,7 +8,7 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 
 | Version | Date | Main change |
 |---|---|---|
-| [1.4.0](#140) | In progress | Hands-free call signs, numbers, your own text, CWT and park-to-park contacts, Ultimatic |
+| [1.4.0](#140) | In progress | Hands-free call signs, numbers, your own text, CWT and park-to-park contacts, practice time |
 | [1.3.2](#132) | Dec 31, 2026 | Fixes from a review of 1.3.1 |
 | [1.3.1](#131) | Dec 30, 2026 | Fixes from a review of 1.3.0 |
 | [1.3.0](#130) | Dec 30, 2026 | Speed ladder, hands-free head copy, sending words, drills for mix-ups, uneven sending |
@@ -79,6 +79,13 @@ In progress
 - **Stations land slightly off your pitch**, 20 to 60 Hz, as on the air. Turn it off under Band conditions.
 - **Tap a contact in the practice log** to see what was sent and which answers were right. The newest 50 keep that.
 - Asking `NR?` in a contact without a number now gets their last transmission again. Before, they could send an SKCC number.
+
+**Progress**
+
+- **Practice time** for today, the last 7 days and each of the last 30, with your streak. With sync on, all your devices count together. It starts with this version.
+- **Speed ladder bests** for each kind of lesson.
+
+**Mixed versions:** a device still on 1.3 syncs as before and keeps the new data without showing it. To use the new features on a device, update it.
 
 ## 1.3.2
 

@@ -14,7 +14,7 @@ Learn Morse code in the browser: receiving, sending and practice contacts. It ru
 - **Contest pileup:** two to six stations call you at once, each on its own pitch, speed and strength.
 - **Practice log:** keeps the contacts you finish, and exports them as an ADIF file.
 - **Band conditions:** noise, other stations, fading, static crashes and uneven sending, in any amount. The noise can be a recording made on 20 meters, and its level is shown as a signal-to-noise ratio.
-- **Progress:** accuracy, response time and the most common mix-ups, with a drill for them.
+- **Progress:** practice time and streak, accuracy, response time and the most common mix-ups, with a drill for them.
 - **Themes:** nine, including night red, plus text sizes.
 
 ![A receiving lesson: the right answer with its code, what was typed, and the on-screen keyboard](docs/images/receive-lesson.png)
