@@ -8,7 +8,7 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 
 | Version | Date | Main change |
 |---|---|---|
-| [1.4.1](#141) | In progress | Fixes from a review of 1.4.0 |
+| [1.4.1](#141) | Dec 31, 2026 | Fixes from a review of 1.4.0 |
 | [1.4.0](#140) | Dec 31, 2026 | Hands-free call signs, numbers, your own text, CWT and park-to-park contacts, practice time |
 | [1.3.2](#132) | Dec 31, 2026 | Fixes from a review of 1.3.1 |
 | [1.3.1](#131) | Dec 30, 2026 | Fixes from a review of 1.3.0 |
@@ -54,7 +54,7 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 
 ## 1.4.1
 
-In progress
+December 31, 2026
 
 Fixes from an outside review of 1.4.0.
 
