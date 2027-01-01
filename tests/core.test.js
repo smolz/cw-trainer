@@ -262,4 +262,22 @@ T('practice time: today, the week and the streak', () => {
   p['2027-03-02'] = d(20); assert.equal(sum(p).streak, 2, 'today is not over yet'); delete p['2027-03-01']; assert.equal(sum(p).streak, 0); assert.equal(C.practiceSum({'2026-12-31': d(99), '2027-01-01': d(99)}, '2027-01-01').streak, 2, 'across new year');
 });
 
+// ---- 1.4.1: from a review of 1.4.0
+T('park to park: a report inside a park number is not a report', () => {
+  const say = (sent, mine = {}) => until('p2p', false, mine, 'ex').receive(sent).say, fine = [];
+  for (const t of ['US 15NN OR', 'VE 1599 ON', 'US 1599 OR', 'K 4599', 'US T599 OR', 'US 5NNT OR', 'CA 12599 ON']) assert.equal(say(t), 'RST?', t);
+  for (const t of ['UR 5NN TN', 'UR 5NN NC', 'UR5NNNC', 'UR 599 599 NY', 'GM 5NN 5NN']) assert.equal(say(t), 'PARK?', t);
+  for (const t of ['UR 5NN VE 1599 ON', 'UR 599 599 VE 1599', 'UR5NNNCUS1234', 'UR 5NN TN US 15NN', '5 NN US 1234 OR', 'GM UR 599 K 5991 OH', 'BK 559 CA 0182', 'UR599599VE1599ON']) assert(/TU 73/.test(say(t)), t + ' -> ' + say(t));
+  const q = until('p2p', false, {}, 'ex'); assert.equal(q.receive('US 15NN').say, 'RST?'); assert(/TU 73/.test(q.receive('5NN').say), 'one item at a time');
+  const r = until('p2p', true, {}, 'call'), c = r.p.call; assert.equal(r.receive(c + ' UR 5NN').say, 'PARK?'); assert(r.receive('US 0001').say.includes(r.p.park));
+});
+T('CWT: some of the digits cut, also in a short number', () => {
+  const say = (sent, cwtNum, name = 'SAM') => until('cwt', false, {cwtNum, name}, 'ex').receive(sent).say;
+  for (const t of ['909', 'N09', '9T9', '90N', 'NTN']) assert(/^TU/.test(say('SAM ' + t, '909')), t); assert.equal(say('SAM 908', '909'), 'NR?'); assert.equal(say('ANN', '99', 'ANN'), 'NR?', 'the letters of the name are not the number'); assert(/^TU/.test(say('ANN 9N', '99', 'ANN')));
+});
+T('your own text: AR, SK and KN without brackets are letters', () => {
+  assert.deepEqual(C.parseCustom('AR SK = <KN> KN', false), ['AR', 'SK', '<BT>', 'KN', 'KN']); for (const x of C.parseCustom('a <KN> <AR> + = & * (x) KN!', false)) for (const c of C.tokenize(x).flat()) assert(C.ALL.includes(c), c);
+  assert.deepEqual(C.spokenText('AR'), ['A', 'R']); assert.deepEqual(C.spokenText('<AR>'), ['end of message']); assert.equal(C.spokenText('CQ POTA'), null);
+});
+
 console.log(n, 'tests passed');

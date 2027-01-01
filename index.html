@@ -653,18 +653,19 @@ const Core = (() => {
       return this.youRun && this.phase === 'cq' ? null : '?';
     }
     // Everything sent in this part of the contact, so that items can be given one at a time
-    hear(t) { return this.heard = `${this.heard || ''} ${t}`.trim(); }
+    hear(t) { this.said = (this.said || []).concat(this.now || []); return this.heard = `${this.heard || ''} ${t}`.trim(); }
     missing(t) {
       const m = this.me, near = s => !s || find(s, t).d <= (s.length > 3 ? 1 : 0);
       if (this.type === 'sst') return !near(m.name) ? 'NAME?' : !near(m.state) ? 'STATE?' : null;
       if (this.type === 'cwt') {      // digits may be sent short, as T for 0 and N for 9
-        const x = noCalls(t, m.call, this.p.call), at = v => find(v, x).d <= (v.length > 3 ? 1 : 0), n = m.cwtNum;
-        return m.name && !at(m.name) ? 'NAME?' : n ? (at(n) || at(n.replace(/0/g, 'T').replace(/9/g, 'N')) ? null : 'NR?') : m.state && !at(m.state) ? 'STATE?' : null;
+        const x = noCalls(t, m.call, this.p.call), at = (v, y = x) => find(v, y).d <= (v.length > 3 ? 1 : 0), n = m.cwtNum;
+        return m.name && !at(m.name) ? 'NAME?' : n ? (at(n) || at(n, noCalls(x, compact(m.name)).replace(/T/g, '0').replace(/N/g, '9')) ? null : 'NR?') : m.state && !at(m.state) ? 'STATE?' : null;
       }
-      if (this.type === 'p2p') {      // the digits of a park are not a signal report: US 1599
-        const x = noCalls(t, m.call, this.p.call), own = compact(this.myPark);
-        if (!hasRst(x.split(own).join(' ').replace(/US\d{4,5}/g, ' '), m.call, this.p.call)) return 'RST?';
-        return find(own, x).d <= 1 || /US[\dTN]{4,5}/.test(x) || /[A-Z](?=[TN]*\d)[\dTN]{4,5}/.test(x.replace(/(UR|RST)*([345][1-9N][1-9N])+/g, ' ')) ? null : 'PARK?';
+      if (this.type === 'p2p') {      // the digits of a park are not a signal report: US 1599, or cut as US 15NN. The words tell them apart, and next to other letters so do the digits around them.
+        const x = noCalls(t, m.call, this.p.call), words = this.said || [], one = /^(UR|RST|BK|R)*([345][1-9N][1-9N])+$/, after = /(UR|RST)([345][1-9N][1-9N])+/, loose = /(^|[^\dTN])([345][1-9N][1-9N])+(?![\dTN])/;
+        if (!words.some(w => one.test(w)) && !after.test(x) && !loose.test(x)) return 'RST?';
+        const rest = words.filter(w => !one.test(w)).join('').replace(new RegExp(after, 'g'), ' ').replace(new RegExp(loose, 'g'), '$1 ');
+        return find(compact(this.myPark), x).d <= 1 || /[A-Z](?=[TN]*\d)[\dTN]{4,5}/.test(rest) ? null : 'PARK?';
       }
       if (this.type === 'fd') return !/\d[A-F]/.test(t.split(m.call).join(' ').split(this.p.call).join(' ')) ? 'CL?' : !near(m.section) ? 'SEC?' : null;
       return !hasRst(t, m.call, this.p.call) ? 'RST?' : !this.youRun && !this.proper(t) ? 'PROPER R?' : null;
@@ -692,6 +693,7 @@ const Core = (() => {
         `FB ${m.name} <BT> TNX FER QSO 73 ES HPE CU AGN <SK> ${m.call} DE ${p.call} K`];
     }
     receive(raw) {
+      this.now = noCalls(raw.toUpperCase().replace(/[^A-Z0-9\s]/g, ' '), this.p.call, this.me.call).split(/\s+/).filter(Boolean);
       const r = this.step(stem(compact(raw)), signs(raw, this.p.call, this.me.call));
       if (r.say && !/\?$/.test(r.say)) this.last = r.say;
       if (r.done) this.done = true;
@@ -721,7 +723,7 @@ const Core = (() => {
         const f = find(p.call, t);
         if (f.d && !this.asked) return {say: `DE ${p.call} ${p.call}`};      // once they have asked for an item, the answer needs no call signs
         const miss = this.missing(this.hear(t)); if (miss && this.asked++ < 2) return {say: miss};
-        this.phase = 'ex'; this.asked = 0; this.heard = '';
+        this.phase = 'ex'; this.asked = 0; this.heard = ''; this.said = [];
         return {say: this.type === 'rag' ? `R ${m.call} DE ${p.call} TNX RPRT <BT> ${this.exchange} ${m.call} DE ${p.call} K` : this.brief ? `R ${this.exchange}` : `<BK> ${this.rgr} ${this.exchange} <BK>`};
       }
       // exchange has been sent
@@ -1082,7 +1084,7 @@ ${rag ? '- After the first two turns, chat like a real operator: answer what the
   function makeNumbers(kind, cut, n, rnd = Math.random) { const out = []; let last = ''; while (out.length < n) { const x = makeNumber(kind, cut, rnd); if (x.text !== last) out.push(x); last = x.text; } return out; }
   // Text of your own as groups to practice: a phrase for each line, or one word at a time. Long lines are split between words.
   function parseCustom(text, byLine = true) {
-    const word = w => tokenize(w).flat().map(t => t.length > 1 ? `<${t}>` : t).join('');
+    const word = w => tokenize(w).flat().map(t => t.length > 1 && t !== 'KN' ? `<${t}>` : t).join('');      // KN is in no lesson and has no key for an answer, so it becomes the letters K and N
     const clean = l => l.replace(/[-\u2013\u2014_]/g, ' ').replace(/=/g, ' <BT> ').replace(/\+/g, ' <AR> ').replace(/&/g, ' <BK> ').replace(/\*/g, ' <SK> ').split(/\s+/).map(word).filter(Boolean);
     const lines = String(text || '').split(/\r?\n/).map(clean).filter(l => l.length), out = [];
     if (!byLine) return lines.flat().slice(0, 200);
@@ -1120,7 +1122,8 @@ ${rag ? '- After the first two turns, chat like a real operator: answer what the
   let clipSet = null;
   function spokenText(raw) {
     clipSet ||= new Set(allClips()); const out = [];
-    for (const w of tokenize(raw)) { const x = w.join(''), low = x.toLowerCase(); if (Object.hasOwn(ABBR, x) && clipSet.has(ABBR[x])) out.push(ABBR[x]); else if (x.length > 1 && clipSet.has(low)) out.push(low); else if (x.length > 1 && clipSet.has(cap(x))) out.push(cap(x)); else if ((x.length === 1 || /\d/.test(x)) && [...x].every(c => clipSet.has(c))) out.push(...x); else return null; }
+    for (const w of tokenize(raw)) { const x = w.join(''), low = x.toLowerCase(); if (w.length > 1 && PROSIGNS.includes(x)) out.push(...x);      // sent as two letters
+      else if (Object.hasOwn(ABBR, x) && clipSet.has(ABBR[x])) out.push(ABBR[x]); else if (x.length > 1 && clipSet.has(low)) out.push(low); else if (x.length > 1 && clipSet.has(cap(x))) out.push(cap(x)); else if ((x.length === 1 || /\d/.test(x)) && [...x].every(c => clipSet.has(c))) out.push(...x); else return null; }
     return out;
   }
   // Every clip a recorded voice needs
@@ -1415,7 +1418,7 @@ const Audio_ = {
   },
   // On an iPhone or iPad the sound connection used below can go dead while it still says it is running. Received code goes through the
   // ordinary media player there, except with band noise or band conditions on, because they have to be mixed.
-  play(words, tm = rxTiming(), opt = null) { this.stop(); this.on(); return APPLE_TOUCH && !this.rough() && !opt?.fist ? this.byPlayer(words, tm, opt) : this.byContext(words, tm, {}, opt); },
+  play(words, tm = rxTiming(), opt = null) { Practice.heard(); this.stop(); this.on(); return APPLE_TOUCH && !this.rough() && !opt?.fist ? this.byPlayer(words, tm, opt) : this.byContext(words, tm, {}, opt); },
   tone: null, note: '', volT: 0,
   byPlayer(words, tm, opt = null) {
     const {events, total, starts} = Core.schedule(words, tm), rate = 22050, lead = .05, x = new Float32Array(Math.ceil((total + lead + .03) * rate)), w = 2 * Math.PI * (opt?.tone || S().tone) / rate, r = .005 * rate;
@@ -1443,7 +1446,7 @@ const Audio_ = {
   },
   // A recorded voice, played the same way as the Morse. Speech is weaker than a steady tone of the same height, so it gets more room.
   say(x, rate) {
-    this.stop(); this.on(); const gain = () => Math.min(1, this.vol() * 2.8);
+    Practice.heard(); this.stop(); this.on(); const gain = () => Math.min(1, this.vol() * 2.8);
     const mixed = (h = {}) => {
       this.stop(); const ctx = this.on(), o = ctx.createBufferSource(), g = ctx.createGain(), b = ctx.createBuffer(1, x.length, rate); b.getChannelData(0).set(x); o.buffer = b; const own = () => gain() / (this.vol() || 1) || 2.8; g.gain.value = own(); o.connect(g).connect(this.out);
       const t0 = ctx.currentTime + .03; o.start(t0); Object.assign(h, {ctx, o, g, t0, end: t0 + x.length / rate, now: () => ctx.currentTime, starts: [], stopped: false, halt: null, revol: null, mix: () => g.gain.setTargetAtTime(own(), ctx.currentTime, .015)}); h.done ||= new Promise(res => h.fin = res);
@@ -1468,7 +1471,7 @@ const Audio_ = {
   },
   // Several stations at once, each with its own pitch, speed and strength: [{t, off, spd, gain, at}]. c and w are their usual speeds.
   pile(list, c, w) {
-    this.stop(); const ctx = this.on(), t0 = ctx.currentTime + .08, tone = S().tone, out = ctx.createGain(), r = .005, os = []; let end = 0, left = list.length; out.connect(this.out);
+    Practice.heard(); this.stop(); const ctx = this.on(), t0 = ctx.currentTime + .08, tone = S().tone, out = ctx.createGain(), r = .005, os = []; let end = 0, left = list.length; out.connect(this.out);
     let fin; const h = {ctx, t0, now: () => ctx.currentTime - (ctx.outputLatency || 0), starts: [], done: new Promise(res => fin = res)};
     for (const x of list) {
       const cw = Math.max(5, c * x.spd), fist = this.band('fist'), {events, total, starts} = Core.schedule(Core.tokenize(x.t), Core.timing(cw, Math.min(cw, w * x.spd)), fist ? {fist} : null), o = ctx.createOscillator(), g = ctx.createGain(), v = x.gain / Math.max(1, Math.sqrt(list.length) * .8), a = t0 + x.at;
@@ -1646,7 +1649,7 @@ const setChars = cs => cs.map(c => Core.PROSIGNS.includes(c) ? `<span style="tex
 let tab = 'rx', custom = {rx: null, tx: null}, qsoSetup = {type: 'pota', youRun: false}, lesson = null, qso = null, note = '';
 
 /* ---------- help ---------- */
-const APP_VERSION = '1.4.0';      // shown at the bottom of Settings; raise it for each release
+const APP_VERSION = '1.4.1';      // shown at the bottom of Settings; raise it for each release
 if (APP_VERSION.includes('beta')) { document.title = 'CW Trainer beta'; document.querySelector('meta[name=apple-mobile-web-app-title]').content = document.title; }      // the name under the icon on an iPhone or iPad
 let backTo = 'rx', helpAt = '';
 // What the browser says about the sound, for finding out why there is none
@@ -1857,7 +1860,7 @@ function numsHtml() {
 }
 // Practice with text of your own. It stays on this device.
 let ownOpen = false, drawLater = false;
-const ownItems = () => Core.parseCustom(S().customText, S().textLines), ownCount = n => S().textRandom ? Math.min(n, S().groups) : n;
+const ownItems = () => Core.parseCustom(S().customText, S().textLines), ownCount = n => { if (S().textRandom) n = Math.min(n, S().groups); return `${n} ${S().textLines ? 'phrase' : 'word'}${n === 1 ? '' : 's'}`; };
 const ownNote = items => items.length ? `For example ${items.slice(0, 3).map(esc).join(', ')}` : 'Type or paste something first.';
 function ownHtml(dir) {
   const s = S(), rx = dir === 'rx', items = ownItems(), one = (k, l, sub) => `<label class="one"><input type="checkbox" data-set="${k}" ${s[k] ? 'checked' : ''}><span>${l}<span class="muted small">${sub}</span></span></label>`;
@@ -1865,10 +1868,10 @@ function ownHtml(dir) {
     <label for="s-customText" class="muted small">Words or phrases, one on each line. Kept on this device only.</label><textarea id="s-customText" data-set="customText" rows="5" maxlength="2000" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="CQ POTA DE W9XYZ&#10;TNX FER CALL">${esc(s.customText)}</textarea>
     <div class="seg wrap" role="group" aria-label="How to split the text" style="margin-top:.5rem"><button data-act="textlines" data-v="1" aria-pressed="${s.textLines}">Line by line</button><button data-act="textlines" data-v="" aria-pressed="${!s.textLines}">Word by word</button></div>
     ${one('textRandom', 'Random order', `Up to ${s.groups} at a time. Off: all of it, from the top`)}${rx ? one('textHead', 'Head copy', 'Listen without typing, then show the answer and say whether you had it') + (s.textHead ? headCtl('text') : ladderHtml()) : ''}
-    <div class="step"><div><b id="owncount">${ownCount(items.length)} ${s.textLines ? 'phrases' : 'words'}</b><span class="muted small" id="ownex">${ownNote(items)}</span></div>
+    <div class="step"><div><b id="owncount">${ownCount(items.length)}</b><span class="muted small" id="ownex">${ownNote(items)}</span></div>
       <button class="btn" id="ownstart" data-act="lesson" data-dir="${dir}" data-kind="text" ${items.length ? '' : 'disabled'}>Start</button></div></div></details>`;
 }
-function drawOwn() { const n = ownItems(); if (!$('#ownstart')) return; $('#owncount').textContent = `${ownCount(n.length)} ${S().textLines ? 'phrases' : 'words'}`; $('#ownex').innerHTML = ownNote(n); $('#ownstart').disabled = !n.length; }
+function drawOwn() { const n = ownItems(); if (!$('#ownstart')) return; $('#owncount').textContent = ownCount(n.length); $('#ownex').innerHTML = ownNote(n); $('#ownstart').disabled = !n.length; }
 addEventListener('focusout', e => { if (e.target.id === 's-customText' && drawLater) { drawLater = false; setTimeout(() => { if (stage.hidden && (tab === 'rx' || tab === 'tx')) { const y = scrollY; render(); scrollTo(0, y); } }, 400); } });
 function callsHtml() {
   const s = S(), allow = callAllow(), ex = [0, 1, 2].map(() => Core.makeCall(s.callCountries, Math.random, allow, s.callExtras)).filter(Boolean).map(c => c.join(''));
@@ -2101,7 +2104,7 @@ const callAllow = () => S().callLearned ? new Set([...Core.learned(S().order, db
 const callChars = () => { const a = callAllow(); return [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/'].filter(c => !a || a.has(c)); };
 function initLadder(s, on) { return on ? {ladder: true, close: s.rxLadderMode === 'eff' && s.eff < s.cw, topCw: s.cw, curCw: s.cw, curEff: Math.min(s.eff, s.cw), sameEff: s.eff >= s.cw, streak: 0, peak: 0} : {}; }
 function lessonTiming(L) { return L?.ladder ? Core.timing(L.curCw, L.curEff) : rxTiming(); }
-const readyVoice = () => { const s = S(); if (s.headAuto > 0 && s.headSpeak && Rec.state[Rec.id()] !== 'ready') askSpeak(); };      // the device's own voice, or in case the recorded one cannot be downloaded
+const readyVoice = need => { const s = S(); if (s.headAuto > 0 && s.headSpeak && (need || Rec.state[Rec.id()] !== 'ready')) askSpeak(); };      // the device's own voice: chosen, needed for words that were never recorded, or in case the recorded voice cannot be downloaded
 function startCalls() {
   Audio_.on(); const s = S(), allow = callAllow(), groups = [];
   for (let i = 0; i < s.groups; i++) { const c = Core.makeCall(s.callCountries, Math.random, allow, s.callExtras); if (!c) return; groups.push(c); }
@@ -2118,9 +2121,9 @@ function startNums() { const s = S(), xs = Core.makeNumbers(s.numKind, s.numCut,
 function startText(dir) { const s = S(); let xs = ownItems(); if (!xs.length) return; if (s.textRandom) xs = Core.shuffled(xs).slice(0, s.groups); startItems(dir, 'text', xs, {}, null, dir === 'rx' && s.textHead); }
 // A lesson of whole words or phrases. means: the same with plain digits, where numbers were cut.
 function startItems(dir, kind, items, more, allow, head) {
-  Audio_.on(); const s = S(), rx = dir === 'rx', parts = items.map(Core.wordTokens), groups = parts.map(p => p.flat()), used = new Set(groups.flat());
+  Audio_.on(); const s = S(), rx = dir === 'rx', parts = items.map(kind === 'words' ? Core.wordTokens : Core.tokenize), groups = parts.map(p => p.flat()), used = new Set(groups.flat());
   const pool = Core.ALL.filter(c => allow ? allow.has(c) : used.has(c) || /^[A-Z0-9]$/.test(c));
-  if (head) readyVoice();
+  if (head) readyVoice(kind === 'text' && items.some(x => !Core.spokenText(x)));
   lesson = {dir, kind, ...more, head, items, parts, order: s.order, lv: db.level[dir][s.order], groups, i: 0, marks: [], pool, was: weakNow(dir), right: 0, total: 0, missed: {}, intro: false, phase: 'intro', typed: [], shown: new Set(), hinted: new Set(), id: Math.random(), ...initLadder(s, rx && !head && s.rxLadder)};
   stage.hidden = false; Audio_.noise(); if (!rx) openKey(txSink); nextGroup();
 }
@@ -2147,19 +2150,20 @@ function stopSpeak() { try { const s = window.speechSynthesis; if (s && (s.speak
 function sayNow(text, done, volume = 1) {
   try {
     stopSpeak(); const u = window.lastSaid = pickVoice(new SpeechSynthesisUtterance(text)), over = () => { hushT = performance.now() + HUSH; done?.(); };      // kept in window.lastSaid: Safari can forget it, and then never says that it ended
-    u.volume = volume; u.onend = u.onerror = over; window.speechSynthesis.speak(u); hushT = performance.now() + HUSH; spoke = true;
+    u.volume = volume; u.onend = u.onerror = over; window.speechSynthesis.speak(u); Practice.heard(); hushT = performance.now() + HUSH; spoke = true;
   } catch (e) { done?.(); }
 }
 // What an item means, shown with the answer: abbreviations in words, cut numbers as digits
 function itemMeans(L, i) {
   const x = L.items[i] || ''; if (L.kind === 'nums') return L.means[i] === x ? '' : L.means[i];
-  if (L.kind === 'text') { const m = Core.plain(x), flat = t => t.toLowerCase().replace(/[^a-z0-9]/g, ''); return flat(m) === flat(x) ? '' : m; }
+  if (L.kind === 'text') { if (Core.PROSIGNS.includes(x)) return ''; const m = Core.plain(x), flat = t => t.toLowerCase().replace(/[^a-z0-9]/g, ''); return flat(m) === flat(x) ? '' : m; }
   return Core.wordMeans(L.set, x);
 }
 async function speakAnswer(L, i, still) {
   const raw = L.items[i] || '', call = L.kind === 'calls', mean = call ? [...raw].map(c => c === '/' ? 'stroke' : c).join(' ') : L.kind === 'nums' ? Core.spoken(L.means[i]).join(' ').replace(/\//g, 'stroke') : itemMeans(L, i), id = Rec.id();      // a call sign is spelled out
-  if (id) {
-    const go = () => still() && !L.paused && !L.ending && !away(), late = new Promise((_, no) => setTimeout(() => no(Error('slow')), 8000)), parts = call ? [...raw] : L.kind === 'nums' ? Core.spoken(L.means[i]) : L.kind === 'text' ? Core.spokenText(raw) || ['?'] : L.set === 'exch' ? Core.spoken(raw) : [mean || raw.toLowerCase()];
+  const parts = call ? [...raw] : L.kind === 'nums' ? Core.spoken(L.means[i]) : L.kind === 'text' ? Core.spokenText(raw) : L.set === 'exch' ? Core.spoken(raw) : [mean || raw.toLowerCase()];      // null: not all of it was recorded
+  if (id && parts) {
+    const go = () => still() && !L.paused && !L.ending && !away(), late = new Promise((_, no) => setTimeout(() => no(Error('slow')), 8000));
     try { const x = await Promise.race([Rec.samples(id, parts), late]); if (go()) await Audio_.say(x, 44100); return; } catch (e) { if (!go()) return; }      // not there: the device's own voice
   }
   if (!('speechSynthesis' in window) || L.paused) return;
@@ -2297,7 +2301,7 @@ const away = () => document.hidden || !!lost;      // another app or tab is in f
 function later(L, phase, ms, go) { const i = L.i, step = () => { if (lesson !== L || L.i !== i || L.phase !== phase) return; if (L.ending || L.paused || away()) return void setTimeout(step, 250); go(); }; setTimeout(step, ms); }
 function score() {
   const L = lesson, g = L.groups[L.i]; if (L.phase === 'review') return; if (L.phase === 'playing') Audio_.stop();
-  const m = L.means && Core.wordTokens(L.means[L.i]).flat();      // a cut number is right as sent, and as the digit it stands for
+  const m = L.means && Core.tokenize(L.means[L.i]).flat();      // a cut number is right as sent, and as the digit it stands for
   const a = Core.align(g, L.typed, m ? (i, j) => g[i] === L.typed[j] || m[i] !== g[i] && m[i] === L.typed[j] : undefined), ms = responseMs(L); L.res = a; let ok = !a.extra;
   a.res.forEach((r, i) => {
     const help = r.ok && L.hinted.has(i), good = r.ok && !help, skip = help && L.dir === 'rx' && g.length > 1;      // skip: read from the code in a longer group, which says nothing about this character
@@ -2340,6 +2344,7 @@ const txSink = {
 const dayOf = (t = Date.now()) => { const d = new Date(t), two = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
 const Practice = {
   last: 0, act: 0, part: 0, dirty: false,
+  heard() { this.act = performance.now(); },      // a short sound can begin and end between two ticks
   on: () => !stage.hidden && !away() && (lesson ? !lesson.paused && !lesson.ending && lesson.phase !== 'end' : qso ? !qso.ending : !!(free || test)),
   add(secs, groups) {
     const d = dayOf(); if (!db.practice[d]) { db.practice[d] = {}; db.practice = Core.mergePractice(db.practice); }
@@ -2484,7 +2489,8 @@ function drawTest() {
   $('#testwpm').textContent = `${S().sendWpm} wpm`;
 }
 function setSendWpm(v) {      // takes effect on the next element sent, and is the same setting as in Settings
-  const normal = S().sendEff >= S().sendWpm; db.set.sendWpm = Math.min(40, Math.max(5, v)); touch('set.sendWpm');
+  const normal = S().sendEff >= S().sendWpm, was = S().sendWpm; db.set.sendWpm = Math.min(40, Math.max(5, v)); if (S().sendWpm !== was) [lesson, qso, test, free].forEach(freshFist);      // the rhythm is counted in dits
+  touch('set.sendWpm');
   if (normal || S().sendEff > S().sendWpm) { db.set.sendEff = S().sendWpm; touch('set.sendEff'); }
   save(); syncSoon(); applySend();
 }
@@ -2742,11 +2748,11 @@ const ACT = {
     const hands = handsFree(L), i = L.i, k = hands ? L.turn = (L.turn || 0) + 1 : 0; if (hands) drawLesson();
     const go = () => {      // hands-free waits for the iPad's volume to come back, and moves on only when this was heard
       if (hands) { if (lesson !== L || L.i !== i || L.turn !== k) return; if (hushed() || L.paused || L.ending || away()) return void setTimeout(go, 150); }
-      Audio_.play(L.parts?.[i] || [L.groups[i]], lessonTiming(L), {tone: L.tone || S().tone}).then(() => { if (hands && lesson === L && L.i === i && L.turn === k) headOn(L, 1800); });
+      Audio_.play(L.parts?.[i] || [L.groups[i]], lessonTiming(L), {tone: L.tone || S().tone}).then(ok => { if (hands && lesson === L && L.i === i && L.turn === k) ok ? headOn(L, S().headAfter * 1000) : go(); });      // cut off, for example by a phone call: again once the app is back
     };
     go();
   } },
-  clear: () => { const L = lesson; keyer?.reset(); L.typed = []; L.pats = []; L.live = ''; L.times = []; L.mark = keyLog.length; drawLesson(); },
+  clear: () => { const L = lesson; keyer?.reset(); L.typed = []; L.pats = []; L.live = ''; L.times = []; L.mark = keyLog.length; L.sep = 'new'; drawLesson(); },
   next: () => { if (lesson?.phase === 'review') { Audio_.stop(); lesson.i++; nextGroup(); } },
   again: () => { const L = lesson; if (L.kind === 'custom') custom[L.dir] = new Set(L.pool); if (L.kind === 'weak' && !Core.weak(db.stats[L.dir], Core.learned(L.order, L.lv)).length) return closeStage(); if (L.kind === 'conf' && !Core.confusions(db.stats[L.dir], Core.ALL, 2, 6).length) return closeStage(); startLesson(L.dir, L.kind); },
   drillmiss: () => { const L = lesson; custom[L.dir] = new Set(Object.keys(L.missed)); startLesson(L.dir, 'custom'); },
@@ -2769,7 +2775,7 @@ const ACT = {
     drawQso();
   },
   // Hear their last transmission again, as if you had sent AGN. It does not move the contact along.
-  qagn: () => { const q = qso; if (!q || q.busy || q.ending || !(q.held || q.lastSay)) return; if (q.held) { q.lastSay = q.held; q.held = null; } clearTimeout(q.timer); q.buf = ''; q.live = ''; q.key = null; keyer?.reset(); const again = q.sending && !!Audio_.cur; if (!again) q.air.push({who: 'me', t: 'AGN'}); partnerSends(q.lastSay, again); },
+  qagn: () => { const q = qso; if (!q || q.busy || q.ending || !(q.held || q.lastSay)) return; if (q.held) { q.lastSay = q.held; q.held = null; } clearTimeout(q.timer); q.buf = ''; q.sep = 'new'; q.live = ''; q.key = null; keyer?.reset(); const again = q.sending && !!Audio_.cur; if (!again) q.air.push({who: 'me', t: 'AGN'}); partnerSends(q.lastSay, again); },
   pilesize: d => { db.set.pileSize = +d.v; touch('set.pileSize'); save(); syncSoon(); const y = scrollY; render(); scrollTo(0, y); },
   adif: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([Core.adif(db.log, APP_VERSION)], {type: 'text/plain'})); a.download = 'cw-trainer-practice-log.adi'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
   logmore: () => { const y = scrollY; logAll = !logAll; render(); scrollTo(0, y); },
