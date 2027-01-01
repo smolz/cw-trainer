@@ -8,6 +8,7 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 
 | Version | Date | Main change |
 |---|---|---|
+| [1.4.2](#142) | In progress | Fixes from a review of 1.4.1 |
 | [1.4.1](#141) | Dec 31, 2026 | Fixes from a review of 1.4.0 |
 | [1.4.0](#140) | Dec 31, 2026 | Hands-free call signs, numbers, your own text, CWT and park-to-park contacts, practice time |
 | [1.3.2](#132) | Dec 31, 2026 | Fixes from a review of 1.3.1 |
@@ -51,6 +52,17 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 | [0.2.0](#020) | Dec 20, 2026 | AI partner through the server |
 | [0.1.1](#011) | Dec 20, 2026 | Sync settings and tablet layout |
 | [0.1.0](#010) | Dec 20, 2026 | First version |
+
+## 1.4.2
+
+In progress
+
+Small fixes from an outside review of 1.4.1.
+
+- **Park to park:** your partner now always asks for a park that is missing. Before, a report sent twice with a missed space before the state, such as `5NN 5NNTX`, could pass for one.
+- **Portable call signs:** with a call such as W1234/P in Settings, the call is no longer read as a report or a park.
+- **CWT:** the letters of a mistyped name or of a state are no longer taken for a member number.
+- **Your own text:** AR, SK, BK and BT without brackets are no longer explained as signals when they are sent as letters.
 
 ## 1.4.1
 

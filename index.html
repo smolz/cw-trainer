@@ -657,15 +657,16 @@ const Core = (() => {
     missing(t) {
       const m = this.me, near = s => !s || find(s, t).d <= (s.length > 3 ? 1 : 0);
       if (this.type === 'sst') return !near(m.name) ? 'NAME?' : !near(m.state) ? 'STATE?' : null;
-      if (this.type === 'cwt') {      // digits may be sent short, as T for 0 and N for 9
+      if (this.type === 'cwt') {      // digits may be sent short, as T for 0 and N for 9, but the letters of a name or a state are not digits
         const x = noCalls(t, m.call, this.p.call), at = (v, y = x) => find(v, y).d <= (v.length > 3 ? 1 : 0), n = m.cwtNum;
-        return m.name && !at(m.name) ? 'NAME?' : n ? (at(n) || at(n, noCalls(x, compact(m.name)).replace(/T/g, '0').replace(/N/g, '9')) ? null : 'NR?') : m.state && !at(m.state) ? 'STATE?' : null;
+        const cut = (this.said || []).map(w => /\d/.test(w) ? noCalls(w, compact(m.name)).match(/[\dTN]*$/)[0] : /^[TN]+$/.test(w) ? w : '').join('').replace(/T/g, '0').replace(/N/g, '9');
+        return m.name && !at(m.name) ? 'NAME?' : n ? (at(n) || at(n, cut) ? null : 'NR?') : m.state && !at(m.state) ? 'STATE?' : null;
       }
       if (this.type === 'p2p') {      // the digits of a park are not a signal report: US 1599, or cut as US 15NN. The words tell them apart, and next to other letters so do the digits around them.
-        const x = noCalls(t, m.call, this.p.call), words = this.said || [], one = /^(UR|RST|BK|R)*([345][1-9N][1-9N])+$/, after = /(UR|RST)([345][1-9N][1-9N])+/, loose = /(^|[^\dTN])([345][1-9N][1-9N])+(?![\dTN])/;
+        const x = noCalls(t, m.call, this.p.call), words = this.said || [], one = /^(UR|RST|BK|R)*([345][1-9N][1-9N])+$/, after = /(UR|RST)\s*([345][1-9N][1-9N])+/, loose = /(^|[^\dTN])([345][1-9N][1-9N])+(?![\dTN])/;
         if (!words.some(w => one.test(w)) && !after.test(x) && !loose.test(x)) return 'RST?';
-        const rest = words.filter(w => !one.test(w)).join('').replace(new RegExp(after, 'g'), ' ').replace(new RegExp(loose, 'g'), '$1 ');
-        return find(compact(this.myPark), x).d <= 1 || /[A-Z](?=[TN]*\d)[\dTN]{4,5}/.test(rest) ? null : 'PARK?';
+        const rest = words.map(w => one.test(w) ? '|' : w).join(' ').replace(new RegExp(after, 'g'), ' ').replace(new RegExp(loose, 'g'), '$1 ').replace(/(\d) (?=\d)/g, '$1');      // a park sent as US 12 34 is joined again
+        return find(compact(this.myPark), x).d <= 1 || /[A-Z]\s*(?=[TN]*\d)[\dTN]{4,5}/.test(rest) ? null : 'PARK?';
       }
       if (this.type === 'fd') return !/\d[A-F]/.test(t.split(m.call).join(' ').split(this.p.call).join(' ')) ? 'CL?' : !near(m.section) ? 'SEC?' : null;
       return !hasRst(t, m.call, this.p.call) ? 'RST?' : !this.youRun && !this.proper(t) ? 'PROPER R?' : null;
@@ -693,7 +694,7 @@ const Core = (() => {
         `FB ${m.name} <BT> TNX FER QSO 73 ES HPE CU AGN <SK> ${m.call} DE ${p.call} K`];
     }
     receive(raw) {
-      this.now = noCalls(raw.toUpperCase().replace(/[^A-Z0-9\s]/g, ' '), this.p.call, this.me.call).split(/\s+/).filter(Boolean);
+      this.now = noCalls(raw.toUpperCase(), this.p.call, this.me.call).replace(/[^A-Z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
       const r = this.step(stem(compact(raw)), signs(raw, this.p.call, this.me.call));
       if (r.say && !/\?$/.test(r.say)) this.last = r.say;
       if (r.done) this.done = true;
@@ -905,12 +906,14 @@ const Core = (() => {
     TNX: 'thanks', TKS: 'thanks', RST: 'signal report', NR: 'number', REF: 'summit reference', OP: 'operator', CL: 'class', SEC: 'section', EFHW: 'end-fed half-wave', CALL: 'call', AGN: 'again', NICE: 'nice', GUD: 'good', YRS: 'years', VY: 'very',
     CQ: 'calling any station', K: '. over.', BK: '. back to you.', BT: '.', AR: '. end of message.', SK: '. end of contact.', R: 'received.', TU: '. thank you.', FB: '. great,', GM: '. good morning.', GA: '. good afternoon.', GE: '. good evening.', QRS: '. please send slower.'};
   const ASKS = {RST: 'What is my signal report?', NAME: 'What is your name?', STATE: 'What is your state?', QTH: 'Where are you?', CL: 'What is your class?', SEC: 'What is your section?', NR: 'What is your number?', PARK: 'What is your park?', AGN: 'Please send that again.', QRL: 'Is this frequency in use?', HW: 'How do you copy me?', CPY: 'How do you copy me?'};
-  function plain(text) {
+  // letters: AR, SK, BK and BT without brackets are two letters, as in your own text, and not the signals
+  function plain(text, letters = false) {
     const raw = tokenize(text), w = raw.map(x => x.join('')), out = [], num = x => /^[1-5][1-9N][1-9N]$/.test(x || ''); let after = -1;      // after: the word that follows a park
     const park = i => /^(?!NR|IC|FT|TS|DE|BK|BT|UR|HR|ES|K$|W$)[A-Z]{1,2}$/.test(w[i] || '') && /^\d{4,5}$/.test(w[i + 1] || '');      // US 1482, but not IC 7300
     for (let i = 0; i < w.length; i++) {
       const a = w[i], b = w[i + 1], c = w[i + 2], prev = w[i - 1];
-      if (a === 'E' && b === 'E') { out.push('. Goodbye (dit dit).'); i++; }
+      if (letters && raw[i].length > 1 && PROSIGNS.includes(a)) out.push(a === 'AR' && (num(prev) || after === i) ? '. I am in AR (Arkansas)' : a);
+      else if (a === 'E' && b === 'E') { out.push('. Goodbye (dit dit).'); i++; }
       else if (a === 'EE') out.push('. Goodbye (dit dit).');
       else if (a === 'EN') { out.push('received, with a proper roger.'); if (b === 'EN') i++; }
       else if (a === 'PROPER' && /^R\?$/.test(b || '')) { out.push('. Please send a proper roger (EN EN).'); i++; }
@@ -1649,7 +1652,7 @@ const setChars = cs => cs.map(c => Core.PROSIGNS.includes(c) ? `<span style="tex
 let tab = 'rx', custom = {rx: null, tx: null}, qsoSetup = {type: 'pota', youRun: false}, lesson = null, qso = null, note = '';
 
 /* ---------- help ---------- */
-const APP_VERSION = '1.4.1';      // shown at the bottom of Settings; raise it for each release
+const APP_VERSION = '1.4.2-beta.1';      // shown at the bottom of Settings; raise it for each release
 if (APP_VERSION.includes('beta')) { document.title = 'CW Trainer beta'; document.querySelector('meta[name=apple-mobile-web-app-title]').content = document.title; }      // the name under the icon on an iPhone or iPad
 let backTo = 'rx', helpAt = '';
 // What the browser says about the sound, for finding out why there is none
@@ -2156,7 +2159,7 @@ function sayNow(text, done, volume = 1) {
 // What an item means, shown with the answer: abbreviations in words, cut numbers as digits
 function itemMeans(L, i) {
   const x = L.items[i] || ''; if (L.kind === 'nums') return L.means[i] === x ? '' : L.means[i];
-  if (L.kind === 'text') { if (Core.PROSIGNS.includes(x)) return ''; const m = Core.plain(x), flat = t => t.toLowerCase().replace(/[^a-z0-9]/g, ''); return flat(m) === flat(x) ? '' : m; }
+  if (L.kind === 'text') { const m = Core.plain(x, true), flat = t => t.toLowerCase().replace(/[^a-z0-9]/g, ''); return flat(m) === flat(x) ? '' : m; }
   return Core.wordMeans(L.set, x);
 }
 async function speakAnswer(L, i, still) {
@@ -2748,7 +2751,7 @@ const ACT = {
     const hands = handsFree(L), i = L.i, k = hands ? L.turn = (L.turn || 0) + 1 : 0; if (hands) drawLesson();
     const go = () => {      // hands-free waits for the iPad's volume to come back, and moves on only when this was heard
       if (hands) { if (lesson !== L || L.i !== i || L.turn !== k) return; if (hushed() || L.paused || L.ending || away()) return void setTimeout(go, 150); }
-      Audio_.play(L.parts?.[i] || [L.groups[i]], lessonTiming(L), {tone: L.tone || S().tone}).then(ok => { if (hands && lesson === L && L.i === i && L.turn === k) ok ? headOn(L, S().headAfter * 1000) : go(); });      // cut off, for example by a phone call: again once the app is back
+      Audio_.play(L.parts?.[i] || [L.groups[i]], lessonTiming(L), {tone: L.tone || S().tone}).then(ok => { if (hands && lesson === L && L.i === i && L.turn === k) ok ? headOn(L, S().headAfter * 1000) : setTimeout(go, 150); });      // cut off, for example by a phone call: again once the app is back
     };
     go();
   } },
