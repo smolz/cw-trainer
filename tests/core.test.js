@@ -20,9 +20,49 @@ function rig(cfg) { let now = 0, id = 1; const q = new Map(), out = [], el = [];
 const cfg = (type, wpm = 20) => ({type, wpm, charGapDits: 2, wordGapDits: 5});   // dit = 60 ms
 T('iambic A squeeze released in 3rd element gives R', () => { const r = rig(cfg('iambicA')); r.k.press('.'); r.run(10); r.k.press('-'); r.run(400); r.k.release('.'); r.k.release('-'); r.run(2000); assert.equal(r.out[0], 'R'); });
 T('iambic B adds one opposite element', () => { const r = rig(cfg('iambicB')); r.k.press('.'); r.run(10); r.k.press('-'); r.run(400); r.k.release('.'); r.k.release('-'); r.run(2000); assert.equal(r.el.map(e => e[0]).join(''), '.-.-'); });
+T('Ultimatic: a squeeze repeats the last paddle, then goes back to the one still held', () => {
+  const go = ev => { const r = rig(cfg('ultimatic')); for (const [t, f, e] of ev) { r.run(t); r.k[f](e); } r.run(4000); return r.el.map(e => e[0]).join(''); };      // dit = 60 ms: a dit and its gap take 120, a dah 240
+  assert.equal(go([[0, 'press', '.'], [150, 'press', '-'], [500, 'release', '-'], [980, 'release', '.']]), '..--...');
+  assert.equal(go([[0, 'press', '-'], [100, 'press', '.'], [500, 'release', '.'], [700, 'release', '-']]), '-...-');
+  assert.equal(go([[0, 'press', '-'], [50, 'release', '-'], [100, 'press', '.'], [130, 'release', '.']]), '-.');      // a tap during an element is remembered
+  assert.equal(go([[0, 'press', '.'], [300, 'release', '.']]), '...'); assert.equal(go([[0, 'press', '-'], [30, 'release', '-']]), '-');
+  assert.equal(go([[0, 'press', '-'], [100, 'press', '.'], [300, 'release', '-'], [308, 'press', '-'], [600, 'release', '.'], [600, 'release', '-']]), '-....');      // chatter on the held paddle is not a new press
+});
+T('My station: only phrases it has the details for, all sendable', () => {
+  assert.deepEqual(C.stationPhrases({}), []); assert.deepEqual(C.stationPhrases({name: 'SAM'}), []); assert.equal(C.stationPhrases({call: 'w9xyz'}).length, 5);
+  const me = {call: 'W9XYZ', name: 'Sam', state: 'OR', qth: 'Mt. Hood', class: '1D', section: 'OR', number: '123T', bkg: '45', park: 'US-1234', cwtNum: '1842'}, all = C.stationPhrases(me);
+  assert(all.includes('POTA US 1234 US 1234') && all.includes('SAM 1842') && all.includes('QTH MT. HOOD OR') && all.includes('EN EN UR 599 OR BKG 45'), all.join('|'));
+  for (const t of all) assert.equal(C.tokenize(t).map(w => w.join('')).join(' '), t); assert(!all.some(t => /undefined|null|  /.test(t)));
+  assert.equal(C.makeWords('station', 20, null, rng, {call: 'W9XYZ'}).length, 20); assert.deepEqual(C.makeWords('station', 5, new Set('KM'), rng, me), []); assert.deepEqual(C.makeWords('station', 5, null, rng, {}), []);
+});
+T('numbers: every kind can be sent, and only digits are ever cut', () => {
+  const seen = new Set();
+  for (const kind of Object.keys(C.NUMSETS)) for (const cut of [false, true]) for (const x of C.makeNumbers(kind, cut, 400, rng)) {
+    assert.equal(x.text.length, x.means.length); assert.equal(C.tokenize(x.text).map(w => w.join('')).join(' '), x.text); if (!cut) assert.equal(x.text, x.means);
+    [...x.text].forEach((c, i) => { if (c !== x.means[i]) { assert.equal({N: '9', T: '0', A: '1', E: '5'}[c], x.means[i]); seen.add(c); } });
+    if (kind === 'pota' || kind === 'grid') assert.equal(x.text, x.means); if (kind === 'grid') assert(/^[A-R]{2}\d\d([A-X]{2})?$/.test(x.text), x.text);
+    const clips = new Set(C.allClips()); for (const p of C.spoken(x.means)) assert(clips.has(p), `${x.means}: ${p}`);
+  }
+  assert.deepEqual([...seen].sort(), ['A', 'E', 'N', 'T']);
+});
+T('a cut number is right as sent and as its digit, but a letter is not', () => {
+  const ok = (sent, means, typed) => { const g = [...sent.replace(/ /g, '')], m = [...means.replace(/ /g, '')], t = [...typed]; return C.align(g, t, (i, j) => g[i] === t[j] || m[i] !== g[i] && m[i] === t[j]).res.map(r => +r.ok).join(''); };
+  for (const t of ['599042', '5NN042', '5NNT42', '59NT42']) assert.equal(ok('5NN T42', '599 042', t), '111111', t);
+  assert.equal(ok('5NN T42', '599 042', '5NN742'), '111011'); assert.equal(ok('CN84', 'CN84', 'C984'), '1011'); assert.equal(ok('5NN T42', '599 042', '59T42').split('0').length, 2);
+});
+T('your own text', () => {
+  assert.deepEqual(C.parseCustom('cq pota de w9xyz\n\n  tnx fer call \r\nDon\u2019t'), ['CQ POTA DE W9XYZ', 'TNX FER CALL', 'DONT']); assert.deepEqual(C.parseCustom('cq pota\nde', false), ['CQ', 'POTA', 'DE']);
+  assert.deepEqual(C.parseCustom('ur 599 = name sam <SK>\nUS-1234 +'), ['UR 599 <BT> NAME SAM <SK>', 'US 1234 <AR>']); assert.deepEqual(C.parseCustom(' \n \u00e9\u00e9 <script> \n'), ['SCRIPT']); assert.deepEqual(C.parseCustom(''), []); assert.deepEqual(C.parseCustom(null), []);
+  const long = C.parseCustom('WORD '.repeat(400)); assert(long.every(x => x.length <= 40) && long.join(' ').split(' ').length === 400); assert.equal(C.parseCustom('A\n'.repeat(900)).length, 200); assert.equal(C.parseCustom('X'.repeat(90)).length, 1);
+  assert.deepEqual(C.spokenText('TNX SAM W9XYZ'), null); const ok = C.spokenText('TNX BOB W9'), clips = new Set(C.allClips()); assert(ok && ok.every(x => clips.has(x)) && ok.slice(-2).join('') === 'W9', String(ok));
+});
+T('the pause before another group is not part of the rhythm', () => {
+  const E = []; let t = 0; for (let g = 0; g < 6; g++) { t += 1500; for (let c = 0; c < 3; c++) { if (c) t += 180; for (let i = 0; i < 2; i++) { E.push({e: '.', t, d: 60, sep: i ? 'el' : c ? 'ch' : 'new'}); t += 60 + (i ? 0 : 60); } } }
+  const f = C.fistStats(E); assert(Math.abs(f.chGap - 3) < .05); assert.equal(f.wdGap, null); assert.equal(f.apart, false);
+});
 T('element spacing is exactly one dit', () => { const r = rig(cfg('iambicA')); r.k.press('.'); r.run(500); r.k.release('.'); r.run(2000); for (let i = 1; i < r.el.length; i++) assert.equal(r.el[i][1] - r.el[i-1][1], 120); });
 T('single paddle taps with dot memory: N', () => { const r = rig(cfg('iambicA')); r.k.press('-'); r.run(50); r.k.release('-'); r.run(100); r.k.press('.'); r.run(130); r.k.release('.'); r.run(2000); assert.equal(r.out[0], 'N'); });
-T('contact chatter never adds or drops an element, any character, modes A and B, 10-35 wpm', () => { let k = 0; for (const type of ['iambicA', 'iambicB']) for (const wpm of [10, 15, 18, 25, 35]) for (const c of Object.keys(C.MORSE)) for (const at of ['press', 'release', 'both']) { const r = rig(cfg(type, wpm)), d = 1200 / wpm; let t = 0;
+T('contact chatter never adds or drops an element, any character, every paddle mode, 10-35 wpm', () => { let k = 0; for (const type of ['iambicA', 'iambicB', 'ultimatic']) for (const wpm of [10, 15, 18, 25, 35]) for (const c of Object.keys(C.MORSE)) for (const at of ['press', 'release', 'both']) { const r = rig(cfg(type, wpm)), d = 1200 / wpm; let t = 0;
   for (const e of C.MORSE[c]) { const len = e === '.' ? d : 3 * d, hold = Math.max(24, len * .7); const ev = [[t, 'press']]; if (at !== 'release') ev.push([t + 3, 'release'], [t + 6, 'press']); ev.push([t + hold, 'release']); if (at !== 'press') ev.push([t + hold + 3, 'press'], [t + hold + 7, 'release']);
     for (const [x, a] of ev) { r.run(x); r.k[a](e); } t += len + d + 1; } r.run(t + 3000); assert.equal(r.out[0], c, `${type} ${wpm} ${c} ${at}`); k++; } console.log('  ', k, 'cases'); });
 T('a real second tap still counts: I from two quick dit taps', () => { const r = rig(cfg('iambicA')); r.k.press('.'); r.run(20); r.k.release('.'); r.run(50); r.k.press('.'); r.run(75); r.k.release('.'); r.run(2000); assert.equal(r.out[0], 'I'); });
@@ -161,6 +201,65 @@ T('mergeDoc preserves unknown top-level keys commutatively and ignores unsafe ke
   const mb = M(base, bad);
   assert(!Object.prototype.hasOwnProperty.call(mb, 'constructor'));
   assert.equal(({}).polluted, undefined);
+});
+
+// ---- 1.4 step 3: CWT, park to park, and what was sent in a contact
+const until = (type, run, mine, phase) => { const q = new C.Qso(type, run, {...me, ...mine}, rng); for (let i = 0; i < 6 && q.phase !== phase; i++) q.receive(q.suggest()); return q; };
+T('CWT and park to park: made-up details', () => {
+  let num = 0; for (let i = 0; i < 2000; i++) { const a = new C.Qso('cwt', false, me, rng).p, b = new C.Qso('p2p', false, me, rng).p; if (/^\d+$/.test(a.cwt)) { num++; assert(/^\d{3,4}$/.test(a.cwt) && !/^[1-5][1-9][1-9]$/.test(a.cwt), a.cwt); } else assert.equal(a.cwt, a.state); assert(/^US \d{4}$/.test(b.park), b.park); }
+  assert(num > 1400 && num < 1600, String(num));
+});
+T('CWT: your number or your state, and what they ask for', () => {
+  let q = until('cwt', false, {cwtNum: '1092'}, 'ex'); assert.equal(q.suggest(), 'SAM 1092'); assert.equal(q.receive('SAM').say, 'NR?'); assert.equal(q.suggest('NR?'), '1092'); assert(/^TU/.test(q.receive('1092').say));
+  q = until('cwt', false, {cwtNum: '1092'}, 'ex'); assert(/^TU/.test(q.receive('SAM 1TN2').say), 'cut numbers');
+  q = until('cwt', false, {}, 'ex'); assert.equal(q.receive('SAM').say, 'STATE?'); assert.equal(q.suggest('STATE?'), 'OR OR'); assert(/^TU/.test(q.receive('OR').say));
+  q = until('cwt', false, {}, 'ex'); assert.equal(q.receive('OR').say, 'NAME?');
+  for (const ask of ['NR?', 'STATE?', 'QTH?', 'CWT?']) { q = until('cwt', false, {}, 'ex'); assert.equal(q.receive(ask).say, `${q.p.cwt} ${q.p.cwt}`, ask); } q = until('cwt', false, {}, 'ex'); assert.equal(q.receive('NAME?').say, `${q.p.name} ${q.p.name}`); assert.equal(q.receive('AGN').say, `${q.p.name} ${q.p.name}`);
+});
+T('park to park: report and park, sent in any usual way', () => {
+  for (const [sent, say] of [['UR 5NN US 0001 OR', null], ['UR 599 599 US 4599', null], ['BK UR 5NN 5NN CA 0182 CA 0182 ON', null], ['R 5NN US TTT1 OR', null], ['UR599599US1234OR', null], ['GM UR 5NN K 1234 OR', null],
+    ['US 1599 OR', 'RST?'], ['UR 5NN 5NN OR', 'PARK?'], ['UR 599 599 OR', 'PARK?'], ['R TU', 'RST?']]) { const q = until('p2p', false, {}, 'ex'), r = q.receive(sent).say; say ? assert.equal(r, say, sent) : assert(/TU 73/.test(r), sent + ' -> ' + r); }
+  let q = until('p2p', false, {park: 'ca-0182'}, 'ex'); assert.equal(q.suggest(), '<BK> R UR 5NN CA 0182 OR <BK>'); assert.equal(q.receive('UR 5NN').say, 'PARK?'); assert.equal(q.suggest('PARK?'), 'CA 0182 CA 0182'); assert(/TU 73/.test(q.receive('CA 0182').say));
+  for (const ask of ['PARK?', 'REF?', 'PARK AGN']) { q = until('p2p', false, {}, 'ex'); assert.equal(q.receive(ask).say, `${q.p.park} ${q.p.park}`, ask); }
+  q = new C.Qso('p2p', false, me, rng); assert.equal(q.receive('P2P').say, '?'); assert.equal(q.receive('P2P W9XY').say, 'W9XY?'); assert(q.receive('P2P W9XYZ W9XYZ').say.includes(q.p.park));
+  q = new C.Qso('p2p', false, {...me, call: 'W2PP'}, rng); assert(q.receive('P2P W2PP').say.includes(q.p.park)); q = new C.Qso('p2p', true, me, rng); q.receive('CQ POTA DE W9XYZ'); assert.equal(q.idle(), 'P2P ' + q.p.call);
+  assert.equal(new C.Qso('p2p', true, {...me, park: 'US-1234, US-5678'}, rng).me.park, 'US 1234');
+});
+T('NR? without a number in the contact is only a repeat', () => { for (const t of ['pota', 'sota', 'sst']) { const q = until(t, false, {}, 'ex'), last = q.last; assert.equal(q.receive('NR?').say, last, t); } const q = until('skcc', false, {}, 'ex'); assert.equal(q.receive('NR?').say, `NR ${q.p.number} ${q.p.number}`); });
+T('parks and numbers in the log, the file and plain English', () => {
+  for (const x of ['US-1482', 'US 1482', 'us1482']) assert(C.logOk('park', x, {park: 'US 1482'}), x); assert(!C.logOk('park', 'US 1483', {park: 'US 1482'}));
+  const f = C.adif([{t: 1e12, c: 'K7ABC', k: 'p2p', f: {rst: '5NN', park: 'us 1482', state: 'OR'}, n: 4, of: 4, me: 'W9XYZ'}, {t: 1e12, c: 'K7ABC', k: 'cwt', f: {name: 'BOB', cwt: '1842'}, n: 3, of: 3, me: 'W9XYZ'}, {t: 1e12, c: 'K7ABC', k: 'cwt', f: {name: 'SUE', cwt: 'WA'}, n: 3, of: 3, me: 'W9XYZ'}], 'x').split('<EOR>');
+  assert(f[0].includes('<SIG:4>POTA <SIG_INFO:7>US-1482 ') && f[1].includes(', CWops 1842. Copied') && !f[1].includes('<STATE') && f[2].includes('<STATE:2>WA ') && !f[2].includes('CWops 1'), f.join('\n')); for (const m of f.join('').matchAll(/<(\w+):(\d+)>([^<]*?) (?=<|$)/g)) assert.equal(m[3].length, +m[2], m[0]);
+  assert.equal(C.plain('W9XYZ GM UR 5NN 5NN US 1482 US 1482 OR <BK>'), 'W9XYZ. Good morning. Your signal report is 599. Park US-1482. I am in OR. Back to you.'); assert(/I am in GA \(Georgia\)/.test(C.plain('UR 5NN US 1482 GA')), C.plain('UR 5NN US 1482 GA'));
+  assert.equal(C.plain('P2P K7ABC'), 'Park to park, K7ABC'); assert.equal(C.plain('PARK?'), 'What is your park?'); assert(!/Park/.test(C.plain('RIG HR IC 7300 ES FT 8910 NR 12345'))); assert(C.codesIn('CQ CWT DE K7ABC').some(c => c[0] === 'CWT') && C.codesIn('P2P K7ABC').some(c => c[0] === 'P2P') && C.codesIn('PARK?').some(c => c[0] === 'PARK?'));
+});
+T('an AI partner may not change a park or a number', () => {
+  let q = new C.Qso('p2p', false, {...me, park: 'US-0777'}, rng); q.p.park = 'US 1482'; q.p.rst = '5NN'; const ok = t => C.aiOk(q, t);
+  assert(ok('W9XYZ GM UR 599 599 US 1482 US 1482 OR <BK>') && ok('R R US 0777 TU 73') && ok('US 1482 US 1482')); assert(!ok('UR 599 599 US 1842') && !ok('UR 559 559 US 1482'));
+  q = new C.Qso('cwt', false, {...me, cwtNum: '559'}, rng); q.p.cwt = '1842'; assert(ok('W9XYZ BOB 1842') && ok('R 559 559 TU 73') && !ok('W9XYZ BOB 1482')); for (const t of ['cwt', 'p2p']) { q = new C.Qso(t, false, me, rng); const p = C.aiPrompt(q); assert(!/undefined/.test(p) && p.includes(t === 'cwt' ? `CWops number or state ${q.p.cwt}` : `park reference ${q.p.park}`), p); }
+});
+T('the log keeps what was sent for the newest 50, whatever the order of syncing', () => {
+  const e = (i, x = {}) => ({id: 'a' + i, t: i, c: 'K7ABC', tr: {call: 'K7ABC'}, air: [[0, 'CQ']], ...x}), A = Array.from({length: 60}, (_, i) => e(i)), B = Array.from({length: 40}, (_, i) => e(i + 40.5)), one = C.mergeLog(A, B), two = C.mergeLog(C.mergeLog(B), C.mergeLog(A));
+  assert.deepEqual(one, two); assert.deepEqual(C.mergeLog(one, one), one); assert.equal(one.length, 100); assert.equal(one.filter(x => x.air).length, 50); assert(one.slice(-50).every(x => x.air && x.tr)); assert(!('air' in one[0]) && one[0].c === 'K7ABC');
+  const bare = {id: 'a59', t: 59, c: 'K7ABC'}; assert.deepEqual(C.mergeLog([bare], A), C.mergeLog(A, [bare]));
+  const t = C.talk(Array.from({length: 40}, (_, i) => ({who: i % 2 ? 'me' : 'them', t: 'T' + i}))); assert.equal(t.length, 24); assert.deepEqual(t[23], [1, 'T39']); const long = C.talk(Array.from({length: 20}, () => ({who: 'them', t: 'X'.repeat(200)}))); assert.equal(long.length, 7);
+  assert(C.goodTalk(e(1)) && C.goodTalk({}) && !C.goodTalk({air: 'x'}) && !C.goodTalk({air: [[1, 5]]}) && !C.goodTalk({tr: {call: 5}}) && !C.goodTalk({tr: []}));
+});
+
+// ---- 1.4 step 4: practice time
+T('practice time: merging in any order, nothing counted twice, 90 days kept', () => {
+  const day = i => new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), make = (dev, from, n) => Object.fromEntries(Array.from({length: n}, (_, i) => [day(from + i), {[dev]: [Math.floor(rng() * 999), i]}]));
+  const a = make('aa', 0, 70), b = make('bb', 40, 70), c = {...make('aa', 60, 40)}, m = C.mergePractice, all = m(m(a, b), c);
+  assert.deepEqual(m(a, m(b, c)), all); assert.deepEqual(m(m(c, b), a), all); assert.deepEqual(m(all, all), all); assert.deepEqual(m(all), all); assert.equal(Object.keys(all).length, 90); assert.equal(Object.keys(all).at(-1), day(109)); assert.equal(Object.keys(all)[0], day(20));
+  assert.deepEqual(m({'2026-01-01': {aa: [10, 5], bb: [1, 1]}}, {'2026-01-01': {aa: [12, 4]}}), {'2026-01-01': {aa: [12, 5], bb: [1, 1]}}); assert.deepEqual(m({'2026-01-01': {}}, {'2026-01-01': {constructor: [3, 1]}})['2026-01-01'].constructor, [3, 1]);
+  const doc = (epoch, practice) => ({epoch, stats: {rx: {}, tx: {}}, best: {rx: {}, tx: {}}, latest: {}, ...(practice ? {practice} : {})}), P = {'2026-01-01': {aa: [60, 2]}};
+  assert.deepEqual(C.mergeDoc(doc(1, P), doc(1)).practice, P); assert.deepEqual(C.mergeDoc(doc(1), doc(1, P)).practice, P); assert(!('practice' in C.mergeDoc(doc(1), doc(1)))); for (const [x, y] of [[doc(1, P), doc(2, {})], [doc(2, {}), doc(1, P)], [doc(2), doc(1, P)]]) assert.deepEqual(C.mergeDoc(x, y).practice, {}, 'erased');
+});
+T('practice time: today, the week and the streak', () => {
+  const sum = (p, t = '2027-03-02') => C.practiceSum(p, t), d = (...x) => ({a: [x[0], 1], b: [x[1] || 0, 2]});
+  assert.deepEqual(sum({}).today, [0, 0]); assert.equal(sum({}).streak, 0); assert.equal(sum(undefined).list.length, 30); assert.equal(sum({}).list[29][0], '2027-03-02'); assert.equal(sum({}).list[0][0], '2027-02-01');
+  let p = {'2027-03-02': d(40, 30), '2027-03-01': d(600), '2027-02-28': d(60), '2027-02-27': d(59), '2027-02-26': d(900)}, r = sum(p); assert.deepEqual(r.today, [70, 3]); assert.equal(r.streak, 3, 'across the end of a month'); assert.deepEqual(r.week, [70 + 600 + 60 + 59 + 900, 4]);
+  p['2027-03-02'] = d(20); assert.equal(sum(p).streak, 2, 'today is not over yet'); delete p['2027-03-01']; assert.equal(sum(p).streak, 0); assert.equal(C.practiceSum({'2026-12-31': d(99), '2027-01-01': d(99)}, '2027-01-01').streak, 2, 'across new year');
 });
 
 console.log(n, 'tests passed');

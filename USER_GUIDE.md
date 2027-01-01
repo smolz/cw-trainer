@@ -1,6 +1,6 @@
 # CW Trainer user guide
 
-For version 1.3.2. The same subjects are covered more briefly under **Help** in the app.
+For version 1.4.0. The same subjects are covered more briefly under **Help** in the app.
 
 **Contents**
 
@@ -96,7 +96,7 @@ The bars at the top stand for the groups. A taller bar is a longer group, green 
 
 The sliders change volume, noise, letter speed and spacing. A speed change starts with the next group, or when you tap Play again.
 
-**With a keyboard:** Space for missed one, Enter for done or next, ← to play again, ↓ to show the code, Esc to stop. For prosigns: `=` BT, `+` AR, `*` SK, `&` BK.
+**With a keyboard:** Space for missed one, Enter for done or next, ← to play again, ↓ to show the code, Esc to stop. After a mistake, P or Space stops the countdown. In a hands-free lesson, P pauses and goes on. For prosigns: `=` BT, `+` AR, `*` SK, `&` BK.
 
 **Esc** also stops a QSO, and closes free sending and the paddle test. Where the button would ask first, so does Esc; press it again to keep going.
 
@@ -135,11 +135,20 @@ On the Receive page, below the levels, pick one of three sets. The Send page has
 
 **Only characters I've learned** is on to begin with, so there may be few words at the first levels.
 
+The screen stays on while a hands-free lesson runs, if the browser allows it. **Time to check** sets how long each answer stays, from 1 to 5 seconds.
+
+If you have tried more than one recorded voice, the others stay saved. **Remove** under the Voice list deletes all but the chosen one.
+
 Typed answers count toward each character's results. Head copy keeps a score for the lesson only. Neither one passes a level.
 
 ### Speed ladder
 
 Turn on **Speed ladder** for typed words or for call signs. The lesson starts at your character speed, goes up 1 wpm after two right in a row, and down 1 after a miss. A group you got right with Show code changes nothing, but the count of two starts again. The score screen shows the fastest speed you copied, and your best so far. Your speed settings do not change.
+
+If your spacing is slower than your letters, you can choose what the ladder raises:
+
+- **Letters and spacing** raises both together.
+- **Close the spacing gap** keeps the letters at your speed and raises only the spacing. Once there is no gap left, both go up. The top of the lesson shows both, such as 18/12 wpm, and it has a best of its own.
 
 ## 6. Call signs
 
@@ -149,9 +158,29 @@ Scroll down the Receive page to **Call signs**. Pick one or more countries, or u
 
 - Busier countries come up more often.
 - **Sometimes add /P, /M, /QRP or /7** adds endings heard from portable, mobile and low-power stations.
+- **Head copy** works as it does for [words](#5-words-and-exchanges), with the same hands-free pause and voice. The voice spells each call sign.
 - **Only characters I've learned** leaves out anything you have not reached. Every call sign needs a number, so this starts working once you have learned one.
 
 The calls are made up; any match with a real station is chance. Your answers count toward each character's results, but not toward passing a level.
+
+### Numbers and references
+
+![Numbers and references on the Receive page, with cut numbers on](docs/images/numbers.png)
+
+Below the call signs. Pick what to copy:
+
+| Kind | Examples |
+|---|---|
+| **Serial numbers** | 042, NR 108, 599 042 |
+| **Reports and power** | 579, 100 W, 72 F |
+| **Parks and summits** | US 1234, W7O/NC 048 (sent without the hyphen) |
+| **Grid squares** | DM79, FN31PR |
+
+**Cut numbers** sends some digits short, as in contests: N for 9, T for 0, and sometimes A for 1 and E for 5. You can type what was sent or the digit it stands for. References and grid squares are never cut.
+
+### Your own text
+
+**Practice your own text** is at the bottom of the Receive and Send pages. Type or paste words or phrases, one on each line, and choose **Line by line** or **Word by word**. Long lines are split. `=` means BT, `+` AR, `*` SK and `&` BK, and characters that have no Morse code are left out. The text is kept on this device only.
 
 ## 7. Sending
 
@@ -167,7 +196,7 @@ Those adapters act as a keyboard: left Ctrl is dit and right Ctrl is dah. The `[
 
 **Speed** is how fast the paddles make dits and dahs. **Spacing** decides how long a pause ends a letter or a word. Set it lower than the speed if letters get split while you think. Both are separate from the receiving speeds.
 
-**Words and exchanges** on the Send page gives you abbreviations, words and phrases to send. You do not have to leave exact gaps between the words.
+**Words and exchanges** on the Send page gives you abbreviations, words and phrases to send. You do not have to leave exact gaps between the words. **My station** makes phrases from your details in Settings, such as your call sign, name, state and park, so you practice what you send in every contact.
 
 **Free sending** on the Send page decodes anything you send, with no lesson.
 
@@ -186,7 +215,9 @@ After a few characters, free sending and the paddle test show how evenly you sen
 
 Standard gaps are 3 dits between letters and 7 between words. If your sending spacing is lower than your speed, the aim is a range, from the standard gap up to the one for that spacing.
 
-The app finds the word gaps by comparing your gaps with each other, over your last 60 dits and dahs. If your letters are so far apart that they would be read as separate words, it says so. In **Test a paddle**, a line between two letters marks a gap that was read as a new word.
+The app finds the word gaps by comparing your gaps with each other, over your last 60 dits and dahs. If your letters are so far apart that they would be read as separate words, it says so. The same line is shown at the end of a sending lesson and of a practice QSO, once you have sent enough. The pauses between groups and between turns are left out.
+
+In **Test a paddle**, a line between two letters marks a gap that was read as a new word.
 
 Gaps are counted in dits. The number to aim for follows your sending spacing, so it is higher when the spacing is slower than the speed.
 
@@ -200,6 +231,7 @@ If your keyboard has no right Ctrl, choose other keys in Settings, under Sending
 |---|---|
 | **Iambic A** | A squeeze alternates, and stops when you let go. |
 | **Iambic B** | As A, but adds one more element after you let go of a squeeze. |
+| **Ultimatic** | A squeeze repeats the paddle you pressed last. Let go of that one while still holding the other, and it goes back to the other. |
 | **Straight key** | You time each dit and dah yourself. |
 
 ### If you get extra dits or dahs
@@ -218,8 +250,10 @@ Add your call sign, name and state in Settings first. Then choose a kind of cont
 | Kind | What you exchange |
 |---|---|
 | **POTA** | Signal report and state |
+| **POTA park to park** | Report, park reference and state. Call them with `P2P` and your call |
 | **SOTA** | Signal report and summit reference |
 | **Slow speed contest** | Name and state, like the K1USN SST |
+| **CWT** | Name, and CWops number or state |
 | **Field Day** | Class and section |
 | **SKCC** | Report, state, name and number |
 | **Brass Knuckle Gang** | Report, state, BKG number and a proper roger (EN EN) |
@@ -238,10 +272,12 @@ Add your call sign, name and state in Settings first. Then choose a kind of cont
 **Real procedure works.** For example:
 
 - `AGN` or `?` asks for a repeat.
-- `STATE?` or `NAME?` asks for one item.
+- `STATE?`, `PARK?`, `NR?` or `NAME?` asks for one item.
 - `QRS` slows them down.
 
 If they send part of your call and a question mark, send your call again. The stations are made up.
+
+**Your park and CWops number** are in Settings, under Your station. Both are optional: without them, the hints use the park US 0001, and your state in a CWT. In the log, you can type a park with or without the hyphen.
 
 ### Contest pileup
 
@@ -258,7 +294,11 @@ If one character of a call is wrong, that station sends its call again to correc
 
 ### Practice log
 
+![The practice log, with one contact open](docs/images/practice-log.png)
+
 The QSO page keeps your last 1,000 finished contacts. The score is from the first time you checked, before the answers were shown.
+
+**Tap a contact** to see which answers were right and what each of you sent. The newest 50 contacts keep that, and a long chat keeps only its last part. Contacts logged before version 1.4 do not have it.
 
 **Export ADIF** saves a file that logging programs can read. **The stations are made up, so do not upload the file to LoTW, eQSL, QRZ or POTA.** It has no band or frequency, so some programs may ask for one.
 
@@ -274,6 +314,7 @@ Set these on the QSO page before you start, or in Settings. **Listen** plays a s
 | **Other stations (QRM)** | One, two or three stations near your frequency. |
 | **Fading (QSB)** | The other station fades down and back up. Deep fading can drop below the noise. |
 | **Their sending** | **Machine** is perfectly even. **Human** and **Straight key** are uneven, as from a real operator. |
+| **Slightly off your pitch** | In a QSO, each station lands 20 to 60 Hz above or below your tone, and stays there for the whole contact. On unless you turn it off. |
 | **Static crashes (QRN)** | Bursts of static that can hide a dit. |
 
 **S/N** is the signal-to-noise ratio: how far the station is above the noise, in dB, as heard through a 400 Hz filter. 20 dB is easy copy. At 0 dB they are equally strong. It counts the noise slider only, not static crashes, fading or other stations.
@@ -282,7 +323,20 @@ QSOs always use what you set here. Receiving lessons use QRM, QSB, QRN and Their
 
 ## 9. Progress and weak characters
 
-![The Progress page, with weak characters outlined in red](docs/images/progress.png)
+![The Progress page, with practice time at the top and weak characters outlined in red](docs/images/progress.png)
+
+### Practice time
+
+The top of the page shows your practice time today, over the last 7 days, and on each of the last 30 days.
+
+- **What counts:** lessons, QSOs, free sending and the paddle test. The clock runs while something plays and for up to 30 seconds after your last key or tap. It stops during **Pause**, on score screens, and while the app is out of sight.
+- **Streak:** days in a row with at least one minute. It lasts through today even if you have not practiced yet.
+- **All your devices count together** if you use sync.
+- **Speed ladder bests** shows the fastest you have copied in each kind of ladder lesson.
+
+The app keeps the last 90 days, starting with version 1.4. Earlier practice was not timed.
+
+### Characters
 
 Each character shows three figures, with receiving and sending tracked separately:
 
@@ -357,7 +411,7 @@ The camera picture is read on the device and is not sent or saved.
 
 - **Results** from all your devices are added together. No device replaces another.
 - **Levels and settings** follow the latest change, even if it goes back a level.
-- **Erasing progress** erases it on every device.
+- **Erasing progress** erases it on every device, practice time included. The practice log stays; clear it on the QSO page.
 
 ## 12. Your own server and the AI partner
 
