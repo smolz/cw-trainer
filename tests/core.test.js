@@ -203,4 +203,47 @@ T('mergeDoc preserves unknown top-level keys commutatively and ignores unsafe ke
   assert.equal(({}).polluted, undefined);
 });
 
+// ---- 1.4 step 3: CWT, park to park, and what was sent in a contact
+const until = (type, run, mine, phase) => { const q = new C.Qso(type, run, {...me, ...mine}, rng); for (let i = 0; i < 6 && q.phase !== phase; i++) q.receive(q.suggest()); return q; };
+T('CWT and park to park: made-up details', () => {
+  let num = 0; for (let i = 0; i < 2000; i++) { const a = new C.Qso('cwt', false, me, rng).p, b = new C.Qso('p2p', false, me, rng).p; if (/^\d+$/.test(a.cwt)) { num++; assert(/^\d{3,4}$/.test(a.cwt) && !/^[1-5][1-9][1-9]$/.test(a.cwt), a.cwt); } else assert.equal(a.cwt, a.state); assert(/^US \d{4}$/.test(b.park), b.park); }
+  assert(num > 1400 && num < 1600, String(num));
+});
+T('CWT: your number or your state, and what they ask for', () => {
+  let q = until('cwt', false, {cwtNum: '1092'}, 'ex'); assert.equal(q.suggest(), 'SAM 1092'); assert.equal(q.receive('SAM').say, 'NR?'); assert.equal(q.suggest('NR?'), '1092'); assert(/^TU/.test(q.receive('1092').say));
+  q = until('cwt', false, {cwtNum: '1092'}, 'ex'); assert(/^TU/.test(q.receive('SAM 1TN2').say), 'cut numbers');
+  q = until('cwt', false, {}, 'ex'); assert.equal(q.receive('SAM').say, 'STATE?'); assert.equal(q.suggest('STATE?'), 'OR OR'); assert(/^TU/.test(q.receive('OR').say));
+  q = until('cwt', false, {}, 'ex'); assert.equal(q.receive('OR').say, 'NAME?');
+  for (const ask of ['NR?', 'STATE?', 'QTH?', 'CWT?']) { q = until('cwt', false, {}, 'ex'); assert.equal(q.receive(ask).say, `${q.p.cwt} ${q.p.cwt}`, ask); } q = until('cwt', false, {}, 'ex'); assert.equal(q.receive('NAME?').say, `${q.p.name} ${q.p.name}`); assert.equal(q.receive('AGN').say, `${q.p.name} ${q.p.name}`);
+});
+T('park to park: report and park, sent in any usual way', () => {
+  for (const [sent, say] of [['UR 5NN US 0001 OR', null], ['UR 599 599 US 4599', null], ['BK UR 5NN 5NN CA 0182 CA 0182 ON', null], ['R 5NN US TTT1 OR', null], ['UR599599US1234OR', null], ['GM UR 5NN K 1234 OR', null],
+    ['US 1599 OR', 'RST?'], ['UR 5NN 5NN OR', 'PARK?'], ['UR 599 599 OR', 'PARK?'], ['R TU', 'RST?']]) { const q = until('p2p', false, {}, 'ex'), r = q.receive(sent).say; say ? assert.equal(r, say, sent) : assert(/TU 73/.test(r), sent + ' -> ' + r); }
+  let q = until('p2p', false, {park: 'ca-0182'}, 'ex'); assert.equal(q.suggest(), '<BK> R UR 5NN CA 0182 OR <BK>'); assert.equal(q.receive('UR 5NN').say, 'PARK?'); assert.equal(q.suggest('PARK?'), 'CA 0182 CA 0182'); assert(/TU 73/.test(q.receive('CA 0182').say));
+  for (const ask of ['PARK?', 'REF?', 'PARK AGN']) { q = until('p2p', false, {}, 'ex'); assert.equal(q.receive(ask).say, `${q.p.park} ${q.p.park}`, ask); }
+  q = new C.Qso('p2p', false, me, rng); assert.equal(q.receive('P2P').say, '?'); assert.equal(q.receive('P2P W9XY').say, 'W9XY?'); assert(q.receive('P2P W9XYZ W9XYZ').say.includes(q.p.park));
+  q = new C.Qso('p2p', false, {...me, call: 'W2PP'}, rng); assert(q.receive('P2P W2PP').say.includes(q.p.park)); q = new C.Qso('p2p', true, me, rng); q.receive('CQ POTA DE W9XYZ'); assert.equal(q.idle(), 'P2P ' + q.p.call);
+  assert.equal(new C.Qso('p2p', true, {...me, park: 'US-1234, US-5678'}, rng).me.park, 'US 1234');
+});
+T('NR? without a number in the contact is only a repeat', () => { for (const t of ['pota', 'sota', 'sst']) { const q = until(t, false, {}, 'ex'), last = q.last; assert.equal(q.receive('NR?').say, last, t); } const q = until('skcc', false, {}, 'ex'); assert.equal(q.receive('NR?').say, `NR ${q.p.number} ${q.p.number}`); });
+T('parks and numbers in the log, the file and plain English', () => {
+  for (const x of ['US-1482', 'US 1482', 'us1482']) assert(C.logOk('park', x, {park: 'US 1482'}), x); assert(!C.logOk('park', 'US 1483', {park: 'US 1482'}));
+  const f = C.adif([{t: 1e12, c: 'K7ABC', k: 'p2p', f: {rst: '5NN', park: 'us 1482', state: 'OR'}, n: 4, of: 4, me: 'W9XYZ'}, {t: 1e12, c: 'K7ABC', k: 'cwt', f: {name: 'BOB', cwt: '1842'}, n: 3, of: 3, me: 'W9XYZ'}, {t: 1e12, c: 'K7ABC', k: 'cwt', f: {name: 'SUE', cwt: 'WA'}, n: 3, of: 3, me: 'W9XYZ'}], 'x').split('<EOR>');
+  assert(f[0].includes('<SIG:4>POTA <SIG_INFO:7>US-1482 ') && f[1].includes(', CWops 1842. Copied') && !f[1].includes('<STATE') && f[2].includes('<STATE:2>WA ') && !f[2].includes('CWops 1'), f.join('\n')); for (const m of f.join('').matchAll(/<(\w+):(\d+)>([^<]*?) (?=<|$)/g)) assert.equal(m[3].length, +m[2], m[0]);
+  assert.equal(C.plain('W9XYZ GM UR 5NN 5NN US 1482 US 1482 OR <BK>'), 'W9XYZ. Good morning. Your signal report is 599. Park US-1482. I am in OR. Back to you.'); assert(/I am in GA \(Georgia\)/.test(C.plain('UR 5NN US 1482 GA')), C.plain('UR 5NN US 1482 GA'));
+  assert.equal(C.plain('P2P K7ABC'), 'Park to park, K7ABC'); assert.equal(C.plain('PARK?'), 'What is your park?'); assert(!/Park/.test(C.plain('RIG HR IC 7300 ES FT 8910 NR 12345'))); assert(C.codesIn('CQ CWT DE K7ABC').some(c => c[0] === 'CWT') && C.codesIn('P2P K7ABC').some(c => c[0] === 'P2P') && C.codesIn('PARK?').some(c => c[0] === 'PARK?'));
+});
+T('an AI partner may not change a park or a number', () => {
+  let q = new C.Qso('p2p', false, {...me, park: 'US-0777'}, rng); q.p.park = 'US 1482'; q.p.rst = '5NN'; const ok = t => C.aiOk(q, t);
+  assert(ok('W9XYZ GM UR 599 599 US 1482 US 1482 OR <BK>') && ok('R R US 0777 TU 73') && ok('US 1482 US 1482')); assert(!ok('UR 599 599 US 1842') && !ok('UR 559 559 US 1482'));
+  q = new C.Qso('cwt', false, {...me, cwtNum: '559'}, rng); q.p.cwt = '1842'; assert(ok('W9XYZ BOB 1842') && ok('R 559 559 TU 73') && !ok('W9XYZ BOB 1482')); for (const t of ['cwt', 'p2p']) { q = new C.Qso(t, false, me, rng); const p = C.aiPrompt(q); assert(!/undefined/.test(p) && p.includes(t === 'cwt' ? `CWops number or state ${q.p.cwt}` : `park reference ${q.p.park}`), p); }
+});
+T('the log keeps what was sent for the newest 50, whatever the order of syncing', () => {
+  const e = (i, x = {}) => ({id: 'a' + i, t: i, c: 'K7ABC', tr: {call: 'K7ABC'}, air: [[0, 'CQ']], ...x}), A = Array.from({length: 60}, (_, i) => e(i)), B = Array.from({length: 40}, (_, i) => e(i + 40.5)), one = C.mergeLog(A, B), two = C.mergeLog(C.mergeLog(B), C.mergeLog(A));
+  assert.deepEqual(one, two); assert.deepEqual(C.mergeLog(one, one), one); assert.equal(one.length, 100); assert.equal(one.filter(x => x.air).length, 50); assert(one.slice(-50).every(x => x.air && x.tr)); assert(!('air' in one[0]) && one[0].c === 'K7ABC');
+  const bare = {id: 'a59', t: 59, c: 'K7ABC'}; assert.deepEqual(C.mergeLog([bare], A), C.mergeLog(A, [bare]));
+  const t = C.talk(Array.from({length: 40}, (_, i) => ({who: i % 2 ? 'me' : 'them', t: 'T' + i}))); assert.equal(t.length, 24); assert.deepEqual(t[23], [1, 'T39']); const long = C.talk(Array.from({length: 20}, () => ({who: 'them', t: 'X'.repeat(200)}))); assert.equal(long.length, 7);
+  assert(C.goodTalk(e(1)) && C.goodTalk({}) && !C.goodTalk({air: 'x'}) && !C.goodTalk({air: [[1, 5]]}) && !C.goodTalk({tr: {call: 5}}) && !C.goodTalk({tr: []}));
+});
+
 console.log(n, 'tests passed');

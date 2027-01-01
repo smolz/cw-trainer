@@ -10,7 +10,7 @@ Learn Morse code in the browser: receiving, sending and practice contacts. It ru
 - **Words and exchanges:** CW abbreviations with their meanings, common words, and phrases from contacts. Type them, copy in your head (hands-free if you like), or send them.
 - **Call signs:** made-up calls in the formats of 21 countries, with busier countries coming up more often. Optional /P, /M, /QRP and call-area suffixes. A speed ladder finds how fast you can copy.
 - **Sending:** on-screen paddles, a straight key, or a real paddle through a VBand-type USB adapter (left and right Ctrl). Iambic A, iambic B or Ultimatic. A paddle test shows what arrives from each side and how even your rhythm is. You can choose the keyboard keys.
-- **Practice QSOs:** POTA, SOTA, slow speed contest, Field Day, SKCC, Brass Knuckle Gang and ragchew, against a built-in partner that works offline.
+- **Practice QSOs:** POTA, park to park, SOTA, slow speed contest, CWT, Field Day, SKCC, Brass Knuckle Gang and ragchew, against a built-in partner that works offline.
 - **Contest pileup:** two to six stations call you at once, each on its own pitch, speed and strength.
 - **Practice log:** keeps the contacts you finish, and exports them as an ADIF file.
 - **Band conditions:** noise, other stations, fading, static crashes and uneven sending, in any amount. The noise can be a recording made on 20 meters, and its level is shown as a signal-to-noise ratio.

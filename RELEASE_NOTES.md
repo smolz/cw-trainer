@@ -8,7 +8,7 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 
 | Version | Date | Main change |
 |---|---|---|
-| [1.4.0](#140) | In progress | Hands-free call signs, numbers, your own text, Ultimatic |
+| [1.4.0](#140) | In progress | Hands-free call signs, numbers, your own text, CWT and park-to-park contacts, Ultimatic |
 | [1.3.2](#132) | Dec 31, 2026 | Fixes from a review of 1.3.1 |
 | [1.3.1](#131) | Dec 30, 2026 | Fixes from a review of 1.3.0 |
 | [1.3.0](#130) | Dec 30, 2026 | Speed ladder, hands-free head copy, sending words, drills for mix-ups, uneven sending |
@@ -71,6 +71,14 @@ In progress
 - **My station**: practice sending your own call sign, name, state and other details.
 - **Your rhythm** at the end of a sending lesson and of a QSO.
 - **Ultimatic** keyer mode: a squeeze repeats the paddle you pressed last.
+
+**Practice QSOs**
+
+- **CWT**, the CWops weekly test: name, and member number or state.
+- **POTA park to park**: both of you give a park reference.
+- **Stations land slightly off your pitch**, 20 to 60 Hz, as on the air. Turn it off under Band conditions.
+- **Tap a contact in the practice log** to see what was sent and which answers were right. The newest 50 keep that.
+- Asking `NR?` in a contact without a number now gets their last transmission again. Before, they could send an SKCC number.
 
 ## 1.3.2
 

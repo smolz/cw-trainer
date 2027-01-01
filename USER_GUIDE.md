@@ -248,8 +248,10 @@ Add your call sign, name and state in Settings first. Then choose a kind of cont
 | Kind | What you exchange |
 |---|---|
 | **POTA** | Signal report and state |
+| **POTA park to park** | Report, park reference and state. Call them with `P2P` and your call |
 | **SOTA** | Signal report and summit reference |
 | **Slow speed contest** | Name and state, like the K1USN SST |
+| **CWT** | Name, and CWops number or state |
 | **Field Day** | Class and section |
 | **SKCC** | Report, state, name and number |
 | **Brass Knuckle Gang** | Report, state, BKG number and a proper roger (EN EN) |
@@ -268,10 +270,12 @@ Add your call sign, name and state in Settings first. Then choose a kind of cont
 **Real procedure works.** For example:
 
 - `AGN` or `?` asks for a repeat.
-- `STATE?` or `NAME?` asks for one item.
+- `STATE?`, `PARK?`, `NR?` or `NAME?` asks for one item.
 - `QRS` slows them down.
 
 If they send part of your call and a question mark, send your call again. The stations are made up.
+
+**Your park and CWops number** are in Settings, under Your station. Both are optional: without them, the hints use the park US 0001, and your state in a CWT. In the log, you can type a park with or without the hyphen.
 
 ### Contest pileup
 
@@ -290,6 +294,8 @@ If one character of a call is wrong, that station sends its call again to correc
 
 The QSO page keeps your last 1,000 finished contacts. The score is from the first time you checked, before the answers were shown.
 
+**Tap a contact** to see which answers were right and what each of you sent. The newest 50 contacts keep that, and a long chat keeps only its last part. Contacts logged before version 1.4 do not have it.
+
 **Export ADIF** saves a file that logging programs can read. **The stations are made up, so do not upload the file to LoTW, eQSL, QRZ or POTA.** It has no band or frequency, so some programs may ask for one.
 
 ### Band conditions
@@ -304,6 +310,7 @@ Set these on the QSO page before you start, or in Settings. **Listen** plays a s
 | **Other stations (QRM)** | One, two or three stations near your frequency. |
 | **Fading (QSB)** | The other station fades down and back up. Deep fading can drop below the noise. |
 | **Their sending** | **Machine** is perfectly even. **Human** and **Straight key** are uneven, as from a real operator. |
+| **Slightly off your pitch** | In a QSO, each station lands 20 to 60 Hz above or below your tone, and stays there for the whole contact. On unless you turn it off. |
 | **Static crashes (QRN)** | Bursts of static that can hide a dit. |
 
 **S/N** is the signal-to-noise ratio: how far the station is above the noise, in dB, as heard through a 400 Hz filter. 20 dB is easy copy. At 0 dB they are equally strong. It counts the noise slider only, not static crashes, fading or other stations.

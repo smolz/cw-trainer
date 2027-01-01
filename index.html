@@ -70,7 +70,7 @@ p{margin:0 0 .75rem} .muted{color:var(--muted)} .small{font-size:.88rem}
 .btn[disabled]{opacity:.5;cursor:default}
 .seg{display:inline-flex;flex-wrap:wrap;max-width:100%;border:1px solid var(--line);border-radius:.5rem;overflow:hidden;background:var(--panel)}
 .seg button{border:0;background:none;padding:.5625rem 1rem;min-height:2.75rem;white-space:nowrap}
-.plog>div{display:grid;grid-template-columns:6.5rem 1fr auto auto;gap:.25rem .75rem;padding:.4rem 0;border-top:1px solid var(--line);align-items:baseline} .plog>div:first-child{border-top:0} .plog b{font-family:var(--mono)} @media (max-width:480px){.plog>div{grid-template-columns:1fr auto}}
+.plog>div,.plog summary{display:grid;grid-template-columns:6.5rem 1fr auto auto;gap:.25rem .75rem;padding:.4rem 0;align-items:baseline} .plog>*{border-top:1px solid var(--line)} .plog>:first-child{border-top:0} .plog b{font-family:var(--mono)} .plog summary{cursor:pointer;list-style:none;min-height:2.75rem;align-content:center} .plog summary::-webkit-details-marker{display:none} .plog summary b::before{content:'▸ ';color:var(--muted)} .plog [open]>summary b::before{content:'▾ '} .talk{padding:0 0 .75rem} .talk p{margin:0 0 .5rem} .said{display:grid;grid-template-columns:3rem 1fr;gap:.5rem;font-size:.875rem} .said span+span{font-family:var(--mono);overflow-wrap:anywhere} @media (max-width:480px){.plog>div,.plog summary{grid-template-columns:1fr auto}}
 .pairbox{display:flex;flex-wrap:wrap;gap:1rem 1.25rem;align-items:center;margin-bottom:.75rem} .pairbox>div{flex:1 1 15rem} .cam{display:block;width:100%;max-width:26rem;aspect-ratio:4/3;object-fit:cover;background:#000;border-radius:.625rem} .qr{width:min(13rem,70vw);border-radius:.5rem;flex:none} .pin,.pinin,#pairpin{font-family:var(--mono);font-weight:700;letter-spacing:.06em} .pin{font-size:2rem} #pairpin{font-size:1.375rem;width:9.5rem} .byhand{margin-top:.75rem} .byhand summary{cursor:pointer;padding:.625rem 0;color:var(--muted)}
 #update{position:fixed;left:.75rem;right:.75rem;bottom:calc(4.75rem + env(safe-area-inset-bottom));max-width:30rem;margin:0 auto;z-index:5;display:flex;align-items:center;gap:.625rem;padding:.75rem;background:var(--panel);color:var(--ink);border:2px solid var(--brass);border-radius:14px} #update>span{flex:1} #update .small{display:block} body.busy>#update{display:none}
 .bandd{margin-top:1.25rem} .bandd summary{cursor:pointer;font-weight:650;padding:.625rem 0;min-height:2.75rem}
@@ -546,21 +546,24 @@ const Core = (() => {
   const NAMES = 'BOB JIM TOM DAVE MIKE BILL JOHN STEVE RICK GARY KEN RON PAUL MARK DAN ED ANN SUE BETH KATE JOE PETE HANK WALT AL RAY GREG CARL LISA JEAN'.split(' ');
   const TYPES = {
     pota: {name:'POTA', about:'Signal report and state', fields:['call','rst','state'], you:'Activate', they:'Hunt'},
+    p2p: {name:'POTA park to park', about:'Both of you are in parks: report, park reference and state', fields:['call','rst','park','state'], you:'Activate', they:'Call P2P'},
     sota: {name:'SOTA', about:'Signal report and summit reference', fields:['call','rst','ref'], you:'Activate', they:'Chase'},
     sst: {name:'Slow speed contest', about:'Name and state, like the K1USN SST', fields:['call','name','state'], you:'Run', they:'Answer a CQ'},
+    cwt: {name:'CWT', about:'CWops test: name, and member number or state', fields:['call','name','cwt'], you:'Run', they:'Answer a CQ'},
     fd: {name:'Field Day', about:'Class and section', fields:['call','class','section'], you:'Run', they:'Answer a CQ'},
     skcc: {name:'SKCC', about:'Report, state, name and number', fields:['call','rst','state','name','number'], you:'Call CQ', they:'Answer a CQ'},
     bkg: {name:'Brass Knuckle Gang', about:'2 m CW: report, state, BKG number and a proper roger (EN EN)', fields:['call','rst','state','bkg'], you:'Call CQ', they:'Answer a CQ'},
     rag: {name:'Ragchew', about:'Report, name, QTH, rig, antenna, weather', fields:['call','rst','name','qth'], you:'Call CQ', they:'Answer a CQ'}
   };
+  const TAG = {pota:'POTA', p2p:'POTA', sota:'SOTA', sst:'SST', cwt:'CWT', fd:'FD', skcc:'SKCC', bkg:'BKG', rag:'CQ'};      // what comes after CQ
   function makePartner(type, me, rng) {
     const L = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', [state, digit, qth, section] = pick(PLACES, rng), one = () => pick([...L], rng);
     let call; do {
       const pre = rng() < .55 ? pick(['K','W','N'], rng) : pick(['K','W','N'], rng) + pick([...'ABCDEFGIJKM'], rng);
       call = pre + digit + Array.from({length: pre.length === 1 ? 2 + Math.floor(rng() * 2) : 2 + Math.floor(rng() * 2)}, one).join('');
     } while (call === me.call);
-    const contest = type === 'pota' || type === 'sota';
-    return {call, state, qth, section, name: pick(NAMES, rng),
+    const contest = type === 'pota' || type === 'sota' || type === 'p2p';
+    const o = {call, state, qth, section, name: pick(NAMES, rng),
       rst: contest ? pick(['5NN','5NN','559','579','339','449'], rng) : pick(['599','579','559','589','449'], rng),
       ref: pick(['W7O/NC','W7W/KG','W0C/FR','W6/CT','W4C/WM','W7A/MN'], rng) + ' ' + String(1 + Math.floor(rng() * 120)).padStart(3, '0'),
       class: (1 + Math.floor(rng() * 5)) + pick(['A','A','B','D','E','F'], rng),
@@ -568,6 +571,9 @@ const Core = (() => {
       bkg: String(1 + Math.floor(rng() * 1400)),
       rig: pick(['K3','KX2','IC 7300','FT 891','QMX','TS 590','KX3'], rng), pwr: pick(['5','10','50','100'], rng),
       ant: pick(['DIPOLE','EFHW','VERTICAL','LOOP','HEXBEAM'], rng), wx: pick(['SUNNY','RAIN','CLOUDY','SNOW','WINDY'], rng), temp: String(20 + Math.floor(rng() * 65))};
+    if (type === 'p2p') o.park = 'US ' + String(1 + Math.floor(rng() * 9999)).padStart(4, '0');
+    if (type === 'cwt') { const n = 100 + Math.floor(rng() * 3700); o.cwt = rng() < .25 ? state : String(/^[1-5][1-9][1-9]$/.test(n) ? n + 1000 : n); }      // never a number that looks like a signal report
+    return o;
   }
   const compact = t => t.toUpperCase().replace(/[<>\s]/g, '');
   // Best match of `call` anywhere inside `text`: {d: edits, s: matched piece}
@@ -603,12 +609,16 @@ const Core = (() => {
     constructor(type, youRun, me, rng = Math.random) {
       this.type = type; this.youRun = youRun; this.rng = rng; this.asked = 0; this.over = 0; this.done = false; this.phase = 'cq';
       this.me = {call: 'N0CALL', name: 'OP', state: '', qth: '', class: '1D', section: '', number: '', ...me};
+      const k = String(this.me.park || '').toUpperCase().match(/([A-Z]{1,3})[-\u2013\s]*(\d{4,5})/); this.me.park = k ? `${k[1]} ${k[2]}` : ''; this.me.cwtNum = compact(String(this.me.cwtNum || ''));
       this.p = makePartner(type, this.me, rng);
     }
-    get cq() { const c = this.p.call, w = {pota:'POTA', sota:'SOTA', sst:'SST', fd:'FD', skcc:'SKCC', bkg:'BKG', rag:''}[this.type]; return `CQ ${w || 'CQ'} DE ${c} ${c} K`; }
+    get cq() { const c = this.p.call; return `CQ ${TAG[this.type]} DE ${c} ${c} K`; }
+    get brief() { return ['sst', 'cwt', 'fd'].includes(this.type); }      // a contest: short, with no signal report
+    get answer() { return this.type === 'p2p' ? `P2P ${this.p.call}` : this.p.call; }      // how they answer your CQ
+    get myPark() { return this.me.park || 'US 0001'; }
     get exchange() {
       const p = this.p;
-      return {pota: `UR ${p.rst} ${p.rst} ${p.state} ${p.state}`, sota: this.youRun ? `UR ${p.rst} ${p.rst}` : `UR ${p.rst} ${p.rst} REF ${p.ref}`,
+      return {p2p: `UR ${p.rst} ${p.rst} ${p.park} ${p.park} ${p.state}`, cwt: `${p.name} ${p.cwt}`, pota: `UR ${p.rst} ${p.rst} ${p.state} ${p.state}`, sota: this.youRun ? `UR ${p.rst} ${p.rst}` : `UR ${p.rst} ${p.rst} REF ${p.ref}`,
         sst: `${p.name} ${p.state}`, fd: `${p.class} ${p.section}`, skcc: `UR ${p.rst} ${p.rst} ${p.state} ${p.name} NR ${p.number}`,
         bkg: `UR ${p.rst} ${p.rst} ${p.state} BKG ${p.bkg}`,
         rag: `UR RST ${p.rst} ${p.rst} <BT> NAME ${p.name} ${p.name} <BT> QTH ${p.qth} ${p.state} <BT> HW CPY?`}[this.type];
@@ -621,7 +631,7 @@ const Core = (() => {
     idle() {
       if (this.done) return null;
       if (!this.youRun && this.phase === 'cq') return this.cq;
-      if (this.youRun && this.phase === 'call') return this.p.call;
+      if (this.youRun && this.phase === 'call') return this.answer;
       if (this.phase === 'bye') { this.done = true; return null; }
       return this.youRun && this.phase === 'cq' ? null : '?';
     }
@@ -630,6 +640,15 @@ const Core = (() => {
     missing(t) {
       const m = this.me, near = s => !s || find(s, t).d <= (s.length > 3 ? 1 : 0);
       if (this.type === 'sst') return !near(m.name) ? 'NAME?' : !near(m.state) ? 'STATE?' : null;
+      if (this.type === 'cwt') {      // digits may be sent short, as T for 0 and N for 9
+        const x = noCalls(t, m.call, this.p.call), at = v => find(v, x).d <= (v.length > 3 ? 1 : 0), n = m.cwtNum;
+        return m.name && !at(m.name) ? 'NAME?' : n ? (at(n) || at(n.replace(/0/g, 'T').replace(/9/g, 'N')) ? null : 'NR?') : m.state && !at(m.state) ? 'STATE?' : null;
+      }
+      if (this.type === 'p2p') {      // the digits of a park are not a signal report: US 1599
+        const x = noCalls(t, m.call, this.p.call), own = compact(this.myPark);
+        if (!hasRst(x.split(own).join(' ').replace(/US\d{4,5}/g, ' '), m.call, this.p.call)) return 'RST?';
+        return find(own, x).d <= 1 || /US[\dTN]{4,5}/.test(x) || /[A-Z](?=[TN]*\d)[\dTN]{4,5}/.test(x.replace(/(UR|RST)*([345][1-9N][1-9N])+/g, ' ')) ? null : 'PARK?';
+      }
       if (this.type === 'fd') return !/\d[A-F]/.test(t.split(m.call).join(' ').split(this.p.call).join(' ')) ? 'CL?' : !near(m.section) ? 'SEC?' : null;
       return !hasRst(t, m.call, this.p.call) ? 'RST?' : !this.youRun && !this.proper(t) ? 'PROPER R?' : null;
     }
@@ -639,13 +658,15 @@ const Core = (() => {
       if (!/AGN|RPT/.test(t.replace(/CU(L|LTR)?AGN/g, ' ').replace(/(TU|TNX|TKS|TKU|FB|FER|FR|GUD|GD|NICE|SOLID|UR|THE)RPT/g, ' ')) && !(t.includes('?') && t.length <= 14)) return null;
       const p = this.p, has = r => r.test(t);
       if (has(/NAME|OP/)) return `${p.name} ${p.name}`;
+      if (this.type === 'cwt' && has(/NR|CWT|STATE|QTH|(^|[^R])ST\?/)) return `${p.cwt} ${p.cwt}`;      // whichever of the two they sent
+      if (this.type === 'p2p' && has(/PARK|REF|NR/)) return `${p.park} ${p.park}`;
       if (has(/STATE|QTH|(^|[^R])ST\?/)) return this.type === 'rag' ? `${p.qth} ${p.state}` : `${p.state} ${p.state}`;
       if (has(/RST/)) return `${p.rst} ${p.rst}`;
       if (has(/CALL|CL\?/)) return this.type === 'fd' && !has(/CALL/) ? `${p.class} ${p.class}` : `${p.call} ${p.call}`;
       if (has(/REF|SUMMIT/)) return `${p.ref} ${p.ref}`;
       if (has(/SEC/)) return `${p.section} ${p.section}`;
       if (this.type === 'bkg' && has(/NR|BKG/)) return `BKG ${p.bkg} ${p.bkg}`;
-      if (has(/NR|SKCC/)) return `NR ${p.number} ${p.number}`;
+      if (this.type === 'skcc' && has(/NR|SKCC/)) return `NR ${p.number} ${p.number}`;
       return this.last || this.exchange;
     }
     overs() {
@@ -665,11 +686,11 @@ const Core = (() => {
       if (this.phase === 'bye') return {say: this.youRun ? null : (bye ? 'E E' : null), done: true};
       if (!this.youRun && this.phase === 'cq') {
         if (/^(\?|AGN\??|RPT)+$/.test(t)) return {say: this.cq};
-        const f = find(m.call, t);
+        const f = find(m.call, this.type === 'p2p' && !t.includes(m.call) ? t.replace(/P2P/g, '') || t : t);
         if (f.d === 0) {
-          this.phase = 'ex'; const g = pick(['GM','GA','GE'], this.rng), brief = this.type === 'sst' || this.type === 'fd';
+          this.phase = 'ex'; const g = pick(['GM','GA','GE'], this.rng);
           return {say: this.type === 'rag' ? `${m.call} DE ${p.call} ${g} TNX FER CALL <BT> ${this.exchange} ${m.call} DE ${p.call} K`
-            : brief ? `${m.call} ${this.exchange}` : `${m.call} ${g} ${this.exchange} <BK>`};
+            : this.brief ? `${m.call} ${this.exchange}` : `${m.call} ${g} ${this.exchange} <BK>`};
         }
         return {say: f.d <= Math.min(2, m.call.length - 2) ? `${f.s.replace(/\?/g, '')}?` : '?'};
       }
@@ -677,14 +698,14 @@ const Core = (() => {
         if (/QRL/.test(t) && !/CQ/.test(t)) { this.qrl = true; return {say: null, note: 'No reply, so the frequency is clear. Call CQ.'}; }
         if (!/CQ|QRZ/.test(t)) return {say: null, note: 'No answer. Call CQ with your call sign.'};
         if (find(m.call, t).d) return {say: null, note: `No answer. Your call did not come through as ${m.call}.`};
-        this.phase = 'call'; return {say: this.type === 'rag' || this.type === 'skcc' ? `${m.call} DE ${p.call} ${p.call} K` : p.call};
+        this.phase = 'call'; return {say: this.type === 'rag' || this.type === 'skcc' ? `${m.call} DE ${p.call} ${p.call} K` : this.answer};
       }
       if (this.youRun && this.phase === 'call') {
         const f = find(p.call, t);
         if (f.d && !this.asked) return {say: `DE ${p.call} ${p.call}`};      // once they have asked for an item, the answer needs no call signs
         const miss = this.missing(this.hear(t)); if (miss && this.asked++ < 2) return {say: miss};
         this.phase = 'ex'; this.asked = 0; this.heard = '';
-        return {say: this.type === 'rag' ? `R ${m.call} DE ${p.call} TNX RPRT <BT> ${this.exchange} ${m.call} DE ${p.call} K` : this.type === 'sst' || this.type === 'fd' ? `R ${this.exchange}` : `<BK> ${this.rgr} ${this.exchange} <BK>`};
+        return {say: this.type === 'rag' ? `R ${m.call} DE ${p.call} TNX RPRT <BT> ${this.exchange} ${m.call} DE ${p.call} K` : this.brief ? `R ${this.exchange}` : `<BK> ${this.rgr} ${this.exchange} <BK>`};
       }
       // exchange has been sent
       const req = this.request(noCalls(t, p.call, m.call)); if (req) return {say: req};
@@ -696,27 +717,27 @@ const Core = (() => {
       if (this.youRun) return bye || roger || this.type === 'bkg' && this.proper(t) ? {say: '73 E E', done: true} : {say: '?'};      // EN EN alone is a roger there
       const miss = this.missing(this.hear(t)); if (miss && this.asked++ < 2) return {say: miss};
       this.phase = 'bye';
-      return {say: this.type === 'sst' || this.type === 'fd' ? `TU ${p.call} ${{sst:'SST', fd:'FD'}[this.type]}` : `<BK> ${this.rgr} TU ${this.type === 'pota' ? m.state + ' ' : ''}73 DE ${p.call} E E`};
+      return {say: this.brief ? `TU ${p.call} ${TAG[this.type]}` : `<BK> ${this.rgr} TU ${this.type === 'pota' ? m.state + ' ' : ''}73 DE ${p.call} E E`};
     }
     // What to send next. `last` is their latest transmission: if they asked for one item, the hint is that item.
     suggest(last = '') {
       if (this.phase !== 'cq' && this.phase !== 'call') {
-        const m = this.me, ask = /\bHW( CPY)?\?$/.test(last) ? '' : (last.match(/(PROPER R|RST|NAME|STATE|QTH|CL|CLASS|SEC|SECTION|NR|NUMBER|BKG)\?$/) || [])[1];
-        const a = {'PROPER R': 'EN EN', RST: 'UR 599 599', NAME: `${m.name} ${m.name}`, STATE: `${m.state} ${m.state}`, QTH: `${m.qth} ${m.state}`, CL: m.class, CLASS: m.class,
-          SEC: m.section, SECTION: m.section, NR: m.number || 'NONE', NUMBER: m.number || 'NONE', BKG: m.bkg || 'NONE'}[ask];
+        const m = this.me, ask = /\bHW( CPY)?\?$/.test(last) ? '' : (last.match(/(PROPER R|RST|PARK|NAME|STATE|QTH|CL|CLASS|SEC|SECTION|NR|NUMBER|BKG)\?$/) || [])[1];
+        const nr = this.type === 'cwt' ? m.cwtNum || m.state : m.number || 'NONE', a = {'PROPER R': 'EN EN', PARK: `${this.myPark} ${this.myPark}`, RST: 'UR 599 599', NAME: `${m.name} ${m.name}`, STATE: `${m.state} ${m.state}`, QTH: `${m.qth} ${m.state}`, CL: m.class, CLASS: m.class,
+          SEC: m.section, SECTION: m.section, NR: nr, NUMBER: nr, BKG: m.bkg || 'NONE'}[ask];
         if (a) return a;
         if (this.chat) return [`FB ${this.p.name} <BT> RIG HR KX2 5 W <BT> HW ABT U?`, `R FB <BT> ANT HR EFHW <BT> HW IS UR WX?`, `FB <BT> I LIKE POTA ES QRP <BT> U DO POTA?`, `TNX FER QSO ${this.p.name} 73 <SK> E E`][Math.min(this.chat, 4) - 1];
       }
-      const p = this.p, m = this.me, rag = this.type === 'rag', w = {pota:'POTA', sota:'SOTA', sst:'SST', fd:'FD', skcc:'SKCC', bkg:'BKG', rag:'CQ'}[this.type];
-      const mine = {pota: `UR 5NN 5NN ${m.state}`, sota: 'UR 559 559', sst: `${m.name} ${m.state}`, fd: `${m.class} ${m.section}`,
+      const p = this.p, m = this.me, rag = this.type === 'rag', w = TAG[this.type];
+      const mine = {p2p: `UR 5NN ${this.myPark} ${m.state}`, cwt: `${m.name} ${m.cwtNum || m.state}`, pota: `UR 5NN 5NN ${m.state}`, sota: 'UR 559 559', sst: `${m.name} ${m.state}`, fd: `${m.class} ${m.section}`,
         bkg: `UR 599 599 ${m.state}${m.bkg ? ' BKG ' + m.bkg : ''}`,
         skcc: `UR 579 579 ${m.state} ${m.name} NR ${m.number || 'NONE'}`, rag: `UR RST 579 579 <BT> NAME ${m.name} <BT> QTH ${m.qth} ${m.state}`}[this.type];
       if (this.phase === 'cq' && this.youRun && this.type === 'bkg' && !this.qrl) return 'QRL?';
-      if (this.phase === 'cq') return this.youRun ? `CQ ${w} DE ${m.call} ${m.call} K` : m.call;
+      if (this.phase === 'cq') return this.youRun ? `CQ ${w} DE ${m.call} ${m.call} K` : this.type === 'p2p' ? `P2P ${m.call}` : m.call;
       if (this.phase === 'call') return rag ? `${p.call} DE ${m.call} ${mine} <BT> HW? ${p.call} DE ${m.call} K` : `${p.call} ${mine} <BK>`;
       if (this.phase === 'bye') return rag ? `73 ${p.name} <SK> E E` : '73 E E';
       if (rag) return this.over || this.youRun ? `R R FB ${p.name} <BT> RIG HR KX2 5 W <BT> ${p.call} DE ${m.call} K` : `${p.call} DE ${m.call} R TNX ${p.name} <BT> ${mine} K`;
-      return this.youRun ? `<BK> ${this.type === 'bkg' ? 'EN EN ' : ''}TU 73 ${m.call}` : this.type === 'sst' || this.type === 'fd' ? mine : `<BK> ${this.rgr} ${mine} <BK>`;
+      return this.youRun ? this.type === 'cwt' ? `TU ${m.call} CWT` : `<BK> ${this.type === 'bkg' ? 'EN EN ' : ''}TU 73 ${m.call}` : this.brief ? mine : `<BK> ${this.rgr} ${mine} <BK>`;
     }
     check(log) {
       return this.fields.map(f => ({f, truth: this.p[f], got: log[f] || '', ok: logOk(f, log[f], this.p)}));
@@ -819,15 +840,21 @@ const Core = (() => {
   }
   const logNorm = (f, v) => { v = compact(v || '').replace(/[-/]/g, ''); return f === 'rst' ? v.replace(/N/g, '9').replace(/T/g, '0') : v; };
   const logOk = (f, got, p) => logNorm(f, got) === logNorm(f, p[f]) || (f === 'qth' && logNorm(f, got) === logNorm(f, p.qth + p.state));
-  const LOG_MAX = 1000;
-  const mergeLog = (a = [], b = []) => { const m = new Map(); for (const e of [...a, ...b]) if (e && e.id && !m.has(e.id)) m.set(e.id, e); return [...m.values()].sort((x, y) => x.t - y.t || (x.id < y.id ? -1 : 1)).slice(-LOG_MAX); };
+  const LOG_MAX = 1000, TALK_MAX = 50;      // contacts kept, and how many of the newest also keep what was sent (air) and the right answers (tr)
+  const mergeLog = (a = [], b = []) => {
+    const m = new Map(); for (const e of [...a, ...b]) if (e && e.id && (!m.has(e.id) || e.tr && !m.get(e.id).tr)) m.set(e.id, e);
+    return [...m.values()].sort((x, y) => x.t - y.t || (x.id < y.id ? -1 : 1)).slice(-LOG_MAX).map((e, i, all) => { if (i >= all.length - TALK_MAX || !e.air && !e.tr) return e; const {air, tr, ...rest} = e; return rest; });
+  };
+  // What was sent in a contact, as [1 for you or 0 for them, text]: the last 24 transmissions, and at most 1,500 characters, so the log stays small
+  const talk = list => { const o = []; let n = 0; for (const x of list.slice(-24).reverse()) { if ((n += x.t.length) > 1500 && o.length) break; o.push([x.who === 'me' ? 1 : 0, x.t.slice(0, 1500)]); } return o.reverse(); };
+  const goodTalk = e => (e.air === undefined || Array.isArray(e.air) && e.air.length <= 24 && e.air.every(x => Array.isArray(x) && typeof x[1] === 'string' && x[1].length <= 1500)) && (e.tr === undefined || !!e.tr && typeof e.tr === 'object' && !Array.isArray(e.tr) && Object.values(e.tr).every(v => typeof v === 'string' && v.length < 40));
   // ADIF, the file format logging programs share. Every record says it is practice, because the stations do not exist.
   function adif(log, version) {
     const clean = v => String(v ?? '').toUpperCase().replace(/[^\x20-\x7E]|[<>]/g, '').trim(), tag = (n, v) => (v = n === 'COMMENT' || /^PROG|^ADIF/.test(n) ? String(v) : clean(v)) ? `<${n}:${v.length}>${v} ` : '';
     const day = t => new Date(t).toISOString().slice(0, 10).replace(/-/g, ''), time = t => new Date(t).toISOString().slice(11, 19).replace(/:/g, ''), rst = v => logNorm('rst', v);
     return `CW Trainer practice log. The stations are made up. Do not upload this to LoTW, eQSL, QRZ, POTA or a contest.\n${tag('ADIF_VER', '3.1.4')}${tag('PROGRAMID', 'CW Trainer')}${tag('PROGRAMVERSION', version)}<EOH>\n\n` + log.map(e => {
-      const f = e.f || {}; return tag('CALL', e.c) + tag('QSO_DATE', day(e.t)) + tag('TIME_ON', time(e.t)) + tag('QSO_DATE_OFF', day(e.e || e.t)) + tag('TIME_OFF', time(e.e || e.t)) + tag('MODE', 'CW') + tag('RST_SENT', rst(e.s)) + tag('RST_RCVD', rst(f.rst)) + tag('STATE', f.state) + tag('NAME', f.name) + tag('QTH', f.qth)
-        + tag('CLASS', f.class) + tag('ARRL_SECT', f.section) + tag('SKCC', f.number) + tag('SOTA_REF', clean(f.ref).replace(/\s+/g, '-')) + tag('STATION_CALLSIGN', e.me) + tag('COMMENT', `PRACTICE, made-up station. ${(TYPES[e.k] || PILE).name}${f.bkg ? ', BKG ' + clean(f.bkg) : ''}. Copied ${e.n} of ${e.of}.`) + '<EOR>\n';
+      const f = e.f || {}; return tag('CALL', e.c) + tag('QSO_DATE', day(e.t)) + tag('TIME_ON', time(e.t)) + tag('QSO_DATE_OFF', day(e.e || e.t)) + tag('TIME_OFF', time(e.e || e.t)) + tag('MODE', 'CW') + tag('RST_SENT', rst(e.s)) + tag('RST_RCVD', rst(f.rst)) + tag('STATE', f.state || (/^[A-Z]{2}$/i.test(f.cwt || '') ? f.cwt : '')) + tag('NAME', f.name) + tag('QTH', f.qth)
+        + tag('CLASS', f.class) + tag('ARRL_SECT', f.section) + tag('SKCC', f.number) + tag('SOTA_REF', clean(f.ref).replace(/\s+/g, '-')) + (f.park ? tag('SIG', 'POTA') + tag('SIG_INFO', clean(f.park).replace(/^([A-Z]+)[\s-]*(\d+)$/, '$1-$2')) : '') + tag('STATION_CALLSIGN', e.me) + tag('COMMENT', `PRACTICE, made-up station. ${(TYPES[e.k] || PILE).name}${f.bkg ? ', BKG ' + clean(f.bkg) : ''}${/\d/.test(f.cwt || '') ? ', CWops ' + clean(f.cwt) : ''}. Copied ${e.n} of ${e.of}.`) + '<EOR>\n';
     }).join('');
   }
   // Cut numbers are written out for the model (5NN -> 599): same meaning, and Google's filter wrongly blocks "5NN 5NN".
@@ -838,29 +865,30 @@ const Core = (() => {
       ['R', 'Received'], ['EN EN', 'A "proper roger": R sent the Brass Knuckle Gang way', /\bEN\b/], ['PROPER R?', 'They want a proper roger (EN EN)', /PROPER R/], ['AGN', 'Again, please repeat'], ['?', 'Say again, or a question', /(^|\s)\?/], ['QRL?', 'Is this frequency in use?', /QRL/], ['QRS', 'Send slower'],
       ['TU', 'Thank you'], ['73', 'Best regards'], ['E E', 'Dit dit, a friendly goodbye', /\bE ?E\b/]]],
     ['Greetings', [['GM', 'Good morning'], ['GA', 'Good afternoon'], ['GE', 'Good evening']]],
-    ['The exchange', [['UR', 'Your, or you are'], ['RST', 'Signal report: readability, strength, tone'], ['5NN', '599. N is short for 9', /\b[1-5]NN\b/], ['NAME', 'Name'], ['OP', 'Operator, their name'], ['QTH', 'Location'], ['NR', 'Number'], ['REF', 'Summit reference'], ['CL', 'Field Day class'], ['SEC', 'Field Day section'], ['HW?', 'How do you copy me?', /\bHW( CPY)?\?/]]],
+    ['The exchange', [['UR', 'Your, or you are'], ['RST', 'Signal report: readability, strength, tone'], ['5NN', '599. N is short for 9', /\b[1-5]NN\b/], ['NAME', 'Name'], ['OP', 'Operator, their name'], ['QTH', 'Location'], ['NR', 'Number'], ['REF', 'Summit reference'], ['PARK?', 'What is your park?', /\bPARK\?/], ['CL', 'Field Day class'], ['SEC', 'Field Day section'], ['HW?', 'How do you copy me?', /\bHW( CPY)?\?/]]],
     ['Chatting', [['ES', 'And'], ['FB', 'Fine business: great'], ['FER', 'For'], ['TNX, TKS', 'Thanks', /\b(TNX|TKS)\b/], ['HR', 'Here'], ['U', 'You'], ['ABT', 'About'], ['CPY', 'Copy'], ['RPRT', 'Report'], ['PSE', 'Please'], ['RIG', 'Radio'], ['ANT', 'Antenna'], ['EFHW', 'End-fed half-wave antenna'],
       ['W', 'Watts, after a number', /\d W\b/], ['WX', 'Weather'], ['F', 'Degrees Fahrenheit, after a number', /\d F\b/], ['HPE', 'Hope'], ['CU', 'See you'], ['CUL', 'See you later']]],
-    ['Activities', [['POTA', 'Parks on the Air'], ['SOTA', 'Summits on the Air'], ['SST', 'Slow Speed Test, a weekly slow contest'], ['FD', 'Field Day'], ['SKCC', 'Straight Key Century Club'], ['BKG', 'Brass Knuckle Gang']]]
+    ['Activities', [['POTA', 'Parks on the Air'], ['P2P', 'Park to park: both of you are in parks'], ['SOTA', 'Summits on the Air'], ['SST', 'Slow Speed Test, a weekly slow contest'], ['CWT', 'CWops test, a weekly one-hour contest'], ['FD', 'Field Day'], ['SKCC', 'Straight Key Century Club'], ['BKG', 'Brass Knuckle Gang']]]
   ];
   // DE, AR and GA are also Delaware, Arkansas and Georgia, and 73 is also a number. raw is the text as tokenize gives it, i the word to look at.
   // As a code, DE comes before a call sign, AR is sent as one character, and GA (good afternoon) is at the start or after a call sign.
-  const isCall = x => /\d/.test(x) && /[A-Z]/.test(x) && !/^\d+[A-F]$/.test(x) && !/^[1-5][1-9N][1-9N]$/.test(x);
+  const isCall = x => x !== 'P2P' && /\d/.test(x) && /[A-Z]/.test(x) && !/^\d+[A-F]$/.test(x) && !/^[1-5][1-9N][1-9N]$/.test(x);
   function notCode(raw, i) {
     const at = n => (raw[n] || []).join(''), a = at(i), b = at(i + 1), prev = at(i - 1);
-    if (a === 'DE') return b ? !isCall(b) : !!prev && !isCall(prev) && !/^(CQ|TEST|POTA|SOTA|SST|FD|SKCC|BKG|TU|73|R|K|BK|BT|CALL|QSO)$/.test(prev);      // nothing after it yet: go by what came before
+    if (a === 'DE') return b ? !isCall(b) : !!prev && !isCall(prev) && !/^(CQ|TEST|POTA|P2P|SOTA|SST|CWT|FD|SKCC|BKG|TU|73|R|K|BK|BT|CALL|QSO)$/.test(prev);      // nothing after it yet: go by what came before
     if (a === 'AR') return raw[i].length > 1 && !isCall(prev);
     if (a === 'GA') return b === 'GA' || (prev === 'GA' ? notCode(raw, i - 1) : !!prev && !isCall(prev) && !/^(R|K|BK|BT|AR|HI)$/.test(prev));
     return a === '73' && (prev === '73' && notCode(raw, i - 1) || /^(BKG|NR|PWR|TEMP)$/.test(prev) || /^(F|W|FT|YRS|DEG|DEGREES|WATTS|YEARS)$/.test(b));
   }
   const codesIn = text => { const raw = tokenize(text), t = raw.map((x, i) => notCode(raw, i) ? /\d/.test(x) ? '0' : '-' : x.join('')).join(' '), words = new Set(t.split(/\s+/)); return CODES.flatMap(g => g[1]).filter(([c, , re]) => re ? re.test(t) : words.has(c)); };
   // Plain English for a transmission, word by word. Things sent twice are said once.
-  const WORDS = {DE: ', this is', QSO: 'contact', ES: 'and', FER: 'for', HR: 'here', U: 'you', ABT: 'about', CPY: 'copy', RPRT: 'report', PSE: 'please', RIG: 'radio', ANT: 'antenna', PWR: 'power', SIG: 'signal', TEST: 'contest', RPT: 'repeat', WX: 'weather', HPE: 'hope', CU: 'see you', CUL: 'see you later',
+  const WORDS = {DE: ', this is', P2P: 'park to park,', QSO: 'contact', ES: 'and', FER: 'for', HR: 'here', U: 'you', ABT: 'about', CPY: 'copy', RPRT: 'report', PSE: 'please', RIG: 'radio', ANT: 'antenna', PWR: 'power', SIG: 'signal', TEST: 'contest', RPT: 'repeat', WX: 'weather', HPE: 'hope', CU: 'see you', CUL: 'see you later',
     TNX: 'thanks', TKS: 'thanks', RST: 'signal report', NR: 'number', REF: 'summit reference', OP: 'operator', CL: 'class', SEC: 'section', EFHW: 'end-fed half-wave', CALL: 'call', AGN: 'again', NICE: 'nice', GUD: 'good', YRS: 'years', VY: 'very',
     CQ: 'calling any station', K: '. over.', BK: '. back to you.', BT: '.', AR: '. end of message.', SK: '. end of contact.', R: 'received.', TU: '. thank you.', FB: '. great,', GM: '. good morning.', GA: '. good afternoon.', GE: '. good evening.', QRS: '. please send slower.'};
-  const ASKS = {RST: 'What is my signal report?', NAME: 'What is your name?', STATE: 'What is your state?', QTH: 'Where are you?', CL: 'What is your class?', SEC: 'What is your section?', NR: 'What is your number?', AGN: 'Please send that again.', QRL: 'Is this frequency in use?', HW: 'How do you copy me?', CPY: 'How do you copy me?'};
+  const ASKS = {RST: 'What is my signal report?', NAME: 'What is your name?', STATE: 'What is your state?', QTH: 'Where are you?', CL: 'What is your class?', SEC: 'What is your section?', NR: 'What is your number?', PARK: 'What is your park?', AGN: 'Please send that again.', QRL: 'Is this frequency in use?', HW: 'How do you copy me?', CPY: 'How do you copy me?'};
   function plain(text) {
-    const raw = tokenize(text), w = raw.map(x => x.join('')), out = [], num = x => /^[1-5][1-9N][1-9N]$/.test(x || '');
+    const raw = tokenize(text), w = raw.map(x => x.join('')), out = [], num = x => /^[1-5][1-9N][1-9N]$/.test(x || ''); let after = -1;      // after: the word that follows a park
+    const park = i => /^(?!NR|IC|FT|TS|DE|BK|BT|UR|HR|ES|K$|W$)[A-Z]{1,2}$/.test(w[i] || '') && /^\d{4,5}$/.test(w[i + 1] || '');      // US 1482, but not IC 7300
     for (let i = 0; i < w.length; i++) {
       const a = w[i], b = w[i + 1], c = w[i + 2], prev = w[i - 1];
       if (a === 'E' && b === 'E') { out.push('. Goodbye (dit dit).'); i++; }
@@ -872,13 +900,14 @@ const Core = (() => {
       else if (/\?$/.test(a) && ASKS[a.slice(0, -1)]) out.push('.', ASKS[a.slice(0, -1)]);
       else if (/\?$/.test(a) && w.length === 1) out.push(`I only copied ${a.slice(0, -1)}. Send your call again.`);
       else if (a === 'BK' && !i) continue;
+      else if (park(i)) { out.push(`. Park ${a}-${b}.`); i++; while (w[i + 1] === a && w[i + 2] === b) i += 2; after = i + 1; }
       else if (a === prev && a !== 'E' && !(a === 'DE' && isCall(b || ''))) continue;                                             // sent twice
       else if (a === 'UR') out.push(num(b) || b === 'RST' ? 'your signal report is' : 'your');
       else if (a === 'RST' && prev === 'UR') continue;
       else if (num(a)) out.push(a.replace(/N/g, '9') + '.');
       else if (a === 'FER' && (b === 'CALL' || b === 'QSO')) out.push('for the'); else if (a === 'NAME' && b) out.push('my name is'); else if (a === 'QTH' && b) out.push('my location is');
-      else if (/^(DE|AR|GA)$/.test(a) && notCode(raw, i)) out.push(`${num(prev) ? '. I am in ' : ''}${a} (${{DE: 'Delaware', AR: 'Arkansas', GA: 'Georgia'}[a]})`);
-      else if (num(prev) && /^[A-Z]{2}$/.test(a) && !Object.hasOwn(WORDS, a)) out.push('. I am in', a);
+      else if (/^(DE|AR|GA)$/.test(a) && notCode(raw, i)) out.push(`${num(prev) || after === i ? '. I am in ' : ''}${a} (${{DE: 'Delaware', AR: 'Arkansas', GA: 'Georgia'}[a]})`);
+      else if ((num(prev) || after === i) && /^[A-Z]{2}$/.test(a) && !Object.hasOwn(WORDS, a)) out.push('. I am in', a);
       else if (a === 'BKG' && /^\d+$/.test(b || '')) out.push('. BKG number'); else if (a === 'W' && /^\d+$/.test(prev || '')) out.push('watts'); else if (a === 'F' && /^\d+$/.test(prev || '')) out.push('degrees F');
       else if (a === '73') out.push(notCode(raw, i) ? a : '. best regards'); else if (a === 'AGN' && prev !== 'CU') out.push('please repeat.');
       else out.push(Object.hasOwn(WORDS, a) ? WORDS[a] : a);
@@ -890,8 +919,8 @@ const Core = (() => {
     // A correct contact with these same stations, played by the built-in partner, as the example to follow
     const ex = new Qso(q.type, q.youRun, m, () => .5); ex.p = p; const lines = []; let t = ex.start(); if (t) lines.push('You: ' + t);
     for (let i = 0; i < 8 && !ex.done; i++) { const u = ex.suggest(), r = ex.receive(u); if (/QRL/.test(u)) continue; lines.push('Learner: ' + u); if (r.say) lines.push('You: ' + r.say); }
-    const facts = {call: p.call, 'signal report you give': p.rst, state: p.state, name: p.name, QTH: p.qth, 'summit reference': p.ref, class: p.class, section: p.section, 'SKCC number': p.number, 'BKG number': p.bkg};
-    const key = {call: 'call', rst: 'signal report you give', state: 'state', name: 'name', qth: 'QTH', ref: 'summit reference', class: 'class', section: 'section', number: 'SKCC number', bkg: 'BKG number'};
+    const facts = {call: p.call, 'signal report you give': p.rst, state: p.state, name: p.name, QTH: p.qth, 'summit reference': p.ref, class: p.class, section: p.section, 'SKCC number': p.number, 'BKG number': p.bkg, 'park reference': p.park, 'CWops number or state': p.cwt};
+    const key = {call: 'call', rst: 'signal report you give', state: 'state', name: 'name', qth: 'QTH', ref: 'summit reference', class: 'class', section: 'section', number: 'SKCC number', bkg: 'BKG number', park: 'park reference', cwt: 'CWops number or state'};
     const mine = TYPES[q.type].fields.filter(f => !(f === 'ref' && q.youRun)).map(f => `${key[f]} ${facts[key[f]]}`).concat(rag ? [`state ${p.state}`, `rig ${p.rig}`, `power ${p.pwr} W`, `antenna ${p.ant}`, `weather ${p.wx} ${p.temp} F`] : []);
     return aiIn(`You are ${p.call}, a ham radio operator on CW (Morse code), in a practice contact with a learner, ${m.call}. Contact type: ${name}.
 Your facts: ${mine.join('; ')}.
@@ -911,11 +940,14 @@ ${rag ? '- After the first two turns, chat like a real operator: answer what the
   // Checks a model's reply against the facts the log is graded on. False: use the built-in partner's line instead.
   function aiOk(q, t) {
     if (!tokenize(t).length) return false;
-    const n = x => x.replace(/N/g, '9'), c = q.p.call, words = t.split(/\s+/), own = [q.p.bkg, q.p.number, ...String(q.p.ref || '').split(/\s+/)].map(String);
+    const n = x => x.replace(/N/g, '9'), c = q.p.call, words = t.split(/\s+/), own = [q.p.bkg, q.p.number, q.p.cwt, q.me.cwtNum, ...String(q.p.ref || '').split(/\s+/)].map(String);
     // A number is a signal report if it comes after UR or RST, or is sent twice. Others are BKG or summit numbers, watts, feet and so on.
     const report = (w, i) => /^[1-5][1-9N][1-9N]$/.test(w) && (/^(UR|RST|RPT|RPRT)$/.test(words[i - 1]) || !own.includes(w) && (words[i - 1] === w || words[i + 1] === w));
     if (words.some((w, i) => report(w, i) && n(w) !== n(q.p.rst))) return false;
     if (words.some((w, i) => words[i - 1] === 'DE' && w !== c && w !== q.me.call && (isCall(w) || q.p.state !== 'DE' && q.me.state !== 'DE'))) return false;      // DE can also be Delaware
+    // A park or a CWops number that is neither theirs nor yours would be logged as wrong
+    if (q.type === 'p2p' && [...t.matchAll(/\b([A-Z]{1,2})[\s-]*(\d{4,5})\b/g)].some(([, a, b]) => ![q.p.park, q.myPark].includes(`${a} ${b}`))) return false;
+    if (q.type === 'cwt' && words.some(w => /^\d{2,5}$/.test(w) && w !== '73' && !own.includes(w))) return false;
     return true;
   }
   // Makes a language model's reply safe to send as Morse
@@ -1079,7 +1111,7 @@ ${rag ? '- After the first two turns, chat like a real operator: answer what the
   const wordTokens = w => tokenize(PROSIGNS.includes(w) ? `<${w}>` : w);
   const wordMeans = (kind, w) => kind === 'abbr' ? ABBR[w] : kind === 'exch' || kind === 'station' ? plain(w) : '';
 
-  return {weakMark, offWeak, chatOver, qr, PILE, Pileup, sentSpeed, logOk, mergeLog, adif, WORDSETS, makeWords, stationPhrases, NUMSETS, makeNumbers, parseCustom, shuffled: a => shuffle(a, Math.random), spokenText, wordTokens, wordMeans, spoken, allClips, MORSE, DECODE, PROSIGNS, ORDERS, ALL, TYPES, learned, tokenize, timing, schedule, rampPlan, makeGroups, makeConfGroups, confusions, fistStats, align, record, acc, pace, slow, missed, tries, weak, topConf, mergeDoc, canon, lessonBags, Keyer, gapLimits, Qso, aiPrompt, aiIn, aiOk, CODES, codesIn, plain, cleanAi, compact, CALLS, CALL_GROUPS, makeCall};
+  return {talk, goodTalk, logNorm, TALK_MAX, weakMark, offWeak, chatOver, qr, PILE, Pileup, sentSpeed, logOk, mergeLog, adif, WORDSETS, makeWords, stationPhrases, NUMSETS, makeNumbers, parseCustom, shuffled: a => shuffle(a, Math.random), spokenText, wordTokens, wordMeans, spoken, allClips, MORSE, DECODE, PROSIGNS, ORDERS, ALL, TYPES, learned, tokenize, timing, schedule, rampPlan, makeGroups, makeConfGroups, confusions, fistStats, align, record, acc, pace, slow, missed, tries, weak, topConf, mergeDoc, canon, lessonBags, Keyer, gapLimits, Qso, aiPrompt, aiIn, aiOk, CODES, codesIn, plain, cleanAi, compact, CALLS, CALL_GROUPS, makeCall};
 })();
 if (typeof module !== 'undefined') module.exports = Core;
 </script>
@@ -1095,7 +1127,7 @@ const KEY = 'cwtrainer.v1';
 const KEY_TYPES = {iambicA: 'Iambic A', iambicB: 'Iambic B', ultimatic: 'Ultimatic', straight: 'Straight key'};
 const DEFAULTS = {
   set: {order:'koch', cw:18, eff:10, tone:540, vol:60, groups:25, maxLen:5, rxOne:false, rxPitchVar:false, rxLadder:false, missWait:2, callCountries:['us'], callExtras:false, callLearned:false, wordKind:'abbr', wordHead:false, headAuto:0, headAfter:1.5, headSpeak:false, callHead:false, numKind:'serial', numCut:false, numHead:false, rxLadderMode:'both', customText:'', textLines:true, textRandom:true, textHead:false, headVoice:'', wordLearned:true, rxNoise:0, rxShow:'off', noiseKind:'gen', qrn:0, qrm:0, qsb:0, fist:0, bandRx:false, theme:'auto', accent:'gold', textSize:100, random:true, pass:90, key:'iambicA', keyBind:'default', keyL:'', keyR:'', swap:false, sendWpm:18, sendEff:10, padLog:false,
-    call:'', name:'', state:'', qth:'', class:'1D', section:'', number:'', bkg:'', park:'', cwtNum:'', qsoWpm:0, qsoCw:0, qsoMatch:false, pileSize:3, logFrom:0, noise:0, ai:false, aiUrl:'', aiModel:'', aiKey:'', syncUrl:'', syncCode:''},
+    call:'', name:'', state:'', qth:'', class:'1D', section:'', number:'', bkg:'', park:'', cwtNum:'', qsoWpm:0, qsoCw:0, qsoMatch:false, qsoOffset:true, pileSize:3, logFrom:0, noise:0, ai:false, aiUrl:'', aiModel:'', aiKey:'', syncUrl:'', syncCode:''},
   dev: '', epoch: 0, ts: {},
   stats: {rx:{}, tx:{}}, level: {rx:{koch:0, licw:0}, tx:{koch:0, licw:0}}, best: {rx:{}, tx:{}}
 };
@@ -1128,7 +1160,7 @@ queueMicrotask(() => { let n = 0; for (const k of ['call', 'name', 'state', 'qth
 let lastT = 0; const stamp = () => lastT = Math.max(Date.now(), lastT + 1);      // never repeats, so two tries never look like one
 
 /* ---------- sync ---------- */
-const SHARED = ['order', 'cw', 'eff', 'tone', 'groups', 'maxLen', 'rxOne', 'rxPitchVar', 'rxLadder', 'missWait', 'callCountries', 'callExtras', 'callLearned', 'wordKind', 'wordHead', 'callHead', 'numKind', 'numCut', 'numHead', 'rxLadderMode', 'headAuto', 'headAfter', 'headSpeak', 'wordLearned', 'rxNoise', 'rxShow', 'noiseKind', 'qrn', 'qrm', 'qsb', 'fist', 'bandRx', 'theme', 'accent', 'random', 'pass', 'sendWpm', 'sendEff', 'call', 'name', 'state', 'qth', 'class', 'section', 'number', 'bkg', 'park', 'cwtNum', 'qsoWpm', 'qsoCw', 'qsoMatch', 'pileSize', 'logFrom', 'noise'];
+const SHARED = ['order', 'cw', 'eff', 'tone', 'groups', 'maxLen', 'rxOne', 'rxPitchVar', 'rxLadder', 'missWait', 'callCountries', 'callExtras', 'callLearned', 'wordKind', 'wordHead', 'callHead', 'numKind', 'numCut', 'numHead', 'rxLadderMode', 'headAuto', 'headAfter', 'headSpeak', 'wordLearned', 'rxNoise', 'rxShow', 'noiseKind', 'qrn', 'qrm', 'qsb', 'fist', 'bandRx', 'theme', 'accent', 'random', 'pass', 'sendWpm', 'sendEff', 'call', 'name', 'state', 'qth', 'class', 'section', 'number', 'bkg', 'park', 'cwtNum', 'qsoWpm', 'qsoCw', 'qsoMatch', 'qsoOffset', 'pileSize', 'logFrom', 'noise'];
 const KNOWN_TOP = new Set(['epoch', 'stats', 'best', 'latest', 'log']);
 const safeTopKey = k => /^[a-zA-Z_]\w*$/.test(k) && k !== '__proto__' && k !== 'constructor' && k !== 'prototype';
 function toDoc(remote = null) {
@@ -1170,7 +1202,7 @@ const goodDoc = d => {
     drop(d.stats[x], c => isObj(c) && areTwos(c.r) && (c.m === undefined || areTwos(c.m)) && isObj(c.c) && Object.values(c.c).every(isTwo) && isObj(c.x) && Object.values(c.x).every(m => isObj(m) && Object.values(m).every(Number.isFinite)));
     drop(d.best[x], isObj); for (const o in d.best[x]) { drop(d.best[x][o], isObj); for (const l in d.best[x][o]) drop(d.best[x][o][l], Number.isFinite); }
   }
-  if (d.log !== undefined) d.log = Array.isArray(d.log) ? d.log.filter(e => isObj(e) && e.id && aDate(e.t)).map(e => aDate(e.e) ? e : {...e, e: e.t}) : [];
+  if (d.log !== undefined) d.log = Array.isArray(d.log) ? d.log.filter(e => isObj(e) && e.id && aDate(e.t)).map(e => aDate(e.e) ? e : {...e, e: e.t}).map(e => { if (Core.goodTalk(e)) return e; const {air, tr, ...rest} = e; return rest; }) : [];
   for (const k in d) if (!KNOWN_TOP.has(k)) { let ok = false; try { ok = safeTopKey(k) && (JSON.stringify(d[k])?.length ?? 0) < 200000; } catch (e) {} if (!ok) delete d[k]; }
   return true;
 };
@@ -1590,7 +1622,7 @@ const setChars = cs => cs.map(c => Core.PROSIGNS.includes(c) ? `<span style="tex
 let tab = 'rx', custom = {rx: null, tx: null}, qsoSetup = {type: 'pota', youRun: false}, lesson = null, qso = null, note = '';
 
 /* ---------- help ---------- */
-const APP_VERSION = '1.4.0-beta.2';      // shown at the bottom of Settings; raise it for each release
+const APP_VERSION = '1.4.0-beta.3';      // shown at the bottom of Settings; raise it for each release
 if (APP_VERSION.includes('beta')) { document.title = 'CW Trainer beta'; document.querySelector('meta[name=apple-mobile-web-app-title]').content = document.title; }      // the name under the icon on an iPhone or iPad
 let backTo = 'rx', helpAt = '';
 // What the browser says about the sound, for finding out why there is none
@@ -1614,13 +1646,13 @@ const HELP = [
     <p>A web page cannot tell when you plug one in. Use <b>Test a paddle</b> on the Send page to see what arrives from each side, check your sending rhythm, change your speed, and switch between mode A, mode B and Ultimatic. You can also send real abbreviations, words and exchanges from the Send page. <b>My station</b> there uses the details from Settings, so you practice what you send in every contact. Your rhythm is shown at the end of a sending lesson and of a QSO, once you have sent enough for it.</p>
     <h3>When you squeeze both paddles</h3><p><b>Iambic A</b> alternates dits and dahs, and stops when you let go. <b>Iambic B</b> adds one more element after you let go. <b>Ultimatic</b> repeats the paddle you pressed last, and goes back to the other one if you are still holding it.</p>
     <h3>If you get extra dits or dahs</h3><ul><li><b>Bluetooth headphones</b> play the tone late, so you hold the paddle too long. Use the speaker or wired headphones for sending.</li><li><b>Mode B</b> adds one more element after you let go of a squeeze. If you were not expecting it, choose mode A.</li><li><b>An extra element at the end</b>, such as G coming out as Q or P as .--.-, means the first paddle was still held when the last element finished. That counts as a squeeze, so let go of the first paddle sooner.</li><li><b>Timing</b> appears under a wrong character and in the paddle test: when each paddle went down (↓) and up (↑), in milliseconds from the first press. It shows which paddle was still down when the extra element started.</li><li>Lower your sending speed until each character comes out clean.</li></ul>`],
-  ['qso', 'Practice QSOs', () => `<p>Choose a kind of contact and whether you call CQ or answer one. The stations are made up.</p>
+  ['qso', 'Practice QSOs', () => `<p>Choose a kind of contact and whether you call CQ or answer one. The stations are made up. Most land 20 to 60 Hz off your tone, as on the air. You can turn that off under Band conditions.</p>
     <dl class="hl"><dt>Your turn</dt><dd>Key it or type it. Your turn ends after a pause, which is shorter after K, BK or SK.</dd><dt>Show their text</dt><dd>Shows what they send, highlights the current letter, and puts it in plain English. On smaller screens the plain English is below the paddles.</dd><dt>What do I send?</dt><dd>Suggests your next transmission and stays on until you hide it.</dd><dt>Repeat (AGN)</dt><dd>Plays their last transmission again. It does not move the contact along.</dd><dt>Match my sending speed</dt><dd>On the QSO page. They answer at the speed you key, spacing included, as a considerate operator would. Typed answers do not change it.</dd><dt>The log</dt><dd>Write down what you copy, then tap Check my log. After the contact ends, that also saves it in your practice log.</dd><dt>Band noise</dt><dd>Adds hiss. Start around a quarter.</dd></dl>
-    <p>Real procedure works: send <b>AGN</b> or <b>?</b> for a repeat, <b>STATE?</b> or <b>NAME?</b> for one item, and <b>QRS</b> to slow them down. If they send part of your call and a question mark, send your call again.</p>
+    <p>Real procedure works: send <b>AGN</b> or <b>?</b> for a repeat, <b>STATE?</b>, <b>PARK?</b> or <b>NAME?</b> for one item, and <b>QRS</b> to slow them down. If they send part of your call and a question mark, send your call again.</p>
     <h3>AI partner</h3><p>The built-in partner follows a script and needs no internet. If your copy came from a server with an AI key, you can turn on the AI partner in Settings for freer conversation. It sends your station details and what you send to the AI provider. If it cannot answer, the built-in partner takes over.</p>`],
   ['progress', 'Progress and weak characters', () => `<p>The app remembers your last 20 tries of each character. After three tries, anything below 90% counts as weak. In receiving, a slow character counts as weak too, even if you get it right. Receiving and sending are tracked separately.</p><p><b>Response time</b> is under each receiving character on the Progress page once it has three timed answers. It runs from the end of the sound to your key press, and is the middle of your last 10. Only right answers to a character sent on its own are timed, so <b>Single letters only</b> fills it in fastest. If you need Play again, that time is included. Pauses over 10 seconds are left out. Wireless headphones can make the times longer.</p><p><b>Slow</b> means over a second and at least half as long again as your usual character. It needs times for three characters to compare. When the weak list has a slow character in it, the first half of that lesson is one character at a time, so new times can take it off the list. When practice takes a character off the list, the score screen at the end of the lesson says so.</p><p>Weak characters fill the third step of each level and are picked for you under <b>Build your own drill</b>, where you can add or remove any. When two characters are often mistaken for each other, Progress also offers <b>Drill confused pairs</b>, which tests one pair at a time. If you quit a lesson early, the characters you answered still count.</p>`],
   ['pile', 'Contest pileup and the practice log', () => `<p><b>Contest pileup</b> is at the end of the kinds of contact on the QSO page. You call CQ, and two to six stations answer at once, each on its own pitch, speed and strength. You work ten of them.</p><ol><li>Send <b>CQ TEST DE</b> and your call.</li><li>Pick one station. Send its call and a report, such as <b>K7ABC 5NN OR</b>. If you caught only part, send that with a question mark, such as <b>K7?</b>, and only the stations that match come back.</li><li>Type what you copy in the boxes. <b>AGN</b>, <b>RST?</b> and <b>STATE?</b> ask for a repeat.</li><li>Send <b>TU</b>. That logs the station, shows what you got right, and the rest call again.</li></ol><p>If you get one character of a call wrong, that station sends its call again to correct you.</p>
-    <p><b>Practice log</b>, on the QSO page, keeps your last 1,000 contacts and syncs with your progress. Its score is from the first time you checked, before the answers were shown. <b>Export ADIF</b> saves a file that logging programs can read. The stations are made up and every record says so: do not upload it to LoTW, eQSL, QRZ or POTA. It has no band or frequency, so some programs may ask for one.</p>`],
+    <p><b>Practice log</b>, on the QSO page, keeps your last 1,000 contacts and syncs with your progress. Its score is from the first time you checked, before the answers were shown. Tap a contact to see what you both sent and which answers were right. The newest 50 contacts keep that. <b>Export ADIF</b> saves a file that logging programs can read. The stations are made up and every record says so: do not upload it to LoTW, eQSL, QRZ or POTA. It has no band or frequency, so some programs may ask for one.</p>`],
   ['band', 'Band noise, QRM, QSB and QRN', () => `<p>Set these under Settings, Band conditions, or on the QSO page before you start. <b>Listen</b> plays a station calling CQ with your settings, and you can change them while it plays.</p><dl class="hl"><dt>S/N</dt><dd>Signal-to-noise ratio: how far the station is above the noise, in dB, as heard through a 400 Hz filter. 20 dB is easy copy, and at 0 dB they are equally strong. It counts the noise slider only, not static crashes, fading or other stations.</dd><dt>Band noise</dt><dd>What the noise sliders play. <b>Generated</b> is hiss shaped like a narrow CW filter. <b>20 m band</b> was recorded directly from a receiver on 20 meters, and <b>Radio speaker</b> is HF noise recorded in front of a radio's speaker. The recordings need the app opened from a web address.</dd><dt>Other stations (QRM)</dt><dd>One, two or three made-up stations near your frequency. Learn to hold on to one pitch and ignore the rest.</dd><dt>Fading (QSB)</dt><dd>The other station fades down and back up over several seconds. Deep fading can drop below the noise, so ask for a repeat.</dd><dt>Their sending</dt><dd><b>Machine</b> is perfectly even. <b>Human</b> and <b>Straight key</b> are uneven, as from a real operator. Each station has a style of its own.</dd><dt>Static crashes (QRN)</dt><dd>Bursts of static, as from distant lightning. They can hide a dit.</dd></dl><p>QSOs always use QRM, QSB, QRN and Their sending when they are set. Receiving lessons use them only if you turn on <b>Use in receiving lessons too</b>. Your answers still count, so expect lower accuracy.</p>`],
   ['look', 'Themes and text size', () => `<p>Settings, Look has nine themes. <b>Auto</b> follows your device's light or dark setting. <b>Night red</b> keeps your night vision when you operate in the dark. <b>Terminal</b> is green on black and <b>Console</b> is amber on black.</p><p>Some themes let you pick an accent color; the others have their own. The theme and accent sync to your other devices. Text size stays on each device, so a phone and a tablet can differ.</p>`],
   ['sync', 'Sync, backup and privacy', () => `<p>Your progress and settings stay in this browser on this device. Nothing is sent anywhere unless you turn on sync or the AI partner.</p><ul><li><b>Sync</b> needs a server that you run. On the first device, tap <b>Set up sync</b> under Settings. To add another, tap <b>Add a device</b> on one that syncs, then on the other one open the app, go to the same place, and tap <b>Scan QR code</b> or enter the number. If you use an iPhone or iPad's own camera instead, the code opens in Safari, which keeps separate progress from an app on the Home Screen. Results from different devices are combined, so no device replaces another. For levels and settings, the latest change is used on all of them, even if it goes back a level. Lessons work without the server.</li><li><b>One code is one person.</b> Two people who use the same code share the same progress.</li><li><b>Backup:</b> Progress, then Save to a file. Loading a file adds to what is there.</li><li>Clearing the browser's data erases progress that is not synced or saved.</li></ul>`],
@@ -1876,6 +1908,7 @@ const bandHtml = () => {
     ${seg('qsb', 'Fading (QSB)', ['Off', 'Light', 'Deep'], 'The station you are copying slowly fades down and back up.')}
     ${seg('fist', 'Their sending', ['Machine', 'Human', 'Straight key'], 'Human and Straight key add the uneven timing of a real operator.')}
     <div class="field" style="margin-top:.75rem"><label for="s-qrn">Static crashes (QRN)</label><input type="range" id="s-qrn" data-set="qrn" min="0" max="100" step="5" value="${s.qrn}"><output id="o-qrn">${s.qrn} %</output></div>
+    <div class="field chk"><label for="s-qsoOffset">Slightly off your pitch</label><input type="checkbox" id="s-qsoOffset" data-set="qsoOffset" ${s.qsoOffset ? 'checked' : ''}><span class="small muted">In a QSO, each station lands 20 to 60 Hz above or below your tone, as on the air.</span></div>
     <div class="field chk"><label for="s-bandRx">Use in receiving lessons too</label><input type="checkbox" id="s-bandRx" data-set="bandRx" ${s.bandRx ? 'checked' : ''}><span class="small muted">QRM, QSB, QRN and Their sending are always used in QSOs.</span></div></div>`;
 };
 /* ---------- setting up sync: the first device makes the code, others join with a number that works once ---------- */
@@ -2411,13 +2444,14 @@ function applySend() {
 /* ---------- practice QSOs ---------- */
 let bandOpen = false;
 const bandWords = () => { const s = S(), a = [s.qrm && ['', 'light', 'medium', 'heavy'][s.qrm] + ' QRM', s.qsb && ['', 'light', 'deep'][s.qsb] + ' QSB', s.fist && ['', 'human fist', 'straight key'][s.fist], s.qrn && `QRN ${s.qrn}%`, s.noise && `noise ${s.noise}%`].filter(Boolean); return a.length ? a.join(', ') : 'clear'; };
-document.addEventListener('toggle', e => { if (e.target.id === 'owntext') { if (e.target.isConnected) ownOpen = e.target.open; } else if (e.target.matches?.('.bandd') && e.target.isConnected) { bandOpen = e.target.open; if (!bandOpen) sampleStop(); } }, true);
+document.addEventListener('toggle', e => { if (e.target.dataset?.id && e.target.isConnected) logOpen[e.target.open ? 'add' : 'delete'](e.target.dataset.id); if (e.target.id === 'owntext') { if (e.target.isConnected) ownOpen = e.target.open; } else if (e.target.matches?.('.bandd') && e.target.isConnected) { bandOpen = e.target.open; if (!bandOpen) sampleStop(); } }, true);
 const typeOf = k => k === 'pile' ? Core.PILE : Core.TYPES[k];
 function qsoHome() {
   const t = typeOf(qsoSetup.type), pile = qsoSetup.type === 'pile';
   return `${head('Practice QSO', 'qso')}<p class="muted">${S().call.trim() ? `You are ${esc(S().call)}. ` : ''}${pile ? 'The stations are built in and work offline.' : S().ai ? 'Your partner is an AI. If it cannot be reached, the built-in partner answers.' : 'Your partner is built in and works offline.'} <button class="btn plain" data-act="tab" data-v="set">Change</button></p>
   <div class="types">${[...Object.entries(Core.TYPES), ['pile', Core.PILE]].map(([k, v]) => `<button data-act="qtype" data-v="${k}" aria-pressed="${k === qsoSetup.type}"><b>${v.name}</b><span class="muted small">${v.about}</span></button>`).join('')}</div>
   ${pile ? `<h2>Stations calling at once</h2><div class="seg" role="group" aria-label="Stations calling at once">${[2, 3, 4, 6].map(n => `<button data-act="pilesize" data-v="${n}" aria-pressed="${S().pileSize === n}">${n}</button>`).join('')}</div><p class="muted small" style="margin-top:.5rem">You call CQ and work ten stations. Send a call you copied and a report, or part of a call with ? to hear just that one.</p>` : `<h2>Your part</h2><div class="seg" role="group"><button data-act="qrole" data-v="0" aria-pressed="${!qsoSetup.youRun}">${t.they}</button><button data-act="qrole" data-v="1" aria-pressed="${qsoSetup.youRun}">${t.you}</button></div>`}
+  ${{p2p: S().park.trim() ? '' : 'park', cwt: S().cwtNum.trim() ? '' : 'cwtNum'}[qsoSetup.type] ? `<p class="muted small" style="margin-top:.5rem">${qsoSetup.type === 'p2p' ? 'You have no park in Settings, so the hints use US 0001.' : 'You have no CWops number in Settings, so you send your state. Nonmembers do that on the air too.'} <button class="btn plain" data-act="tab" data-v="set" data-to="station">Add it</button></p>` : ''}
   <h2>Their speed</h2>${speedHtml()}
   <label class="one"><input type="checkbox" data-set="qsoMatch" ${S().qsoMatch ? 'checked' : ''}><span>Match my sending speed<span class="muted small">They send as fast as you do, measured each time you key. Changing their speed yourself turns this off.</span></span></label>
   <p class="muted small" style="margin-top:.5rem">Now: ${inWords(theirs().c, theirs().w)}. ${S().qsoMatch ? 'This is your sending speed. ' : S().qsoWpm || S().qsoCw ? '' : 'This is your lesson speed. '}Slower spacing leaves more time between letters without changing how they sound.</p>
@@ -2427,18 +2461,28 @@ function qsoHome() {
   <p style="margin-top:1.125rem"><button class="btn main" data-act="qstart" ${S().call.trim() && S().name.trim() && S().state.trim() ? '' : 'disabled'}>Start</button></p><p class="muted small">Stations are made up. Any match with a real call sign is chance.</p>${logHtml()}`;
 }
 // Practice log: finished contacts, newest first
+let logAll = false; const logOpen = new Set();      // rows that are open, so that a sync does not close them
+const logRow = e => {
+  const when = new Date(e.t).toLocaleDateString(undefined, {month: 'short', day: 'numeric'}), row = `<b>${esc(e.c)}</b><span>${typeOf(e.k)?.name || ''}</span><span class="muted small">${when}</span><span class="${e.n === e.of ? 'pc' : 'muted'}">${e.n} of ${e.of} right</span>`;
+  if (!e.tr && !e.air?.length) return `<div>${row}</div>`;
+  const show = (f, v) => esc(f === 'rst' ? Core.logNorm(f, v) : v), fs = (typeOf(e.k)?.fields || []).filter(f => e.tr?.[f] !== undefined), oks = fs.map(f => Core.logOk(f, f === 'call' ? e.c : e.f?.[f], e.tr));
+  return `<details data-id="${esc(e.id)}" ${logOpen.has(e.id) ? 'open' : ''}><summary>${row}</summary><div class="talk">
+    ${fs.length ? `<p class="small">${fs.map((f, i) => { const v = f === 'call' ? e.c : e.f?.[f]; return `<span>${LABEL[f]}: <b class="${oks[i] ? 'pc' : ''}">${v ? show(f, v) : 'blank'}</b>${oks[i] ? ' ✓' : ` (was ${show(f, e.tr[f])})`}</span>`; }).join(' · ')}</p>` : ''}
+    ${fs.length && oks.filter(Boolean).length !== e.n ? '<p class="small muted">The score is from your first check.</p>' : ''}
+    ${(e.air || []).map(([me, t]) => `<p class="said"><span class="muted">${me ? 'You' : 'Them'}</span><span>${esc(String(t).replace(/#/g, '■'))}</span></p>`).join('')}</div></details>`;
+};
 function logHtml() {
-  const L = db.log || [], n = L.length, when = t => new Date(t).toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
-  return `<h2>Practice log</h2>${n ? `<div class="panel"><div class="plog">${L.slice(-10).reverse().map(e => `<div><b>${esc(e.c)}</b><span>${typeOf(e.k)?.name || ''}</span><span class="muted small">${when(e.t)}</span><span class="${e.n === e.of ? 'pc' : 'muted'}">${e.n} of ${e.of} right</span></div>`).join('')}</div>${n > 10 ? `<p class="muted small" style="margin:.5rem 0 0">The last 10 of ${n}.</p>` : ''}
+  const L = db.log || [], n = L.length, most = logAll ? Core.TALK_MAX : 10;
+  return `<h2>Practice log</h2>${n ? `<div class="panel"><div class="plog">${L.slice(-most).reverse().map(logRow).join('')}</div>${n > 10 ? `<p class="muted small" style="margin:.5rem 0 0">The last ${Math.min(n, most)} of ${n}. <button class="btn plain" data-act="logmore">${logAll ? 'Show fewer' : 'Show more'}</button></p>` : ''}
     <div class="row" style="margin-top:.75rem"><button class="btn" data-act="adif">Export ADIF</button><button class="btn" data-act="logclear">${note === 'logclear' ? (S().syncCode ? 'Tap again to clear it on every device' : 'Tap again to clear the log') : 'Clear log'}</button></div>
-    <p class="muted small" style="margin:.5rem 0 0">These stations are made up. Do not upload the file to LoTW, eQSL, QRZ or POTA.</p></div>` : '<p class="muted small">Contacts you finish and log appear here, and can be exported as an ADIF file.</p>'}`;
+    <p class="muted small" style="margin:.5rem 0 0">${L.some(e => e.tr) ? 'Tap a contact to see what was sent. The newest 50 keep that. ' : ''}These stations are made up. Do not upload the file to LoTW, eQSL, QRZ or POTA.</p></div>` : '<p class="muted small">Contacts you finish and log appear here, and can be exported as an ADIF file.</p>'}`;
 }
 function addLog(q, truth, got, first) {
   const fs = q.e.fields, id = `${db.dev.slice(0, 6)}${stamp().toString(36)}`, sent = q.air.filter(x => x.who === 'me').map(x => x.t.match(/(^|\s)(?:UR\s*)?([1-5][1-9N][1-9N])(?=\s|$)/)?.[2]).filter(Boolean).pop() || '';
   // In a pileup only what was sent to this station counts, and the report may be run together with the call, as in K7DEF5NN
   const mine = q.e.type !== 'pile' ? sent : q.air.slice(q.from || 0).filter(x => x.who === 'me').map(x => [truth.call, q.e.me.call].reduce((a, v) => v ? a.split(v).join(' ') : a, x.t.toUpperCase().replace(/[<>\s]/g, '')).match(/[1-5][1-9N][1-9N]/)?.[0]).filter(Boolean).pop() || '';
   const f = {}; for (const k of fs) if (k !== 'call' && got[k]?.trim()) f[k] = got[k].toUpperCase().trim();
-  (db.log ||= []).push({id, t: q.t0, e: Date.now(), k: q.e.type, c: got.call.toUpperCase().replace(/\s/g, ''), f, s: mine, n: first ?? fs.filter(k => Core.logOk(k, got[k], truth)).length, of: fs.length, me: q.e.me.call}); db.log = db.log.slice(-1000); save(); syncSoon();
+  (db.log ||= []).push({id, t: q.t0, e: Date.now(), k: q.e.type, c: got.call.toUpperCase().replace(/\s/g, ''), f, s: mine, n: first ?? fs.filter(k => Core.logOk(k, got[k], truth)).length, of: fs.length, me: q.e.me.call, tr: Object.fromEntries([...new Set([...fs, 'state'])].filter(k => truth[k]).map(k => [k, String(truth[k])])), air: Core.talk(q.air.slice(q.from || 0))}); db.log = Core.mergeLog(db.log); save(); syncSoon();
 }
 // A station worked in a pileup: log it and clear the boxes for the next one. The call you sent is logged if you did not type it.
 function pileWorked(q, w) {
@@ -2452,11 +2496,11 @@ function measure(q, t) {
   const c = Math.round(Math.min(40, Math.max(5, S().key === 'straight' && keyer ? 1200 / keyer.est : S().sendWpm))), w = Core.sentSpeed(Core.tokenize(t.replace(/#/g, '')), (k.b - k.a) / 1000, c); if (w) q.mine = {c, w};
 }
 function startQso() {
-  Audio_.on(); const s = S(), me = {}; for (const k of ['call', 'name', 'state', 'qth', 'class', 'section', 'number', 'bkg']) me[k] = s[k].toUpperCase().trim();
+  Audio_.on(); const s = S(), me = {}; for (const k of ['call', 'name', 'state', 'qth', 'class', 'section', 'number', 'bkg', 'park', 'cwtNum']) me[k] = s[k].toUpperCase().trim();
   if (!me.call || !me.name || !me.state) return;
   if (qso) { clearTimeout(qso.timer); clearTimeout(qso.idleT); }
   const pile = qsoSetup.type === 'pile', e = pile ? new Core.Pileup(me, s.pileSize) : new Core.Qso(qsoSetup.type, qsoSetup.youRun, me);
-  qso = {e, buf: '', air: [], show: false, status: '', log: {}, result: null, msgs: [], nudges: 0, slow: 0, busy: false, ai: s.ai && !pile, aiNote: '', t0: Date.now(), began: Date.now(), mine: qso?.mine, weight: (Math.random() * 2 - 1) * (s.fist === 2 ? .18 : .07)};
+  qso = {e, buf: '', air: [], show: false, status: '', log: {}, result: null, msgs: [], nudges: 0, slow: 0, busy: false, ai: s.ai && !pile, aiNote: '', t0: Date.now(), began: Date.now(), mine: qso?.mine, off: s.qsoOffset && !pile ? (Math.random() < .5 ? -1 : 1) * (20 + Math.round(Math.random() * 40)) : 0, weight: (Math.random() * 2 - 1) * (s.fist === 2 ? .18 : .07)};
   stage.hidden = false; openKey(qsoSink); drawQso(); Audio_.noise();
   if (qso.ai) { qso.msgs = [{role: 'system', content: Core.aiPrompt(e)}]; if (!e.youRun) askAi('(Start now. Call CQ.)', e.start()); else yourTurn('Call CQ when you are ready.'); }
   else { const t = e.start(); t ? partnerSends(t) : yourTurn('Call CQ when you are ready.'); }
@@ -2485,7 +2529,7 @@ const inWords = (c, w) => w < c ? `letters at ${c} wpm, spaced out to ${w} wpm` 
 function drawSpeed() { const {c, w} = theirs(); document.querySelectorAll('.qcw').forEach(o => o.textContent = `${c} wpm`); document.querySelectorAll('.qwpm').forEach(o => o.textContent = w === c ? 'normal' : `${w} wpm`); document.querySelectorAll('.mwpm').forEach(o => o.textContent = `${S().sendWpm} wpm`); }
 async function partnerSends(say, again = false) {
   const q = qso, many = Array.isArray(say), t = many ? say.map(x => x.t).join(' ') : say; q.lastSay = say; clearTimeout(q.idleT); q.status = 'They are sending'; if (!again) q.air.push({who: 'them', t}); q.sending = true; q.words = 0; q.line = q.air.length - 1; drawAir(); statusQ();
-  const {c, w} = theirs(), done = many ? Audio_.pile(say, c, w) : Audio_.play(Core.tokenize(t), Core.timing(c, w), {weight: q.weight}); drawSpeed();
+  const {c, w} = theirs(), done = many ? Audio_.pile(say, c, w) : Audio_.play(Core.tokenize(t), Core.timing(c, w), {weight: q.weight, tone: S().tone + q.off}); drawSpeed();
   q.line = q.air.length - 1; q.sound = Audio_.cur; q.words = 0; followText(q, q.sound); const whole = await done; if (!q.sound || q.sound !== Audio_.cur && !Audio_.cur) { q.sending = false; if (qso === q) drawCodes(); }
   if (q.sound && q.sound !== Audio_.cur) { q.line = -1; markChar(-1); }
   if (whole && qso === q && !Audio_.cur) yourTurn();
@@ -2559,7 +2603,7 @@ function planned(e, t) {
   if (Core.chatOver(t, e.p.call, e.me.call)) { e.over = 2; e.phase = 'bye'; return {say: e.last = e.overs()[1]}; }
   e.chat = (e.chat || 0) + 1; return {say: e.last = e.overs()[0]};
 }
-const LABEL = {call: 'Call', rst: 'Report', state: 'State', ref: 'Summit', name: 'Name', class: 'Class', section: 'Section', number: 'Number', bkg: 'BKG number', qth: 'QTH'};
+const LABEL = {call: 'Call', rst: 'Report', state: 'State', ref: 'Summit', name: 'Name', class: 'Class', section: 'Section', number: 'Number', bkg: 'BKG number', qth: 'QTH', park: 'Park', cwt: 'Number or state'};
 function drawQso() {
   const q = qso, e = q.e; saveLog();
   const pile = e.type === 'pile';
@@ -2674,6 +2718,7 @@ const ACT = {
   qagn: () => { const q = qso; if (!q || q.busy || q.ending || !(q.held || q.lastSay)) return; if (q.held) { q.lastSay = q.held; q.held = null; } clearTimeout(q.timer); q.buf = ''; q.live = ''; q.key = null; keyer?.reset(); const again = q.sending && !!Audio_.cur; if (!again) q.air.push({who: 'me', t: 'AGN'}); partnerSends(q.lastSay, again); },
   pilesize: d => { db.set.pileSize = +d.v; touch('set.pileSize'); save(); syncSoon(); const y = scrollY; render(); scrollTo(0, y); },
   adif: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([Core.adif(db.log, APP_VERSION)], {type: 'text/plain'})); a.download = 'cw-trainer-practice-log.adi'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
+  logmore: () => { const y = scrollY; logAll = !logAll; render(); scrollTo(0, y); },
   logclear: () => { const y = scrollY; if (note !== 'logclear') note = 'logclear'; else { note = ''; db.log = []; db.set.logFrom = stamp(); touch('set.logFrom'); save(); syncSoon(200); } render(); scrollTo(0, y); },
   aitest: async () => { const o = $('#aistat'); o.textContent = 'Trying…'; try { const t = await aiCall([{role: 'user', content: 'Reply with only this word: QSL'}]); o.textContent = `Working. It replied: ${t.slice(0, 40)}`; } catch (e) { o.textContent = e.message; } },
   export: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(toDoc(), null, 1)], {type: 'application/json'})); a.download = 'cw-trainer-progress.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
