@@ -8,7 +8,7 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 
 | Version | Date | Main change |
 |---|---|---|
-| [1.4.0](#140) | In progress | Hands-free call signs, Ultimatic |
+| [1.4.0](#140) | In progress | Hands-free call signs, numbers, your own text, Ultimatic |
 | [1.3.2](#132) | Dec 31, 2026 | Fixes from a review of 1.3.1 |
 | [1.3.1](#131) | Dec 30, 2026 | Fixes from a review of 1.3.0 |
 | [1.3.0](#130) | Dec 30, 2026 | Speed ladder, hands-free head copy, sending words, drills for mix-ups, uneven sending |
@@ -58,6 +58,9 @@ In progress
 **Receiving**
 
 - **Head copy for call signs**, also hands-free, with each call sign spelled aloud.
+- **Numbers and references**: serial numbers, reports, parks, summits and grid squares, with cut numbers if you like.
+- **Your own text**: practice words or phrases that you type or paste, receiving or sending.
+- **Close the spacing gap**: a speed ladder that raises only the spacing until it matches your letters.
 - **The screen stays on** during a hands-free lesson, where the browser allows it.
 - **Time to check** sets how long each hands-free answer stays, from 1 to 5 seconds.
 - **P or Space** stops the countdown after a mistake, and **P** pauses a hands-free lesson.
@@ -65,6 +68,8 @@ In progress
 
 **Sending**
 
+- **My station**: practice sending your own call sign, name, state and other details.
+- **Your rhythm** at the end of a sending lesson and of a QSO.
 - **Ultimatic** keyer mode: a squeeze repeats the paddle you pressed last.
 
 ## 1.3.2

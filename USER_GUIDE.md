@@ -145,6 +145,11 @@ Typed answers count toward each character's results. Head copy keeps a score for
 
 Turn on **Speed ladder** for typed words or for call signs. The lesson starts at your character speed, goes up 1 wpm after two right in a row, and down 1 after a miss. A group you got right with Show code changes nothing, but the count of two starts again. The score screen shows the fastest speed you copied, and your best so far. Your speed settings do not change.
 
+If your spacing is slower than your letters, you can choose what the ladder raises:
+
+- **Letters and spacing** raises both together.
+- **Close the spacing gap** keeps the letters at your speed and raises only the spacing. Once there is no gap left, both go up. The top of the lesson shows both, such as 18/12 wpm, and it has a best of its own.
+
 ## 6. Call signs
 
 ![Call sign practice on the Receive page, with country buttons](docs/images/call-signs.png)
@@ -157,6 +162,23 @@ Scroll down the Receive page to **Call signs**. Pick one or more countries, or u
 - **Only characters I've learned** leaves out anything you have not reached. Every call sign needs a number, so this starts working once you have learned one.
 
 The calls are made up; any match with a real station is chance. Your answers count toward each character's results, but not toward passing a level.
+
+### Numbers and references
+
+Below the call signs. Pick what to copy:
+
+| Kind | Examples |
+|---|---|
+| **Serial numbers** | 042, NR 108, 599 042 |
+| **Reports and power** | 579, 100 W, 72 F |
+| **Parks and summits** | US 1234, W7O/NC 048 (sent without the hyphen) |
+| **Grid squares** | DM79, FN31PR |
+
+**Cut numbers** sends some digits short, as in contests: N for 9, T for 0, and sometimes A for 1 and E for 5. You can type what was sent or the digit it stands for. References and grid squares are never cut.
+
+### Your own text
+
+**Practice your own text** is at the bottom of the Receive and Send pages. Type or paste words or phrases, one on each line, and choose **Line by line** or **Word by word**. Long lines are split. `=` means BT, `+` AR, `*` SK and `&` BK, and characters that have no Morse code are left out. The text is kept on this device only.
 
 ## 7. Sending
 
@@ -172,7 +194,7 @@ Those adapters act as a keyboard: left Ctrl is dit and right Ctrl is dah. The `[
 
 **Speed** is how fast the paddles make dits and dahs. **Spacing** decides how long a pause ends a letter or a word. Set it lower than the speed if letters get split while you think. Both are separate from the receiving speeds.
 
-**Words and exchanges** on the Send page gives you abbreviations, words and phrases to send. You do not have to leave exact gaps between the words.
+**Words and exchanges** on the Send page gives you abbreviations, words and phrases to send. You do not have to leave exact gaps between the words. **My station** makes phrases from your details in Settings, such as your call sign, name, state and park, so you practice what you send in every contact.
 
 **Free sending** on the Send page decodes anything you send, with no lesson.
 
@@ -191,7 +213,9 @@ After a few characters, free sending and the paddle test show how evenly you sen
 
 Standard gaps are 3 dits between letters and 7 between words. If your sending spacing is lower than your speed, the aim is a range, from the standard gap up to the one for that spacing.
 
-The app finds the word gaps by comparing your gaps with each other, over your last 60 dits and dahs. If your letters are so far apart that they would be read as separate words, it says so. In **Test a paddle**, a line between two letters marks a gap that was read as a new word.
+The app finds the word gaps by comparing your gaps with each other, over your last 60 dits and dahs. If your letters are so far apart that they would be read as separate words, it says so. The same line is shown at the end of a sending lesson and of a practice QSO, once you have sent enough. The pauses between groups and between turns are left out.
+
+In **Test a paddle**, a line between two letters marks a gap that was read as a new word.
 
 Gaps are counted in dits. The number to aim for follows your sending spacing, so it is higher when the spacing is slower than the speed.
 
