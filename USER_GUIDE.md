@@ -180,7 +180,7 @@ Below the call signs. Pick what to copy:
 
 ### Your own text
 
-**Practice your own text** is at the bottom of the Receive and Send pages. Type or paste words or phrases, one on each line, and choose **Line by line** or **Word by word**. Long lines are split. `=` means BT, `+` AR, `*` SK and `&` BK, and characters that have no Morse code are left out. The text is kept on this device only.
+**Practice your own text** is at the bottom of the Receive and Send pages. Type or paste words or phrases, one on each line, and choose **Line by line** or **Word by word**. Long lines are split. `=` means BT, `+` AR, `*` SK and `&` BK. Typed as plain letters, such as AR, they are sent as two letters. Also, characters that have no Morse code are left out. The text is kept on this device only.
 
 ## 7. Sending
 

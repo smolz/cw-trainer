@@ -8,6 +8,7 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 
 | Version | Date | Main change |
 |---|---|---|
+| [1.4.1](#141) | In progress | Fixes from a review of 1.4.0 |
 | [1.4.0](#140) | Dec 31, 2026 | Hands-free call signs, numbers, your own text, CWT and park-to-park contacts, practice time |
 | [1.3.2](#132) | Dec 31, 2026 | Fixes from a review of 1.3.1 |
 | [1.3.1](#131) | Dec 30, 2026 | Fixes from a review of 1.3.0 |
@@ -50,6 +51,20 @@ Newest first. The app shows its version at the bottom of Settings (from 1.0.0).
 | [0.2.0](#020) | Dec 20, 2026 | AI partner through the server |
 | [0.1.1](#011) | Dec 20, 2026 | Sync settings and tablet layout |
 | [0.1.0](#010) | Dec 20, 2026 | First version |
+
+## 1.4.1
+
+In progress
+
+Fixes from an outside review of 1.4.0.
+
+- **Your own text, hands-free, on an iPhone or iPad:** a line with words the recorded voice does not have is now read by the device's voice. Before, it stayed silent for several seconds.
+- **Your own text:** AR, SK, BK, BT and KN on a line of their own, or word by word, are now sent as two letters. Use `+`, `*`, `&` and `=` for the signals AR, SK, BK and BT. `<KN>` also becomes the letters K N, because there is no key to answer it with.
+- **Practice time** keeps counting in a hands-free lesson of very short words.
+- **Play again** in a hands-free lesson keeps your Time to check, and plays again if the sound was cut off.
+- **Your rhythm** starts again when you change your speed in a QSO or the paddle test. The pause after **Clear** or **Repeat (AGN)** no longer counts as a gap.
+- **Park to park:** a report is no longer found inside a park number, such as US 15NN. Parks outside the US are recognized when yours is not in Settings.
+- **CWT:** a short member number with only some of its digits cut, such as N09 for 909, is understood.
 
 ## 1.4.0
 
