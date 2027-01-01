@@ -280,4 +280,26 @@ T('your own text: AR, SK and KN without brackets are letters', () => {
   assert.deepEqual(C.spokenText('AR'), ['A', 'R']); assert.deepEqual(C.spokenText('<AR>'), ['end of message']); assert.equal(C.spokenText('CQ POTA'), null);
 });
 
+// ---- 1.4.2: from a review of 1.4.1
+T('park to park: word boundaries, and portable call signs', () => {
+  const say = (sent, mine = {}) => until('p2p', false, mine, 'ex').receive(sent).say;
+  for (const t of ['R 5NN 5NNTX', 'GA 5NN 5NNNC', '<BK> R 5NN 5NNN <BK>', 'R 5NN 5999', 'UR 5NN 1234', 'UR 5NN TN <BK>']) assert.equal(say(t), 'PARK?', t);
+  for (const t of ['UR 5NN US 59959 NY', 'UR 5NN US 12 34 OR', 'UR 5NN US 1 2 3 4', 'UR5NNUS1599OR', '5NNK5990OR', 'UR 5 NN US 1234 OR']) assert(/TU 73/.test(say(t)), t + ' -> ' + say(t));
+  assert.equal(say('DE R5NN/P US 1234', {call: 'R5NN/P'}), 'RST?'); assert.equal(say('DE W1234/P UR 5NN', {call: 'W1234/P'}), 'PARK?'); assert(/TU 73/.test(say('DE W1234/P UR 5NN US 1234', {call: 'W1234/P'})));
+});
+T('park to park: 4000 complete reports are all accepted, and without the park or the report they never are', () => {
+  const R = a => a[Math.floor(rng() * a.length)], ST = ['TN', 'TX', 'NC', 'ND', 'NE', 'NH', 'NJ', 'NM', 'NV', 'NY', 'MN', 'IN', 'CT', 'MT', 'UT', 'OR', 'WA', 'K', 'AR'], PRE = ['US', 'VE', 'CA', 'GB', 'K', 'JA', 'DL'];
+  for (let i = 0; i < 4000; i++) {
+    const rst = R(['5NN', '599', '559', '339', '579', '449', '55N']), rep = R(['', 'UR ', 'R UR ', 'BK UR ', 'GM UR ', 'GA ', 'R ']) + R([rst, rst + ' ' + rst]), d = String(1 + Math.floor(rng() * 12999)).padStart(4, '0'), num = R([d, d, d.replace(/0/g, 'T'), d.replace(/9/g, 'N')]), park = R(PRE) + R([' ', ' ', '']) + (/\d/.test(num) ? num : d), st = R(ST), end = R(['', ' <BK>', ' K']);
+    const say = t => until('p2p', false, {}, 'ex').receive(t).say, all = `${rep} ${park} ${st}${end}`; assert(/TU 73/.test(say(all)), all + ' -> ' + say(all)); assert.equal(say(`${rep} ${st}${end}`), 'PARK?', `${rep} ${st}${end}`); assert.equal(say(`${park} ${st}${end}`), 'RST?', `${park} ${st}${end}`);
+  }
+});
+T('CWT: letters of a name or a state are not a number', () => {
+  const say = (sent, name, cwtNum) => until('cwt', false, {name, cwtNum}, 'ex').receive(sent).say;
+  assert.equal(say('DANN', 'DANNY', '99'), 'NR?'); assert.equal(say('DAN TENN', 'DAN', '99'), 'NR?'); for (const [t, n, c] of [['DANN 9N', 'DANNY', '99'], ['DANN N9', 'DANNY', '99'], ['DANN 99', 'DANNY', '99'], ['SAMN09', 'SAM', '909'], ['SAM N 0 9', 'SAM', '909'], ['SAM NR N09', 'SAM', '909'], ['SAM 1TN2', 'SAM', '1092']]) assert(/^TU/.test(say(t, n, c)), t);
+});
+T('own text in words: AR and SK without brackets stay letters', () => {
+  assert.equal(C.plain('AR SK', true), 'AR SK'); assert(/I am in AR \(Arkansas\)/.test(C.plain('UR 599 AR', true))); assert.equal(C.plain('73 <SK>', true), 'Best regards. End of contact.'); assert.equal(C.plain('73 SK'), 'Best regards. End of contact.');
+});
+
 console.log(n, 'tests passed');
